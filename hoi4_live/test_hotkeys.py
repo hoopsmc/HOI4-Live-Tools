@@ -154,14 +154,21 @@ def _places(pairs, gui_files):
         # without drawing over the map or occupying a mouse target.
         gui.append(f'buttonType = {{ name = "{action}" position = {{ x = -9000 y = -9000 }} '
                    'quadTextureSprite = "GFX_empty_button" }')
-        script.append(f'{action}_click = {{ goto_state = {state[1]} }}')
+        # A scripted GUI can dispatch the modified click while the shortcut's
+        # modifier is still down. Both deliveries must target the same bookmark.
+        _, modifiers = chord(pairs[PLACES, action])
+        suffix = "".join("_control" if mod == "ctrl" else "_shift" for mod in modifiers)
+        for variant in dict.fromkeys(("", suffix)):
+            script.append(f'{action}{variant}_click = {{ goto_state = {state[1]} }}')
     return ({_PLACES_GUI: "\n".join(gui + ["} }", ""])},
             {_PLACES_SCRIPT: "\n".join(script + ["} } }", ""]).encode("utf-8")})
 
 
 def _overlay(catalogue, gui_files, requests, mod_id):
     pairs, used = _requested(requests, catalogue)
-    places, scripts = _places(pairs, gui_files)
+    # Allocate before generating the GUI so its effects match the actual keys.
+    raw = {pair: _choose(pairs[pair], used) for pair in sorted(pairs, key=lambda p: pairs[p] is None)}
+    places, scripts = _places(raw, gui_files)
     if places:
         gui_files = {**gui_files, **places}
     matches = {}
@@ -179,8 +186,6 @@ def _overlay(catalogue, gui_files, requests, mod_id):
                 _require(not {"keybind", "shortcut"}.intersection(props), "The button already has a binding.")
                 matches[pair] = name, offset, path
     edits, rows = {}, []
-    # Honor explicit choices first so an automatic allocation can't take one.
-    raw = {pair: _choose(pairs[pair], used) for pair in sorted(pairs, key=lambda p: pairs[p] is None)}
     for pair in pairs:
         _require(pair in matches, "The requested test button was not found.")
         name, offset, path = matches[pair]

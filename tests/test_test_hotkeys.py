@@ -52,6 +52,7 @@ class TestPrivateHotkeys(unittest.TestCase):
         script, = self.user.glob("mod/*/common/scripted_guis/hoi4_live_places.txt")
         self.assertIn('shortcut = "shift+j"', gui.read_text())
         self.assertIn("state_55_click = { goto_state = 55 }", script.read_text())
+        self.assertIn("state_55_shift_click = { goto_state = 55 }", script.read_text())
         self.assertTrue(lease.close())
         self.assertFalse(gui.exists() or script.exists())
 

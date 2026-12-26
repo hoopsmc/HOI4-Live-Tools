@@ -192,18 +192,30 @@ def hoi4_shortcuts(session, args):
     if not info["buttons"] or not info["buttons"][0]["key"]:
         raise ToolError("No usable binding for this button.", info)
     key = info["buttons"][0]["key"]
-    def read():
-        lines = session.ocr.recognize(session.grab(), region=args.get("region")).lines
+    def read(img):
+        lines = session.ocr.recognize(img, region=args.get("region")).lines
         return " ".join(" ".join(line.text for line in lines).casefold().split())
-    before = read()
-    if visible not in before or expect in before:
-        raise ToolError("The current screen could not be confirmed or the target text is already visible.", info)
+    img = session.grab()
+    before = read(img)
+    if expect in before:
+        raise ToolError("The target text is already visible.", info)
+    if visible not in before:
+        # A striped pause indicator can hide the year from full-frame OCR.
+        # Use the same frame and date reader as hoi4_screen. A supplied region
+        # must never be satisfied by text elsewhere on the screen.
+        year = None
+        if not args.get("region") and len(visible) == 4 and visible.isdecimal():
+            from ..perception import topbar
+            date = topbar.read_date(img, session.ocr)
+            year = date.get("hoi4", "").partition(".")[0]
+        if visible != year:
+            raise ToolError("The current screen could not be confirmed.", info)
     def press(combo):
         if combo != key:
             raise ToolError("The shortcut changed before the press.")
         session.input.key(combo)
     def verified():
-        return hotkeys.confirm(session, lambda: expect in read())
+        return hotkeys.confirm(session, lambda: expect in read(session.grab()))
     if not hotkeys.try_action(session, screen, action, verified, press=press):
         raise ToolError("Could not verify the new text. Inspect the screen before taking another action.",
                         {"error": "shortcut_unconfirmed", "screen": screen, "action": action, "key": key})

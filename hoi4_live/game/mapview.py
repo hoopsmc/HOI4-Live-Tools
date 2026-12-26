@@ -234,20 +234,27 @@ def _find_region(session):
     return [max(0, w - 300), max(0, h - 560), 300, 340]
 
 
-def _ocr_find(session):
+def _find_controls(res):
+    # Windows OCR also reports "GO Horne" and "Fin".
+    return any(re.match(r"^\W*(go\s*ho\w*|fin\w?)\W*$", line.text, re.I) for line in res.lines)
+
+
+def _ocr_find(session, controls=False):
     """OCR of the Find view; Windows OCR sometimes returns nothing at one scale, so try a few."""
     res = None
     for scale in (1.0, 1.5, 2.0):
         img, res = ui.ocr_screen(session, region=_find_region(session), scale=scale)
-        if len(res.lines) >= 2:
+        # A map can contribute several city labels through the margins.
+        # Only the controls themselves confirm that it's safe to paste.
+        found = _find_controls(res) if controls else len(res.lines) >= 2
+        if found:
             return res
     return res
 
 
 def _find_open(session):
-    res = _ocr_find(session)
-    # its two buttons, "Find" and "Go Home" (OCR also reads "GO Horne", "Fin")
-    return any(re.match(r"^\W*(go\s*ho\w*|fin\w?)\W*$", l.text, re.I) for l in res.lines), res
+    res = _ocr_find(session, controls=True)
+    return _find_controls(res), res
 
 
 def _close_find(session):
@@ -370,6 +377,21 @@ class _Point:
         self.center, self.text = center, text
 
 
+def _remember_place(session, place):
+    """Find has just centred a private test bookmark. Expose a collapsed minimap once."""
+    marker = camera_on_minimap(session)
+    if marker is None:
+        def verify():
+            nonlocal marker
+            marker = hotkeys.confirm(session, lambda: camera_on_minimap(session))
+            return bool(marker)
+
+        # The handle can be rebound or removed by the playset. Never guess its key.
+        hotkeys.try_action(session, "mini_map_interface", "handle", verify)
+    if marker:
+        session._place_markers[place] = marker
+
+
 def _saved_place(session, sid):
     """Learn a reference through Find, then check future jumps against its minimap marker."""
     if getattr(session, "mode", None) != "test":
@@ -437,9 +459,7 @@ def go_to_id(session, sid, expect=None):
         if _find_open(session)[0]:
             _close_find(session)
         if place:
-            marker = camera_on_minimap(session)
-            if marker:
-                session._place_markers[place] = marker
+            _remember_place(session, place)
         return {"id": sid, "name": expect or str(sid), "clicked": "first result", "by": "id"}
     if _find_open(session)[0]:
         _close_find(session)

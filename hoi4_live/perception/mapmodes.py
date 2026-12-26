@@ -55,5 +55,14 @@ def selected(img, positions, sprites):
             scores.append(float((error[valid] / (3 * mask[valid].sum(axis=(1, 2)))).min()))
         # Reject obscured buttons, unrelated UI and near ties instead of guessing the mode.
         if min(scores) < 20 and abs(scores[0] - scores[1]) > 6:
-            matches.append((scores[1] < scores[0], (x + w // 2, y + h // 2)))
-    return matches[0] if len(matches) == 1 else (None, None)
+            matches.append((min(scores), scores[1] < scores[0], (x + w // 2, y + h // 2)))
+    if not matches:
+        return None, None
+    # The wide and narrow layouts can differ by just three pixels. A shifted
+    # crop of the very same lit button can also pass the absolute threshold.
+    best, lit, centre = min(matches)
+    for score, state, (x, y) in matches:
+        if (state != lit or abs(centre[0] - x) >= w / 2 or abs(centre[1] - y) >= h / 2
+                or ((x, y) != centre and score - best <= 6)):
+            return None, None
+    return lit, centre

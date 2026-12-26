@@ -22,6 +22,45 @@ def session(*controls):
 
 
 class DesktopKeyTests(unittest.TestCase):
+    def test_selected_map_button_matches_only_the_best_overlapping_layout(self):
+        import numpy as np
+        frame = np.zeros((31, 34, 3), dtype=np.int16)
+        frame[::2] = 18
+        active = frame + 40
+        sprites = (frame[None], active[None], np.ones((1, 31, 34), dtype=bool))
+        image = np.zeros((34, 72, 3), dtype=np.uint8)
+        image[3:, :34] = active
+        self.assertEqual(mapview.mapmodes.selected(image, [(0, 0), (0, 3)], sprites), (True, (17, 18)))
+        image[3:, 38:] = active
+        self.assertEqual(mapview.mapmodes.selected(image, [(0, 3), (38, 3)], sprites), (None, None))
+
+    def test_collapsed_minimap_is_opened_with_its_actual_binding_before_learning(self):
+        s = session(("mini_map_interface", "handle", "ctrl+n"))
+        s._place_markers = {}
+        with patch.object(mapview, "camera_on_minimap", side_effect=[None, (1700, 1024)]):
+            mapview._remember_place(s, "first")
+        s.input.key.assert_called_once_with("ctrl+n")
+        self.assertEqual(s._place_markers, {"first": (1700, 1024)})
+
+    def test_find_retries_the_controls_when_only_city_names_are_read(self):
+        def lines(*names):
+            return None, SimpleNamespace(lines=[SimpleNamespace(text=t) for t in names])
+        with patch.object(mapview.ui, "ocr_screen", side_effect=[lines("Küstrin", "Seelow"), lines("Go Home")]):
+            self.assertTrue(mapview._find_open(session())[0])
+
+    def test_mod_key_can_confirm_the_year_from_the_paused_date_widget(self):
+        s = session(("survey", "show_report", "shift+j"))
+        s.ocr = Mock()
+        s.ocr.recognize.side_effect = lambda *a, **k: SimpleNamespace(
+            lines=[SimpleNamespace(text="Report" if s.input.key.called else "Berlin")])
+        args = dict(screen="survey", action="show_report", visible="1936", expect="Report", press=True)
+        with patch("hoi4_live.perception.topbar.read_date", return_value={"hoi4": "1936.1.1.24"}):
+            with self.assertRaises(ToolError):
+                hoi4_shortcuts(s, dict(args, region=[0, 0, 100, 100]))
+            s.input.key.assert_not_called()
+            self.assertTrue(hoi4_shortcuts(s, args).data["verified"])
+        s.input.key.assert_called_once_with("shift+j")
+
     def test_map_shortcuts_need_a_reference_and_confirmed_arrival_in_this_game(self):
         s = session(("hoi4_live_places", "state_55", "shift+j"))
         row = s._test_hotkeys.catalogue["entries"][0]
