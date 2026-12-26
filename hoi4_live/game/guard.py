@@ -58,7 +58,7 @@ def clear_windows(session, rounds=3):
                                     f"(hoi4_popups action=read, then answer): {r.get('title') or r.get('kind')}",
                                     {"popups": recs, "error": "popup_open"})
             continue
-        state = topbar.pause_state(img)[0]
+        state = topbar.settled_pause(session, img)[0]
         if state == "running":
             break
         titles = panels.dismiss_notices(session)

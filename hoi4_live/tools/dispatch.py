@@ -49,7 +49,7 @@ def _guard(session, t):
 def _clock_state(session):
     try:
         from ..perception import topbar
-        return topbar.pause_state(session.grab(focus=False))[0]
+        return topbar.settled_pause(session)[0]
     except Exception:
         return "unknown"
 

@@ -185,7 +185,7 @@ def hoi4_screen(session, args):
     if "date" in st:
         data["date"] = st["date"]["hoi4"]
         data["date_text"] = st["date"]["text"]
-        ps, _ = topbar.pause_state(img)
+        ps, _ = topbar.settled_pause(session, img)
         data["paused"] = {"paused": True, "running": False}.get(ps)
         data["speed"] = topbar.speed_level(img)
     if st.get("panel"):

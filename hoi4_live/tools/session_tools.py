@@ -97,7 +97,7 @@ def hoi4_status(session, args):
             if "date" in state:
                 data["date"] = state["date"]["hoi4"]
                 data["date_text"] = state["date"]["text"]
-                ps, ev = topbar.pause_state(img)
+                ps, ev = topbar.settled_pause(session, img)
                 data["pause_hint"] = ps
             found = popups_mod.detect(img)
             data["popups"] = [{"kind": p.kind, "options": len(p.buttons), "box": p.box} for p in found]

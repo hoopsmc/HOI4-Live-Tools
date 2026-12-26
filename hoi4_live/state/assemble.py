@@ -128,12 +128,7 @@ def screen_read(session):
     img = session.grab(focus=False)
     d = topbar.read_date(img, session.ocr)
     bar = topbar.read_bar(img, session.ocr, game_dir=session.cfg.game_dir)
-    state, ev = topbar.pause_state(img)
-    for _ in range(3):                    # the pause sign pulses: a frame between pulses reads as unknown
-        if state != "unknown":
-            break
-        time.sleep(0.3)
-        state, ev = topbar.pause_state(session.grab(focus=False))
+    state, ev = topbar.settled_pause(session, img)
     out = {"date": d.get("hoi4"), "date_text": d.get("text"), "paused": state == "paused" if state != "unknown" else None,
            "speed": topbar.speed_level(img), "popups": len(popups_mod.detect(img)),
            "values": {k: v["value"] for k, v in bar.items() if k != "_missing"},
