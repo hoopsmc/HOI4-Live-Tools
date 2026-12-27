@@ -24,6 +24,17 @@ def session(*controls):
 
 class DesktopKeyTests(unittest.TestCase):
     @unittest.skipUnless(sys.platform == "win32", "Windows scan codes")
+    def test_paste_keeps_the_text_input_timing_for_console_commands_and_saves(self):
+        from hoi4_live.platform import windows_input as win
+        elapsed, sent = [], []
+        with patch.object(win, "_send", sent.append), patch.object(win.time, "sleep", elapsed.append):
+            win.Input(Mock(), key_delay=0).key("ctrl+v")
+        ctrl, v = win.KEYS["ctrl"][0], win.KEYS["v"][0]
+        self.assertEqual([(e.u.ki.wScan, bool(e.u.ki.dwFlags & win.KEYEVENTF_KEYUP)) for e in sent],
+                         [(ctrl, False), (v, False), (v, True), (ctrl, True)])
+        self.assertEqual(elapsed, [0.03, 0.03, 0.02, 0])
+
+    @unittest.skipUnless(sys.platform == "win32", "Windows scan codes")
     def test_slow_frames_see_the_modifier_before_the_letter_and_then_the_chord(self):
         from hoi4_live.platform import windows_input as win
         elapsed, down, edges = [], set(), []

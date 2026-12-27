@@ -213,22 +213,26 @@ class Input:
         self._ready()
         mods, last = parts[:-1], parts[-1]
         tap = 0.03 if delay is None else min(0.03, delay)
+        # A text box handles paste directly. Only game shortcuts need the
+        # extra frames to sample the modifier before and during the letter.
+        if mods and parts != ["ctrl", "v"]:
+            lead, hold, release = 0.09, 0.06, 0.03
+        else:
+            lead, hold, release = 0.03, tap, 0.02
         for _ in range(max(1, int(times))):
             held = []
             try:
-                # The game samples modifiers once per frame. Spend the chord's
-                # wait before and during the letter, while it can still match.
                 for index, m in enumerate(mods):
                     _send(_key(m))
                     held.append(m)
-                    time.sleep(0.09 if index == len(mods) - 1 else 0.03)
+                    time.sleep(lead if index == len(mods) - 1 else 0.03)
                 _send(_key(last))
                 held.append(last)
-                time.sleep(0.06 if mods else tap)
+                time.sleep(hold)
                 _send(_key(last, up=True))
                 held.pop()
                 if mods:
-                    time.sleep(0.03)
+                    time.sleep(release)
             finally:
                 for m in reversed(held):
                     _send(_key(m, up=True))
