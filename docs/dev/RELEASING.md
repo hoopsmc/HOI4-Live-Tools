@@ -66,10 +66,11 @@ raw file copies them too). On that day remove the "not published yet" lines and 
 
 ## What the release workflow builds
 
-`.github/workflows/release.yml` creates a Windows draft on a tag push. 1.6.0 ships Windows, macOS and Linux
-together: use **Actions > Release > Run workflow** on the branch, enter the tag and choose `all`. Check the
-selected archives against the proof records before publishing. The installer downloads and verifies both the
-app and the matching reader before replacing either package. Publish 1.6.0 as Latest and verify it.
+`.github/workflows/release.yml` creates a Windows draft on a tag push. For Windows and macOS,
+use **Actions > Release > Run workflow** on the branch, enter the tag and choose `windows-macos`.
+Check each archive against its game record before publishing. Leave GitHub Latest on 1.5.2 until
+every platform has a verified download. The 1.5.2 updater can replace files before it finds out
+that a download is missing. In 1.6.0 the installer verifies both packages before replacing either.
 
 The draft contains the shared files and only the selected runtime archives.
 
@@ -90,6 +91,20 @@ release from the assembled files with `install.sh`. It then creates the GitHub r
 **draft**. A version with a pre-release identifier (`1.5.0-beta.1`) is also flagged as a pre-release. Nothing is
 public until a maintainer reads the draft and presses Publish; a draft made by hand from a branch creates its tag
 only then. The version in `hoi4_live/__init__.py`, `pyproject.toml` and `native/Cargo.toml` must equal the tag.
+
+### Adding a reader to the published version
+
+Run **Release** manually from the verified commit with the existing tag and `add-linux` or `add-macos`.
+The job checks every published download against its checksum and tests the new reader with the published
+installer and app. It produces an `addition-<platform>` artifact for review. It cannot change the release.
+
+1. Compare the archive with the live test record and verify the attestations on the archive and checksum
+   list. Confirm that the list adds just one line to the current public list. If another reader landed in
+   the meantime, rerun the job against the updated release.
+2. Upload the new reader first, then replace only `SHA256SUMS.txt`. Keep the original app, installers,
+   earlier readers and tag intact. Link the reader's source commit in the release notes.
+3. Check the published downloads and run the pinned installer on that platform. Update the installation
+   instructions and the list of remaining platforms. Finish one addition before starting another.
 
 ## What the archive contains
 

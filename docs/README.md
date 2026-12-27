@@ -7,7 +7,7 @@ start with [Testing a mod or scenario](MOD_TESTING.md).
 
 | Page | For |
 | --- | --- |
-| [Install](INSTALL.md) | installing on macOS, Windows and Linux; MCP client configuration; update and uninstall |
+| [Install](INSTALL.md) | install 1.6.0 on macOS and Windows, configure your MCP client, update or uninstall |
 | [Status](STATUS.md) | what works on which platform and what has been tested live |
 | [Play a campaign](CAMPAIGN_GUIDE.md) | the step-by-step guide for players: `hoi4-live play` from the first command to the report |
 | [Plans and the executor](PLAYING.md) | how the agent plays: the plan, the executor, the player, the strategist |

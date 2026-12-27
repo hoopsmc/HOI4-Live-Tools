@@ -281,7 +281,7 @@ jumps against that position on the minimap.
 
 The temporary mod loads last in a private playset. When the game exits the server removes the
 bindings and keeps your saves. Your original settings, playset, game files and source mod stay unchanged.
-On Linux, where the reader is available, pass the **array** alone in a JSON file to
+On [Linux releases with a matching reader](INSTALL.md#linux), pass the **array** alone in a JSON file to
 `hoi4-live start --test --hotkeys FILE`. The launcher prints the keys for use in the private game.
 The Linux client reads game state and leaves the controls to you.
 

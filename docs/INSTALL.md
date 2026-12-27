@@ -2,14 +2,15 @@
 
 ## What changes in 1.6.0
 
-1.6.0 comes for Windows, macOS and Linux. All three read one game build, the current open beta
-**1.20.3.0.bb4c (9926)**. The native reader refuses every other build with a message. On Windows, the clock and state tools then use their other sources. On Windows the native reader is new and the
-server learns your hotkeys. See the [changelog](../CHANGELOG.md) and [Game versions](GAME_VERSIONS.md).
+On Windows and macOS, 1.6.0 reads the current open beta **1.20.3.0.bb4c (9926)**.
+The new Windows reader works alongside the desktop server, which learns your hotkeys.
+If the reader refuses a different build, the Windows clock and state tools use their other sources.
+See the [changelog](../CHANGELOG.md) and [Game versions](GAME_VERSIONS.md).
 
 The installer downloads both packages, checks their contents and starts the reader before replacing either
 package. If a download is missing or damaged, your existing installation stays in place.
 
-## Install the latest release
+## Install 1.6.0
 
 HOI4 Live Tools installs per user, without administrator rights, into one folder. The same installer runs on every
 system; what it installs depends on the system (see [Status](STATUS.md)).
@@ -18,7 +19,6 @@ system; what it installs depends on the system (see [Status](STATUS.md)).
 | --- | --- | --- |
 | macOS | `~/Library/Application Support/hoi4-live-tools` | native runtime (Apple silicon) with the in-game command module, the Python server, the `hoi4-live` command |
 | Windows | `%LOCALAPPDATA%\hoi4-live-tools` | the Python server, the native reader on x86_64, the `hoi4-live` command |
-| Linux | `~/.local/share/hoi4-live-tools` | native runtime (x86_64), the `hoi4-live` command |
 
 Every system needs **Python 3.9 or newer** and an internet connection for the first install (the release from GitHub,
 and on Windows and macOS the Python server's packages from PyPI: numpy, Pillow, OpenCV, and PyObjC on macOS).
@@ -89,26 +89,15 @@ See [Windows usage and configuration](LEGACY_WINDOWS_USAGE.md).
 
 ### Linux
 
-The native runtime starts the game as your user and registers the
-`hoi4-live` server with your coding client.
-
-**Install:**
-
-```sh
-curl -fsSL https://github.com/hoopsmc/HOI4-Live-Tools/releases/download/v1.6.0/install.sh | sh
-```
-
-Close Steam, run `hoi4-live start` from your local X desktop and leave the terminal open. Load a single-player game
-and ask your client to run `hoi4_overview`. For mod tests use `hoi4-live start --test`.
-See [Linux launcher and playsets](OWNED_LINUX_LAUNCHER.md).
+Keep your current installation on Linux. The 1.6.0 Linux reader is pending verification on build 9926.
 
 ### Manual install from the release files
 
 Open [release 1.6.0](https://github.com/hoopsmc/HOI4-Live-Tools/releases/tag/v1.6.0) and use `1.6.0` for `<version>`.
 
-- `hoi4-live-tools-<version>.zip` (every system), unpack it and run `python3 install.py` (Windows: `python
+- `hoi4-live-tools-<version>.zip` (Windows and macOS), unpack it and run `python3 install.py` (Windows: `python
   install.py`) in that folder. It also downloads the native archive for your system.
-- `hoi4-live-native-<version>-macos-arm64.tar.gz`, `...-windows-x86_64.tar.gz` and `...-linux-x86_64.tar.gz` contain the native runtime (the
+- `hoi4-live-native-<version>-macos-arm64.tar.gz` and `...-windows-x86_64.tar.gz` contain the native runtime (the
   macOS archive also holds `libhoi4live_inproc.dylib`, the in-game command module, and its `MODULE.md`).
 - `SHA256SUMS.txt`: check a download with `shasum -a 256 -c SHA256SUMS.txt --ignore-missing` (Linux: `sha256sum -c`),
   and its build provenance with `gh attestation verify <file> --repo hoopsmc/HOI4-Live-Tools`. For a file of 1.5.1 use
@@ -125,7 +114,6 @@ claude,codex` (or `none`), and run `hoi4-live register` again later. Restart the
 | --- | --- | --- | --- |
 | `hoi4-live-play` | macOS | `<install folder>/hoi4-live mcp` | the native runtime's tools for the campaign started with `hoi4-live play` |
 | `hoi4-live` | Windows, macOS | `<install folder>/app/hoi4-live-tools` (Windows: `app\hoi4-live-tools.cmd`) | the Python server |
-| `hoi4-live` | Linux | `<install folder>/native/hoi4-live-native --connect <install folder>/run/current` | the game started with `hoi4-live start` |
 
 By hand, for Claude Code:
 

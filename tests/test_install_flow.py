@@ -17,6 +17,7 @@ import tempfile
 import time
 import unittest
 import zipfile
+from pathlib import Path
 from unittest import mock
 
 import helpers  # noqa: F401
@@ -129,6 +130,37 @@ class Sandbox(unittest.TestCase):
 
 
 class ReleaseTests(Sandbox):
+    def test_later_reader_keeps_the_published_files_and_detects_replacement(self):
+        release = Path(self.release)
+        addition = Path(self.tmp) / "addition"
+        addition.mkdir()
+        platform = release_targets.selection("add-linux")["platforms"]
+        self.assertEqual(platform, "linux-x86_64")
+        self.assertEqual(release_targets.selection("add-macos")["platforms"], "macos-arm64")
+        new = f"hoi4-live-native-{VERSION}-{platform}.tar.gz"
+        (addition / new).write_bytes(b"linux")
+        assets = [f"hoi4-live-tools-{VERSION}.zip", f"hoi4-live-native-{VERSION}-windows-x86_64.tar.gz",
+                  "install.py", "install.ps1", "install.sh"]
+        previous = ""
+        for name in assets:
+            data = name.encode()
+            (release / name).write_bytes(data)
+            previous += f"{hashlib.sha256(data).hexdigest()}  {name}\n"
+        (release / install.SUMS_NAME).write_text(previous, encoding="utf-8")
+        (release / "install.sh").write_bytes(b"changed")
+        with self.assertRaisesRegex(ValueError, "Checksum mismatch"):
+            release_targets.add_reader(VERSION, platform, release, addition)
+        self.assertFalse((addition / install.SUMS_NAME).exists())
+        (release / "install.sh").write_bytes(b"install.sh")
+        release_targets.add_reader(VERSION, platform, release, addition)
+        self.assertEqual((release / install.SUMS_NAME).read_text(encoding="utf-8"), previous)
+        self.assertEqual((addition / install.SUMS_NAME).read_text(encoding="utf-8"),
+                         previous + f"{hashlib.sha256(b'linux').hexdigest()}  {new}\n")
+        (addition / install.SUMS_NAME).unlink()
+        (release / new).write_bytes(b"already staged")
+        with self.assertRaisesRegex(ValueError, "already has"):
+            release_targets.add_reader(VERSION, platform, release, addition)
+
     def test_locations_for_the_release_page_and_a_local_folder(self):
         self.assertEqual(install.asset_location("1.2.3", "a.zip"), os.path.join(self.release, "a.zip"))
         with mock.patch.dict(os.environ, {"HOI4_LIVE_RELEASE_BASE": "https://example.invalid/releases/"}):

@@ -1,5 +1,6 @@
 name: Release
-# A release is always created as a DRAFT: a maintainer reads it and publishes it by hand. A version with a pre-release
+# A new release is always a DRAFT. An addition to a public release only produces a review artifact.
+# A version with a pre-release
 # identifier (1.5.0-beta.1) is also flagged as a pre-release, so it never becomes "latest".
 #   - push a tag v<version>: builds from the tag;
 #   - or run the workflow by hand (Actions > Release > Run workflow) with the tag name: builds from the chosen branch
@@ -13,9 +14,9 @@ on:
         description: 'Release tag, v<version> (must match the version in the sources), e.g. v1.5.0-beta.1'
         required: true
       platforms:
-        description: Native readers verified for this draft
+        description: Readers for a new draft, or one new reader for an existing public version
         type: choice
-        options: [windows, windows-macos, windows-linux, all]
+        options: [windows, windows-macos, windows-linux, all, add-linux, add-macos]
         default: windows
 permissions:
   contents: read
@@ -43,8 +44,10 @@ jobs:
         env:
           PLATFORMS: ${{ inputs.platforms || 'windows' }}
         run: python scripts/release_targets.py "$PLATFORMS" >> "$GITHUB_OUTPUT"
-      - run: python scripts/build_release.py --out dist
-      - uses: actions/upload-artifact@v4
+      - if: ${{ !startsWith(inputs.platforms, 'add-') }}
+        run: python scripts/build_release.py --out dist
+      - if: ${{ !startsWith(inputs.platforms, 'add-') }}
+        uses: actions/upload-artifact@v4
         with:
           name: python
           path: dist/hoi4-live-tools-*.zip
@@ -116,7 +119,50 @@ jobs:
           name: native-${{ matrix.platform }}
           path: dist/*.tar.gz
 
+  addition:
+    if: startsWith(inputs.platforms, 'add-')
+    needs: [python, native]
+    runs-on: ${{ fromJSON(needs.python.outputs.matrix).include[0].os }}
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    env:
+      PLATFORM: ${{ needs.python.outputs.platforms }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-${{ env.PLATFORM }}
+          path: addition
+      - name: Fetch the published files for this version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "$TAG" --dir published
+      - name: Verify the original downloads and install the new reader with the published server
+        run: |
+          python -m scripts.release_targets --add-reader "${TAG#v}" "$PLATFORM"
+          cp -R published trial
+          cp addition/* trial/
+          HOI4_LIVE_RELEASE_BASE="$PWD/trial" sh trial/install.sh --prefix "$RUNNER_TEMP/prefix" --home "$RUNNER_TEMP/home" \
+            --register none --skip-selftest
+          "$RUNNER_TEMP/prefix/hoi4-live" status
+          "$RUNNER_TEMP/prefix/hoi4-live" uninstall --home "$RUNNER_TEMP/home"
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            addition/hoi4-live-native-*.tar.gz
+            addition/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: addition-${{ env.PLATFORM }}
+          path: addition/
+
   publish:
+    if: ${{ !startsWith(inputs.platforms, 'add-') }}
     needs: [python, native]
     runs-on: ubuntu-latest
     permissions:

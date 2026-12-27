@@ -64,7 +64,8 @@ What is missing:
   refuse on Linux until they are mapped.
 - No screen recorder (the macOS recorder uses ScreenCaptureKit).
 
-The Linux build is 1.20.3.0 (GNU build ID `937d4e0e60e4c9a60a87c01c5341313459286e38`, SHA-256
+These Linux measurements cover the earlier 1.20.3.0.ffbb (02c5) beta
+(GNU build ID `937d4e0e60e4c9a60a87c01c5341313459286e38`, SHA-256
 `8163d461f6fb414ac29bf9b6d1fc866188c34832e57382cb726abe100616d019`). `scripts/linux_build_migrate.py --table` moved
 the 1.20.1.0 table by matched code: 216 of 218 image values, and 2,919 fields move exactly as the macOS build did
 between the same versions. Where the code said nothing, a field was carried when the macOS build of the same class did

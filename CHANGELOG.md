@@ -2,8 +2,7 @@
 
 ## 1.6.0 - 2026-12-26
 
-HOI4 Live Tools 1.6.0 comes for Windows, macOS and Linux. It reads one game build on all three, the current
-open beta **1.20.3.0.bb4c (9926)**. The native reader refuses every other build with a message. On Windows, the clock and state tools then use their other sources.
+HOI4 Live Tools 1.6.0 for Windows and macOS reads the current open beta **1.20.3.0.bb4c (9926)**. The native reader refuses every other build with a message. On Windows, the clock and state tools then use their other sources.
 
 ### Windows: read the running game
 
@@ -36,7 +35,7 @@ running game. Some windows and fields are not available on this build yet:
 
 ### Linux
 
-On Linux, 1.6.0 reads the same build, 9926. Start the game with `hoi4-live start`.
+Keep your current installation on Linux. The 1.6.0 Linux reader is pending verification on build 9926.
 
 ## 1.5.2 - 2026-12-25
 
