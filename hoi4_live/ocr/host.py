@@ -126,6 +126,12 @@ class OcrHost:
             resp = self.recognize_file(path, language)
         finally:
             self._cleanup(path)
+        # WinRT gives boxes in a deskewed image. Rotate each word about
+        # the submitted image's centre before returning to client pixels.
+        angle = math.radians(resp.get("angle") or 0)
+        if angle:
+            cosine, sine = math.cos(angle), math.sin(angle)
+            cx, cy = pim.width / 2, pim.height / 2
         lines = []
         for l in resp.get("lines") or []:
             ws = l.get("words") or []
@@ -133,8 +139,16 @@ class OcrHost:
                 ws = [ws]
             words = []
             for wd in ws:
-                bx = [int(round(wd["x"] / sx)) + ox, int(round(wd["y"] / sy)) + oy,
-                      max(1, int(round(wd["w"] / sx))), max(1, int(round(wd["h"] / sy)))]
+                x, y, width, height = wd["x"], wd["y"], wd["w"], wd["h"]
+                if angle:
+                    dx, dy = x + width / 2 - cx, y + height / 2 - cy
+                    # Axis-aligned extent of the rotated word.
+                    width, height = (abs(cosine) * width + abs(sine) * height,
+                                     abs(sine) * width + abs(cosine) * height)
+                    x = cx + cosine * dx - sine * dy - width / 2
+                    y = cy + sine * dx + cosine * dy - height / 2
+                bx = [round(x / sx) + ox, round(y / sy) + oy,
+                      max(1, round(width / sx)), max(1, round(height / sy))]
                 words.append({"text": wd["t"], "box": bx})
             if not words:
                 continue
