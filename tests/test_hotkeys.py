@@ -1,6 +1,7 @@
 """Bindings are resolved from the active game. Cached observations never supply keys."""
 
 import json
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
@@ -77,6 +78,18 @@ class Shortcuts(unittest.TestCase):
         write(self.game / "interface/zz.gui", gui(("politics", "")))
         self.assertIsNone(self.resolve("politics"))
         self.assertEqual(self.resolve(), "w")
+
+    def test_shortcut_refresh_notices_same_size_edits_and_missing_gui_files(self):
+        self.assertEqual(self.resolve("politics"), "q")
+        previous = self.gui.stat()
+        write(self.gui, self.gui.read_text(encoding="utf-8").replace('"q"', '"b"'))
+        self.assertEqual(self.gui.stat().st_size, previous.st_size)
+        os.utime(self.gui, ns=(previous.st_atime_ns, previous.st_mtime_ns + 2_000_000_000))
+        self.session._hotkey_cache[1].checked = 0
+        self.assertEqual(self.resolve("politics"), "b")
+        self.gui.rename(self.gui.with_suffix(".disabled"))
+        self.session._hotkey_cache[1].checked = 0
+        self.assertIsNone(self.resolve("politics"))
 
     def test_duplicate_buttons_require_unambiguous_chord(self):
         write(self.gui, gui(("tech", "shortcut=W"), ("tech", "shortcut=R")))
