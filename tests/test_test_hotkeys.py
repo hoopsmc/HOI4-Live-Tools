@@ -51,10 +51,25 @@ class TestPrivateHotkeys(unittest.TestCase):
         gui, = self.user.glob("mod/*/interface/hoi4_live_places.gui")
         script, = self.user.glob("mod/*/common/scripted_guis/hoi4_live_places.txt")
         self.assertIn('shortcut = "shift+j"', gui.read_text())
+        self.assertIn("parent_window_token = top_bar", script.read_text())
         self.assertIn("state_55_click = { goto_state = 55 }", script.read_text())
         self.assertIn("state_55_shift_click = { goto_state = 55 }", script.read_text())
         self.assertTrue(lease.close())
         self.assertFalse(gui.exists() or script.exists())
+
+    def test_auto_chords_after_find_do_not_type_letters_or_use_edit_commands(self):
+        # A full playset can leave no bare letters for scripted windows.
+        for letter in "bcdefghijklmnopqrstuvwxyz":
+            self.catalogue["entries"].append(binding("other", letter, letter, {"kind": "shortcut"}))
+        lease = self.stage([dict(screen=hk.PLACES, action="state_55"), REQUEST, dict(OTHER, key="ctrl+b")])
+        place, button, explicit = lease.entries
+        self.assertEqual("ctrl+b", explicit["raw"])
+        self.assertNotEqual(place["key"], button["key"])
+        for row in (place, button):
+            self.assertEqual(["ctrl"], row["modifiers"])
+            self.assertNotIn(row["key"], "ABCFGSVXYZ")
+        script, = self.user.glob("mod/*/common/scripted_guis/hoi4_live_places.txt")
+        self.assertIn("state_55_control_click = { goto_state = 55 }", script.read_text())
 
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()

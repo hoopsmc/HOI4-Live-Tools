@@ -212,17 +212,26 @@ class Input:
             raise ToolError(why, {"error": "input_reserved_chord"})
         self._ready()
         mods, last = parts[:-1], parts[-1]
+        tap = 0.03 if delay is None else min(0.03, delay)
         for _ in range(max(1, int(times))):
-            for m in mods:
-                _send(_key(m))
-                time.sleep(0.03)
-            _send(_key(last))
-            time.sleep(0.03 if delay is None else min(0.03, delay))
-            _send(_key(last, up=True))
-            if mods:
-                time.sleep(0.12)     # the game reads modifiers once per drawn frame; a slow frame must still see them
-            for m in reversed(mods):
-                _send(_key(m, up=True))
+            held = []
+            try:
+                # The game samples modifiers once per frame. Spend the chord's
+                # wait before and during the letter, while it can still match.
+                for index, m in enumerate(mods):
+                    _send(_key(m))
+                    held.append(m)
+                    time.sleep(0.09 if index == len(mods) - 1 else 0.03)
+                _send(_key(last))
+                held.append(last)
+                time.sleep(0.06 if mods else tap)
+                _send(_key(last, up=True))
+                held.pop()
+                if mods:
+                    time.sleep(0.03)
+            finally:
+                for m in reversed(held):
+                    _send(_key(m, up=True))
             time.sleep(self.key_delay if delay is None else delay)
 
     def key_down(self, name):

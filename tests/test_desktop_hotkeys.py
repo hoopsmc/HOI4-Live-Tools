@@ -1,4 +1,5 @@
 """Verify each shortcut through the screen it controls."""
+import sys
 import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -22,6 +23,29 @@ def session(*controls):
 
 
 class DesktopKeyTests(unittest.TestCase):
+    @unittest.skipUnless(sys.platform == "win32", "Windows scan codes")
+    def test_slow_frames_see_the_modifier_before_the_letter_and_then_the_chord(self):
+        from hoi4_live.platform import windows_input as win
+        elapsed, down, edges = [], set(), []
+
+        def send(event):
+            key = event.u.ki
+            if key.dwFlags & win.KEYEVENTF_KEYUP:
+                down.remove(key.wScan)
+            else:
+                down.add(key.wScan)
+            edges.append((sum(elapsed), down.copy()))
+
+        with patch.object(win, "_send", send), patch.object(win.time, "sleep", elapsed.append):
+            win.Input(Mock(), key_delay=0).key("shift+c")
+        shift, letter = win.KEYS["shift"][0], win.KEYS["c"][0]
+        # A game drawing every 50 ms used to see both keys together,
+        # then only Shift for the rest of the chord.
+        frames = [next(keys for when, keys in reversed(edges) if when <= t) for t in (0.05, 0.10)]
+        self.assertEqual(frames, [{shift}, {shift, letter}])
+        self.assertFalse(down)
+        self.assertAlmostEqual(sum(elapsed), 0.18)
+
     def test_selected_map_button_matches_only_the_best_overlapping_layout(self):
         import numpy as np
         frame = np.zeros((31, 34, 3), dtype=np.int16)

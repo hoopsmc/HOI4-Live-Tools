@@ -121,10 +121,12 @@ def _requested(requests, catalogue):
 
 
 def _choose(requested, used):
-    # Keep automatic choices portable and away from engine controls, Steam
-    # screenshots, console, map bookmarks, speed keys and desktop shortcuts.
-    candidates = (prefix + letter for prefix in ("", "shift+", "ctrl+shift+", "ctrl+")
-                  for letter in string.ascii_lowercase)
+    # Plain letters first. After Find, Shift+letter can still type into the
+    # search field. Prefer non-text chords and avoid clipboard/edit commands.
+    # An explicit binding still goes through the same conflict check.
+    candidates = (prefix + letter for prefix in ("", "ctrl+", "shift+", "ctrl+shift+")
+                  for letter in string.ascii_lowercase
+                  if not prefix.startswith("ctrl+") or letter not in "acfgsvxyz")
     for raw in candidates if requested is None else [requested]:
         _require(isinstance(raw, str), "A test shortcut must be a key name or chord.")
         key, mods = chord(raw)
@@ -146,6 +148,7 @@ def _places(pairs, gui_files):
     gui = [f'guiTypes = {{ containerWindowType = {{ name = "{PLACES}"',
            'size = { width = 1 height = 1 }']
     script = [f'scripted_gui = {{ {PLACES} = {{ context_type = player_context window_name = "{PLACES}"',
+              'parent_window_token = top_bar',
               'visible = { always = yes } effects = {']
     for action in actions:
         state = re.fullmatch(r"state_([1-9][0-9]{0,9})", action)
