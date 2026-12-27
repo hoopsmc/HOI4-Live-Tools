@@ -185,12 +185,13 @@ def hoi4_screen(session, args):
     if "date" in st:
         data["date"] = st["date"]["hoi4"]
         data["date_text"] = st["date"]["text"]
-        ps, _ = topbar.pause_state(img)
+        ps, _ = topbar.settled_pause(session, img)
         data["paused"] = {"paused": True, "running": False}.get(ps)
         data["speed"] = topbar.speed_level(img)
     if st.get("panel"):
+        from ..game import panels
         data["panel"] = {"name": st["panel"], "title": st.get("panel_title"),
-                         "toggle_key": screen_mod.PANEL_KEYS.get(st["panel"])}
+                         "toggle_key": panels.panel_key(session, st["panel"])}
     if st.get("window"):
         data["window"] = st["window"]
     found = popups_mod.detect(img)

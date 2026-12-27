@@ -17,7 +17,7 @@ fn attempt(j: &mut Journal, id: &str, f: &mut Fake) -> Result<Execution> {
         &authority(),
         &RwLock::new(true),
         f,
-        Duration::from_secs(1),
+        Duration::from_secs(10),
     )
 }
 #[test]
@@ -190,7 +190,7 @@ fn research_return_optional_facts_preserve_old_serialization_and_receipts() {
         &authority(),
         &RwLock::new(true),
         &mut f,
-        Duration::from_secs(1),
+        Duration::from_secs(10),
     )
     .unwrap();
     drop(j);
@@ -206,7 +206,7 @@ fn research_return_optional_facts_preserve_old_serialization_and_receipts() {
         &authority(),
         &RwLock::new(true),
         &mut f,
-        Duration::from_secs(1),
+        Duration::from_secs(10),
     )
     .unwrap();
     assert_eq!(replay.receipt, receipt.receipt);

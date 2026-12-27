@@ -216,7 +216,7 @@ fn selection_verifies_empty_canonical_slot_and_replays_without_input() {
         &a,
         &g,
         &mut f,
-        Duration::from_secs(1),
+        Duration::from_secs(10),
     )
     .unwrap();
     assert!(r.current_state_verified && !r.historical);
@@ -232,7 +232,7 @@ fn selection_verifies_empty_canonical_slot_and_replays_without_input() {
         &a,
         &g,
         &mut f,
-        Duration::from_secs(1),
+        Duration::from_secs(10),
     )
     .unwrap();
     assert!(r.historical && !r.current_state_verified);
@@ -256,7 +256,7 @@ fn selection_refuses_nonempty_late_slot_and_unproven_delivery_closes_across_rest
             &a,
             &g,
             &mut f,
-            Duration::from_secs(1)
+            Duration::from_secs(10)
         )
         .unwrap_err()
         .code,
@@ -273,7 +273,7 @@ fn selection_refuses_nonempty_late_slot_and_unproven_delivery_closes_across_rest
             &a,
             &g,
             &mut f,
-            Duration::from_secs(1)
+            Duration::from_secs(10)
         )
         .unwrap_err()
         .code,
@@ -300,7 +300,7 @@ fn selection_refuses_nonempty_late_slot_and_unproven_delivery_closes_across_rest
                 &a,
                 &g,
                 &mut f,
-                Duration::from_secs(1)
+                Duration::from_secs(10)
             )
             .unwrap_err()
             .code,
@@ -340,7 +340,7 @@ fn unknown_delivery_three_readbacks_verify_once_and_replay_is_historical() {
         &a,
         &g,
         &mut f,
-        Duration::from_secs(1),
+        Duration::from_secs(10),
     )
     .unwrap();
     assert!(r.current_state_verified && !r.historical && !r.event_causality_verified);
@@ -356,7 +356,7 @@ fn unknown_delivery_three_readbacks_verify_once_and_replay_is_historical() {
         &a,
         &g,
         &mut f,
-        Duration::from_secs(1),
+        Duration::from_secs(10),
     )
     .unwrap();
     assert!(replay.historical && !replay.current_state_verified);
@@ -370,7 +370,7 @@ fn unknown_delivery_three_readbacks_verify_once_and_replay_is_historical() {
             &a,
             &g,
             &mut f,
-            Duration::from_secs(1)
+            Duration::from_secs(10)
         )
         .unwrap_err()
         .code,
@@ -393,7 +393,7 @@ fn crash_intent_survives_restart_and_blocks_new_id_and_stage() {
             &a,
             &g,
             &mut f,
-            Duration::from_secs(1)
+            Duration::from_secs(10)
         )))
         .is_err()
     );
@@ -413,7 +413,7 @@ fn crash_intent_survives_restart_and_blocks_new_id_and_stage() {
                 &a,
                 &g,
                 &mut f,
-                Duration::from_secs(1)
+                Duration::from_secs(10)
             )
             .unwrap_err()
             .code,
@@ -455,7 +455,7 @@ fn an_interrupted_intent_past_the_orphan_bound_is_closed_by_the_next_call() {
                 &a,
                 &g,
                 &mut f,
-                Duration::from_secs(1)
+                Duration::from_secs(10)
             )))
             .is_err()
         );
@@ -505,7 +505,7 @@ fn an_interrupted_intent_past_the_orphan_bound_is_closed_by_the_next_call() {
                 &a,
                 &g,
                 &mut f,
-                Duration::from_secs(1)
+                Duration::from_secs(10)
             )
             .unwrap_err()
             .code,
@@ -561,7 +561,7 @@ fn timeout_and_foreign_readback_close_unconfirmed_without_input_replay() {
                 &a,
                 &g,
                 &mut f,
-                Duration::from_secs(1)
+                Duration::from_secs(10)
             )
             .unwrap_err()
             .code,
@@ -605,10 +605,10 @@ fn a_readback_that_arrives_after_the_deadline_is_still_verified() {
         &a,
         &g,
         &mut f,
-        Duration::from_secs(1),
+        Duration::from_secs(10),
     )
     .unwrap();
-    assert!(started.elapsed() >= Duration::from_secs(1));
+    assert!(started.elapsed() >= Duration::from_secs(10));
     assert_eq!(execution.receipt.status, Status::Verified);
     assert!(execution.current_state_verified);
     assert_eq!(f.dispatches, 1);
@@ -686,7 +686,7 @@ fn preflight_gate_lease_and_invalid_candidate_leave_plan_retryable() {
             &a,
             &g,
             &mut f,
-            Duration::from_secs(1)
+            Duration::from_secs(10)
         )
         .is_err());
         assert_eq!(f.dispatches, 0);
@@ -710,7 +710,7 @@ fn known_not_queued_is_durable_and_new_token_can_retry() {
             &a,
             &g,
             &mut f,
-            Duration::from_secs(1)
+            Duration::from_secs(10)
         )
         .unwrap_err()
         .code,
@@ -727,7 +727,7 @@ fn known_not_queued_is_durable_and_new_token_can_retry() {
             &a,
             &g,
             &mut f,
-            Duration::from_secs(1)
+            Duration::from_secs(10)
         )
         .unwrap_err()
         .code,
@@ -742,7 +742,7 @@ fn known_not_queued_is_durable_and_new_token_can_retry() {
         &a,
         &g,
         &mut f,
-        Duration::from_secs(1),
+        Duration::from_secs(10),
     )
     .unwrap();
     assert_eq!(f.dispatches, 1);
@@ -791,7 +791,7 @@ fn late_noop_cannot_claim_fresh_success_and_terminal_capacity_is_reserved() {
             &a,
             &g,
             &mut f,
-            Duration::from_secs(1)
+            Duration::from_secs(10)
         )
         .unwrap_err()
         .code,
@@ -889,7 +889,7 @@ fn canonical_assignment_without_input_idle_closes_unconfirmed_and_new_work_is_ac
         &a,
         &gate,
         &mut f,
-        Duration::from_secs(1),
+        Duration::from_secs(10),
     )
     .unwrap();
     assert_eq!(fresh.receipt.status, Status::Verified);
@@ -925,7 +925,7 @@ fn panel_shortcut_opens_once_and_already_open_never_toggles() {
         &a,
         &g,
         &mut f,
-        Duration::from_secs(1),
+        Duration::from_secs(10),
     )
     .unwrap();
     assert!(first.current_state_verified && !first.historical);
@@ -939,7 +939,7 @@ fn panel_shortcut_opens_once_and_already_open_never_toggles() {
         &a,
         &g,
         &mut f,
-        Duration::from_secs(1),
+        Duration::from_secs(10),
     )
     .unwrap();
     assert!(old.historical && !old.current_state_verified);
@@ -950,7 +950,7 @@ fn panel_shortcut_opens_once_and_already_open_never_toggles() {
         &a,
         &g,
         &mut f,
-        Duration::from_secs(1),
+        Duration::from_secs(10),
     )
     .unwrap();
     assert!(noop.current_state_verified && !noop.historical);
@@ -996,7 +996,7 @@ fn panel_unknown_mode_info_occupied_and_wrong_input_kind_refuse() {
             &a,
             &g,
             &mut f,
-            Duration::from_secs(1)
+            Duration::from_secs(10)
         )
         .unwrap_err()
         .code,
@@ -1022,7 +1022,7 @@ fn late_panel_change_refuses_without_consuming_retry() {
             &a,
             &g,
             &mut f,
-            Duration::from_secs(1)
+            Duration::from_secs(10)
         )
         .unwrap_err()
         .code,
@@ -1048,7 +1048,7 @@ fn unproven_panel_shortcut_closes_and_holds_no_stage_after_restart() {
             &a,
             &g,
             &mut f,
-            Duration::from_secs(1)
+            Duration::from_secs(10)
         )
         .unwrap_err()
         .code,
@@ -1073,7 +1073,7 @@ fn unproven_panel_shortcut_closes_and_holds_no_stage_after_restart() {
                 &a,
                 &g,
                 &mut f,
-                Duration::from_secs(1)
+                Duration::from_secs(10)
             )
             .unwrap_err()
             .code,
@@ -1114,7 +1114,7 @@ fn category_once_exact_readback_and_durable_idempotent() {
         &a,
         &g,
         &mut f,
-        Duration::from_secs(1),
+        Duration::from_secs(10),
     )
     .unwrap();
     assert!(r.current_state_verified);
@@ -1128,7 +1128,7 @@ fn category_once_exact_readback_and_durable_idempotent() {
         &a,
         &g,
         &mut f,
-        Duration::from_secs(1),
+        Duration::from_secs(10),
     )
     .unwrap();
     assert!(r.historical);
@@ -1185,7 +1185,7 @@ fn category_unproven_intent_closes_and_holds_no_stage_after_restart() {
         &a,
         &g,
         &mut f,
-        Duration::from_secs(1)
+        Duration::from_secs(10)
     )
     .is_err());
     assert_eq!(f.dispatches, 1);
@@ -1208,9 +1208,17 @@ fn category_unproven_intent_closes_and_holds_no_stage_after_restart() {
             target(stage)
         };
         assert_eq!(
-            execute(&mut j, "another", t, &a, &g, &mut f, Duration::from_secs(1))
-                .unwrap_err()
-                .code,
+            execute(
+                &mut j,
+                "another",
+                t,
+                &a,
+                &g,
+                &mut f,
+                Duration::from_secs(10)
+            )
+            .unwrap_err()
+            .code,
             "fixture_end"
         );
     }

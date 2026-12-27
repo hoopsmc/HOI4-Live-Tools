@@ -1,14 +1,13 @@
 # Documentation
 
-These pages describe HOI4 Live Tools as it is on the default branch and in the release 1.5.2, the latest
-release; an older release is 1.4.2 ([Install](INSTALL.md) covers both). Start with the [project README](../README.md); to test a mod,
+These pages describe HOI4 Live Tools 1.6.0. Start with the [project README](../README.md); to test a mod,
 start with [Testing a mod or scenario](MOD_TESTING.md).
 
 ## Using it
 
 | Page | For |
 | --- | --- |
-| [Install](INSTALL.md) | installing on macOS, Windows and Linux; MCP client configuration; update and uninstall |
+| [Install](INSTALL.md) | install 1.6.0 on macOS and Windows, configure your MCP client, update or uninstall |
 | [Status](STATUS.md) | what works on which platform and what has been tested live |
 | [Play a campaign](CAMPAIGN_GUIDE.md) | the step-by-step guide for players: `hoi4-live play` from the first command to the report |
 | [Plans and the executor](PLAYING.md) | how the agent plays: the plan, the executor, the player, the strategist |
@@ -27,7 +26,7 @@ start with [Testing a mod or scenario](MOD_TESTING.md).
 | --- | --- |
 | [How `hoi4-live play` works](PLAY_FLOW.md) | the command, the supervisor and the `hoi4-live-play` proxy |
 | [Integration](integration.md) | the installer contract used by HOI4 Agentic Setup and Agentic HOI4 Modding |
-| [The owned Linux launcher](OWNED_LINUX_LAUNCHER.md) | the Linux native runtime (for developers) |
+| [Linux launcher](OWNED_LINUX_LAUNCHER.md) | start the game with your playset and read it from an MCP client |
 | [Campaign playbook](../skills/hoi4-campaign-playbook/SKILL.md) and [strategist](../skills/hoi4-strategist/SKILL.md) | the strategy and the plan-writing skill the agent uses |
 
 ## Development

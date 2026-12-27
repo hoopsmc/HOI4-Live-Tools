@@ -6,6 +6,7 @@ size). Every acting tool re-reads the screen afterwards and reports how much of 
 
 import time
 
+from .. import hotkeys
 from ..desktop import clipboard, images
 from ..errors import ToolError
 from ..game import ui
@@ -111,7 +112,7 @@ def hoi4_ocr(session, args):
       family="lowlevel", lock="acting",
       examples=[{"args": {"x": 960, "y": 540}}, {"args": {"text": "Load Game"}}, {"args": {"x": 100, "y": 200, "button": "right"}}])
 def hoi4_click(session, args):
-    before = session.grab()
+    before = session.grab() if args["verify"] else None
     if args.get("text"):
         hit = ui.click_text(session, args["text"])
         x, y = hit["box"][0] + hit["box"][2] // 2, hit["box"][1] + hit["box"][3] // 2
@@ -161,6 +162,66 @@ def hoi4_key(session, args):
     session.input.key(args["keys"], args["times"])
     return _after(session, ToolResult(f"pressed {args['keys']} x{args['times']}", {"keys": args["keys"]}),
                   before, "key", verify=args["verify"])
+
+
+@tool("hoi4_shortcuts",
+      "TESTING. List the running game's shortcut screens, or supply screen to list buttons and their effective "
+      "keys. Use hoi4_click with the visible label for mod buttons. To check a built-in button, pass screen, "
+      "action, press=true, visible text on that screen and the new text you expect after the press.",
+      {"properties": {
+          "screen": {"type": "string", "minLength": 1},
+          "action": {"type": "string", "minLength": 1},
+          "press": {"type": "boolean", "default": False},
+          "visible": {"type": "string", "minLength": 1},
+          "expect": {"type": "string", "minLength": 1},
+          "region": REGION}},
+      family="lowlevel", lock="acting", test_only=True)
+def hoi4_shortcuts(session, args):
+    screen, action = args.get("screen"), args.get("action")
+    if action and not screen:
+        raise ToolError("Supply the GUI screen together with the action.")
+    info = hotkeys.describe(session, screen, action)
+    if not info:
+        raise ToolError("No current shortcut catalogue is available.")
+    if not args.get("press"):
+        return result("Shortcut catalogue", **info)
+    if action and (not info["buttons"] or info["buttons"][0].get("click_only")):
+        raise ToolError("Use hoi4_click with the button's visible label.", info)
+    visible = " ".join(args.get("visible", "").casefold().split())
+    expect = " ".join(args.get("expect", "").casefold().split())
+    if not screen or not action or screen == "@engine" or not visible or not expect:
+        raise ToolError("A GUI button needs screen, action, visible and expect.")
+    if not info["buttons"] or not info["buttons"][0]["key"]:
+        raise ToolError("No usable binding for this button.", info)
+    key = info["buttons"][0]["key"]
+    def read(img):
+        lines = session.ocr.recognize(img, region=args.get("region")).lines
+        return " ".join(" ".join(line.text for line in lines).casefold().split())
+    img = session.grab()
+    before = read(img)
+    if expect in before:
+        raise ToolError("The target text is already visible.", info)
+    if visible not in before:
+        # A striped pause indicator can hide the year from full-frame OCR.
+        # Use the same frame and date reader as hoi4_screen. A supplied region
+        # must never be satisfied by text elsewhere on the screen.
+        year = None
+        if not args.get("region") and len(visible) == 4 and visible.isdecimal():
+            from ..perception import topbar
+            date = topbar.read_date(img, session.ocr)
+            year = date.get("hoi4", "").partition(".")[0]
+        if visible != year:
+            raise ToolError("The current screen could not be confirmed.", info)
+    def press(combo):
+        if combo != key:
+            raise ToolError("The shortcut changed before the press.")
+        session.input.key(combo)
+    def verified():
+        return hotkeys.confirm(session, lambda: expect in read(session.grab()))
+    if not hotkeys.try_action(session, screen, action, verified, press=press):
+        raise ToolError("Could not verify the new text. Inspect the screen before taking another action.",
+                        {"error": "shortcut_unconfirmed", "screen": screen, "action": action, "key": key})
+    return result(f"Verified {key} for {action}", screen=screen, action=action, key=key, verified=True)
 
 
 @tool("hoi4_type",

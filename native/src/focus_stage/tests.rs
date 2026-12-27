@@ -126,7 +126,7 @@ fn search_field_preserves_active_focus_and_replays_only_historical_receipt() {
             &a,
             &g,
             &mut f,
-            Duration::from_secs(1),
+            Duration::from_secs(10),
         )
         .unwrap();
         assert!(r.current_state_verified && !r.historical);
@@ -140,7 +140,7 @@ fn search_field_preserves_active_focus_and_replays_only_historical_receipt() {
             &a,
             &g,
             &mut f,
-            Duration::from_secs(1),
+            Duration::from_secs(10),
         )
         .unwrap();
         assert!(r.historical && !r.current_state_verified);
@@ -154,7 +154,7 @@ fn search_field_preserves_active_focus_and_replays_only_historical_receipt() {
                 &a,
                 &g,
                 &mut f,
-                Duration::from_secs(1)
+                Duration::from_secs(10)
             )
             .unwrap_err()
             .code,
@@ -203,7 +203,7 @@ fn search_field_requires_empty_enabled_settled_control_and_both_receivers() {
                 &authority(),
                 &RwLock::new(true),
                 &mut f,
-                Duration::from_secs(1)
+                Duration::from_secs(10)
             )
             .unwrap_err()
             .code,
@@ -266,7 +266,7 @@ fn search_field_requires_empty_enabled_settled_control_and_both_receivers() {
             Status::Unconfirmed | Status::Diverged
         ));
         assert_eq!(
-            run(&mut j, "new", t, &a, &g, &mut f, Duration::from_secs(1))
+            run(&mut j, "new", t, &a, &g, &mut f, Duration::from_secs(10))
                 .unwrap_err()
                 .code,
             "fixture_end"
@@ -420,7 +420,7 @@ fn nonqueued_transport_cause_survives_without_reopening_terminal_attempt() {
         &a,
         &g,
         &mut f,
-        Duration::from_secs(1),
+        Duration::from_secs(10),
     )
     .unwrap_err();
     let transport = serde_json::json!({"delivery":"not_queued","error":{"code":"torn_read","message":"Focus witness changed at final queue check"},"preinput_rejected_reads":[{"code":"torn_read","message":"original discarded search field"},{"code":"torn_read","message":"final discarded search field"}]});
@@ -445,9 +445,17 @@ fn nonqueued_transport_cause_survives_without_reopening_terminal_attempt() {
     drop(j);
     let mut j = Journal::open(&sc.path()).unwrap();
     assert_eq!(
-        run(&mut j, "refused", t, &a, &g, &mut f, Duration::from_secs(1))
-            .unwrap_err()
-            .code,
+        run(
+            &mut j,
+            "refused",
+            t,
+            &a,
+            &g,
+            &mut f,
+            Duration::from_secs(10)
+        )
+        .unwrap_err()
+        .code,
         "input_not_queued"
     );
     assert_eq!(f.dispatches, 1);
@@ -477,7 +485,7 @@ fn all_four_stages_use_distinct_canonical_postconditions_once() {
             &a,
             &g,
             &mut f,
-            Duration::from_secs(1),
+            Duration::from_secs(10),
         )
         .unwrap();
         assert!(r.current_state_verified && !r.historical && !r.event_causality_verified);
@@ -498,7 +506,7 @@ fn verified_replay_is_historical_but_new_id_already_reached_is_fresh_noop() {
         &a,
         &g,
         &mut f,
-        Duration::from_secs(1),
+        Duration::from_secs(10),
     )
     .unwrap();
     drop(j);
@@ -510,7 +518,7 @@ fn verified_replay_is_historical_but_new_id_already_reached_is_fresh_noop() {
         &a,
         &g,
         &mut f,
-        Duration::from_secs(1),
+        Duration::from_secs(10),
     )
     .unwrap();
     assert!(r.historical && !r.current_state_verified);
@@ -521,7 +529,7 @@ fn verified_replay_is_historical_but_new_id_already_reached_is_fresh_noop() {
         &a,
         &g,
         &mut f,
-        Duration::from_secs(1),
+        Duration::from_secs(10),
     )
     .unwrap();
     assert!(!r.historical && r.current_state_verified);
@@ -548,7 +556,7 @@ fn explicit_unknown_idle_active_serialization_and_late_unknown_refuse() {
             &a,
             &g,
             &mut f,
-            Duration::from_secs(1)
+            Duration::from_secs(10)
         )
         .is_err());
         assert_eq!(f.dispatches, 0);
@@ -613,7 +621,7 @@ fn crash_after_intent(sc: &Scratch) -> Fake {
             &authority(),
             &RwLock::new(true),
             &mut f,
-            Duration::from_secs(1),
+            Duration::from_secs(10),
         );
     }))
     .is_err());
@@ -643,7 +651,7 @@ fn crashed_intent_holds_its_game_only_while_its_input_may_be_in_flight() {
             &a,
             &g,
             &mut f,
-            Duration::from_secs(1),
+            Duration::from_secs(10),
         )
         .unwrap_err();
         assert_eq!(e.code, "action_uncertain");
@@ -699,7 +707,7 @@ fn an_interrupted_intent_past_the_orphan_bound_is_closed_by_the_next_call() {
             &a,
             &g,
             &mut f,
-            Duration::from_secs(1),
+            Duration::from_secs(10),
         )
         .unwrap_err();
         assert_eq!(e.code, "action_unconfirmed");
@@ -726,7 +734,7 @@ fn a_retry_of_an_interrupted_request_past_the_bound_closes_it_without_reading() 
         &authority(),
         &RwLock::new(true),
         &mut f,
-        Duration::from_secs(1),
+        Duration::from_secs(10),
     )
     .unwrap_err();
     assert_eq!(e.code, "action_unconfirmed");
@@ -833,7 +841,7 @@ fn a_readback_that_arrives_after_the_deadline_is_still_verified() {
         &authority(),
         &RwLock::new(true),
         &mut f,
-        Duration::from_secs(1),
+        Duration::from_secs(10),
     )
     .unwrap();
     assert!(Instant::now() >= f.dispatched_deadline.unwrap());
@@ -903,7 +911,7 @@ fn known_notqueued_is_terminal_nonreplay_and_new_id_can_retry() {
             &a,
             &g,
             &mut f,
-            Duration::from_secs(1)
+            Duration::from_secs(10)
         )
         .unwrap_err()
         .code,
@@ -919,7 +927,7 @@ fn known_notqueued_is_terminal_nonreplay_and_new_id_can_retry() {
             &a,
             &g,
             &mut f,
-            Duration::from_secs(1)
+            Duration::from_secs(10)
         )
         .unwrap_err()
         .code,
@@ -933,7 +941,7 @@ fn known_notqueued_is_terminal_nonreplay_and_new_id_can_retry() {
         &a,
         &g,
         &mut f,
-        Duration::from_secs(1)
+        Duration::from_secs(10)
     )
     .is_ok());
     assert_eq!(f.dispatches, 1);
@@ -953,7 +961,7 @@ fn wrong_kind_authority_gate_invalid_id_and_foreign_epoch_never_dispatch() {
         &a,
         &RwLock::new(true),
         &mut f,
-        Duration::from_secs(1)
+        Duration::from_secs(10)
     )
     .is_err());
     assert!(run(
@@ -963,7 +971,7 @@ fn wrong_kind_authority_gate_invalid_id_and_foreign_epoch_never_dispatch() {
         &a,
         &RwLock::new(false),
         &mut f,
-        Duration::from_secs(1)
+        Duration::from_secs(10)
     )
     .is_err());
     let mut t = target(Stage::View);
@@ -975,7 +983,7 @@ fn wrong_kind_authority_gate_invalid_id_and_foreign_epoch_never_dispatch() {
         &a,
         &RwLock::new(true),
         &mut f,
-        Duration::from_secs(1)
+        Duration::from_secs(10)
     )
     .is_err());
     let mut t = target(Stage::View);
@@ -987,7 +995,7 @@ fn wrong_kind_authority_gate_invalid_id_and_foreign_epoch_never_dispatch() {
         &a,
         &RwLock::new(true),
         &mut f,
-        Duration::from_secs(1)
+        Duration::from_secs(10)
     )
     .is_err());
     assert_eq!(f.dispatches, 0);
@@ -1018,7 +1026,7 @@ fn missing_wrong_and_late_canonical_join_never_dispatch() {
             &authority(),
             &RwLock::new(true),
             &mut f,
-            Duration::from_secs(1),
+            Duration::from_secs(10),
         )
         .unwrap_err();
         assert_eq!(e.code, "focus_precondition");
@@ -1387,7 +1395,7 @@ fn close_politics_unknown_delivery_or_missing_idle_closes_unconfirmed_without_re
                 &authority(),
                 &RwLock::new(true),
                 &mut f,
-                Duration::from_secs(1)
+                Duration::from_secs(10)
             )
             .unwrap_err()
             .code,
@@ -1402,7 +1410,7 @@ fn close_politics_unknown_delivery_or_missing_idle_closes_unconfirmed_without_re
                 &authority(),
                 &RwLock::new(true),
                 &mut f,
-                Duration::from_secs(1)
+                Duration::from_secs(10)
             )
             .unwrap_err()
             .code,

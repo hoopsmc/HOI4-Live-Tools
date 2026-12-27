@@ -7,6 +7,7 @@ resolution because HOI4 anchors the top bar to the corner without scaling it.
 """
 
 import re
+import time
 
 import numpy as np
 
@@ -254,6 +255,18 @@ def pause_state(img, scale=1.0):
     else:
         state = "unknown"
     return state, {"icon": icon, "stripes": round(stripes, 3), **stats}
+
+
+def settled_pause(session, img=None, tries=4, wait=0.3):
+    """pause_state that looks again. The pause sign of a paused game pulses and is fully dark between two pulses,
+    so one unreadable frame says nothing. Never moves the focus."""
+    state, ev = pause_state(session.grab(focus=False) if img is None else img)
+    for _ in range(tries - 1):
+        if state != "unknown":
+            break
+        time.sleep(wait)
+        state, ev = pause_state(session.grab(focus=False))
+    return state, ev
 
 
 def speed_level(img, scale=1.0):

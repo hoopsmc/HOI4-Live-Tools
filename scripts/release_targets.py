@@ -1,0 +1,64 @@
+"""Select the native readers for a draft or prepare one more for an existing release."""
+
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+# 22.04 keeps the glibc floor at 2.35. The recorder needs the macOS 15 SDK.
+TARGETS = {
+    "windows": ("windows-x86_64", "windows-latest", "Windows"),
+    "macos": ("macos-arm64", "macos-15", "macOS"),
+    "linux": ("linux-x86_64", "ubuntu-22.04", "Linux"),
+}
+
+
+def selection(request):
+    if request not in ("windows", "windows-macos", "windows-linux", "all", "add-linux", "add-macos"):
+        raise ValueError(f"Unknown native release selection {request!r}")
+    selected = TARGETS if request == "all" else request.removeprefix("add-").split("-")
+    matrix, pending = [], []
+    for key, (platform, runner, name) in TARGETS.items():
+        if key in selected:
+            matrix.append({"os": runner, "platform": platform})
+        else:
+            pending.append(name)
+    return {
+        "matrix": json.dumps({"include": matrix}),
+        "platforms": " ".join(row["platform"] for row in matrix),
+        "pending": ("The " + " and ".join(pending) +
+                    (" runtimes" if len(pending) > 1 else " runtime") + " will follow.") if pending else "",
+    }
+
+
+def add_reader(version, platform, published, addition):
+    """Keep the original downloads and their hashes. Only the new archive and sums go to review."""
+    import install
+
+    readers = {f"hoi4-live-native-{version}-{target}.tar.gz" for target, _, _ in TARGETS.values()}
+    name = f"hoi4-live-native-{version}-{platform}.tar.gz"
+    if name not in readers or {p.name for p in addition.iterdir()} != {name}:
+        raise ValueError(f"Expected only {name} in the new build")
+    original = (published / install.SUMS_NAME).read_text(encoding="utf-8")
+    sums = install.parse_sums(original)
+    required = {f"hoi4-live-tools-{version}.zip", "install.py", "install.sh", "install.ps1",
+                f"hoi4-live-native-{version}-windows-x86_64.tar.gz"}
+    if name in sums or (published / name).exists():
+        raise ValueError(f"The release already has {name}")
+    if (len(sums) != len(original.splitlines()) or not required <= sums.keys() <= required | readers
+            or {p.name for p in published.iterdir()} != set(sums) | {install.SUMS_NAME}):
+        raise ValueError("The published files and checksum list do not match this release")
+    for asset, expected in sums.items():
+        if hashlib.sha256((published / asset).read_bytes()).hexdigest() != expected:
+            raise ValueError(f"Checksum mismatch for the published {asset}")
+    digest = hashlib.sha256((addition / name).read_bytes()).hexdigest()
+    with (addition / install.SUMS_NAME).open("x", encoding="utf-8", newline="\n") as out:
+        out.write(original.rstrip("\n") + f"\n{digest}  {name}\n")
+
+
+if __name__ == "__main__":
+    if sys.argv[1] == "--add-reader":
+        add_reader(sys.argv[2], sys.argv[3], Path("published"), Path("addition"))
+    else:
+        for name, value in selection(sys.argv[1]).items():
+            print(f"{name}={value}")

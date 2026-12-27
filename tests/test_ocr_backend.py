@@ -72,6 +72,18 @@ class OcrFacadeTests(unittest.TestCase):
         host.recognize(np.zeros((10, 10, 3), np.uint8))
         self.assertTrue(host.running)
 
+    def test_rotated_label_uses_the_ocr_image_centre_before_removing_scale_and_padding(self):
+        # A map tilted the OCR axes by 1.8 degrees. The reported text was
+        # correct but its unrotated box put the click below the button.
+        host = self.host()
+        word = {"t": "Inspect", "x": 25, "y": 212, "w": 79, "h": 13}
+        response = {"angle": 1.8, "lines": [{"words": [word]}]}
+        with patch.object(host, "recognize_file", return_value=response):
+            result = host.recognize(np.zeros((560, 980, 3), np.uint8),
+                                    region=[12, 18, 952, 532], scale=2, pad=4)
+        self.assertEqual(result.lines[0].words[0]["box"], [26, 105, 40, 8])
+        self.assertEqual(result.lines[0].center, (46, 109))
+
     def test_crop_clamps_coordinate_origin(self):
         host = self.host()
         result = host.recognize(np.zeros((50, 50, 3), np.uint8), region=[-10, -20, 40, 40], scale=1)

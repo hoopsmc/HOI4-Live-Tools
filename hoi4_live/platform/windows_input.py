@@ -212,16 +212,30 @@ class Input:
             raise ToolError(why, {"error": "input_reserved_chord"})
         self._ready()
         mods, last = parts[:-1], parts[-1]
+        tap = 0.03 if delay is None else min(0.03, delay)
+        # A text box handles paste directly. Only game shortcuts need the
+        # extra frames to sample the modifier before and during the letter.
+        if mods and parts != ["ctrl", "v"]:
+            lead, hold, release = 0.09, 0.06, 0.03
+        else:
+            lead, hold, release = 0.03, tap, 0.02
         for _ in range(max(1, int(times))):
-            for m in mods:
-                _send(_key(m))
-                time.sleep(0.03)
-            _send(_key(last))
-            time.sleep(0.03 if delay is None else min(0.03, delay))
-            _send(_key(last, up=True))
-            for m in reversed(mods):
-                time.sleep(0.02)
-                _send(_key(m, up=True))
+            held = []
+            try:
+                for index, m in enumerate(mods):
+                    _send(_key(m))
+                    held.append(m)
+                    time.sleep(lead if index == len(mods) - 1 else 0.03)
+                _send(_key(last))
+                held.append(last)
+                time.sleep(hold)
+                _send(_key(last, up=True))
+                held.pop()
+                if mods:
+                    time.sleep(release)
+            finally:
+                for m in reversed(held):
+                    _send(_key(m, up=True))
             time.sleep(self.key_delay if delay is None else delay)
 
     def key_down(self, name):

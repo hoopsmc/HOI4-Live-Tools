@@ -69,6 +69,15 @@ class PauseStateTests(unittest.TestCase):
     def test_other_width(self):
         self.assertEqual(topbar.pause_state(top_right("topright_paused.png", 2560))[0], "paused")
 
+    def test_a_dark_pause_sign_is_read_again(self):
+        class Game:
+            frames = [np.zeros((60, 800, 3), np.uint8), top_right("topright_paused.png")]
+
+            def grab(self, focus=True):
+                assert focus is False
+                return self.frames.pop(0)
+        self.assertEqual(topbar.settled_pause(Game(), wait=0)[0], "paused")
+
     def test_speed_bar(self):
         self.assertEqual(topbar.speed_level(top_right("topright_paused.png")), 1)
 
