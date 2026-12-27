@@ -112,7 +112,7 @@ def hoi4_ocr(session, args):
       family="lowlevel", lock="acting",
       examples=[{"args": {"x": 960, "y": 540}}, {"args": {"text": "Load Game"}}, {"args": {"x": 100, "y": 200, "button": "right"}}])
 def hoi4_click(session, args):
-    before = session.grab()
+    before = session.grab() if args["verify"] else None
     if args.get("text"):
         hit = ui.click_text(session, args["text"])
         x, y = hit["box"][0] + hit["box"][2] // 2, hit["box"][1] + hit["box"][3] // 2
@@ -166,8 +166,8 @@ def hoi4_key(session, args):
 
 @tool("hoi4_shortcuts",
       "TESTING. List the running game's shortcut screens, or supply screen to list buttons and their effective "
-      "keys. To try a mod button once, pass screen, action, press=true, text currently visible on that screen "
-      "and new text you expect after the press. Only a fresh match verifies the binding.",
+      "keys. Use hoi4_click with the visible label for mod buttons. To check a built-in button, pass screen, "
+      "action, press=true, visible text on that screen and the new text you expect after the press.",
       {"properties": {
           "screen": {"type": "string", "minLength": 1},
           "action": {"type": "string", "minLength": 1},
@@ -185,6 +185,8 @@ def hoi4_shortcuts(session, args):
         raise ToolError("No current shortcut catalogue is available.")
     if not args.get("press"):
         return result("Shortcut catalogue", **info)
+    if action and (not info["buttons"] or info["buttons"][0].get("click_only")):
+        raise ToolError("Use hoi4_click with the button's visible label.", info)
     visible = " ".join(args.get("visible", "").casefold().split())
     expect = " ".join(args.get("expect", "").casefold().split())
     if not screen or not action or screen == "@engine" or not visible or not expect:

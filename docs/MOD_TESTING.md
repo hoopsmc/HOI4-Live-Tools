@@ -249,35 +249,28 @@ On Windows, [enable test mode](#switch-test-mode-on) and load your playset. Ask 
 and their keys. The desktop server reads the game files, enabled mods in load order and your selected
 keyboard profile. It remembers successful and failed checks separately for each combination.
 
-To try a mod button, supply its exact GUI names and some text that identifies the screen. For example,
-if the panel says **Workshop** and the button should open a **Factory Inspection** window, use
+For a mod button, use its visible label with `hoi4_click`. For example, if **Inspect works** opens
+**Factory Inspection**, click once and check the open event with `hoi4_memory`.
 
-```json
-{"screen":"workshop","action":"inspect","press":true,"visible":"Workshop","expect":"Factory Inspection"}
+```text
+hoi4_click {"text":"(?i)^inspect works$","verify":false}
+hoi4_memory {"query":"events"}
 ```
 
-The server checks the first text and the absence of the second, sends the key once and looks for the
-new text. If it cannot confirm the result, inspect the screen before taking another action.
+Here `verify:false` prevents a second click while the event opens. A button marked `click_only` in
+the catalogue can have a key in the mod files. Use the label even when the key is listed.
+To visit or revisit a state, use `hoi4_map {"action":"view","target":"55"}`. Each visit uses Find.
 
-### Give an unbound button a temporary key
+### Give a built-in button a temporary key
 
-With the game closed, pass `test_hotkeys` to `hoi4_launch`. Substitute your own mod's GUI names.
-This example requests a key for the mod button, one for speed 5 and a shortcut back to state 55.
+With the game closed, pass `test_hotkeys` to `hoi4_launch`. This example requests a key for speed 5.
 
 ```json
-{
-  "test_hotkeys": [
-    {"screen":"workshop","action":"inspect"},
-    {"screen":"topbar","action":"button_speedstep5"},
-    {"screen":"hoi4_live_places","action":"state_55"}
-  ]
-}
+{"test_hotkeys":[{"screen":"topbar","action":"button_speedstep5"}]}
 ```
 
 Omit `key` for an unused shortcut, or request a letter or chord such as `"key":"shift+j"`.
-The server refuses duplicate buttons and occupied keys. Use `hoi4_map {"target":"55"}` for the
-first visit so the server can learn the camera position through Find. It checks later shortcut
-jumps against that position on the minimap.
+The server refuses duplicate buttons and occupied keys.
 
 The temporary mod loads last in a private playset. When the game exits the server removes the
 bindings and keeps your saves. Your original settings, playset, game files and source mod stay unchanged.

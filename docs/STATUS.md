@@ -60,8 +60,10 @@ check without a screen read, use `hoi4_status` with `look=false`.
 
 ## Windows
 
-The native reader is new in 1.6.0. The server also learns the hotkeys of your playset and keyboard profile
-([test shortcuts](MOD_TESTING.md#test-shortcuts)).
+The native reader is new in 1.6.0. The desktop server learns shortcuts for built-in controls with your
+playset and keyboard profile. The Windows test confirmed a temporary key for speed 5 and the F2 and F1
+map controls. For a mod button, click its label. State IDs go through Find.
+See [test shortcuts](MOD_TESTING.md#test-shortcuts).
 
 ## Known gaps
 

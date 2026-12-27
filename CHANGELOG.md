@@ -22,8 +22,9 @@ desktop server. The server reads the game directly and uses the keyboard and mou
 
 ### Windows: learned hotkeys
 
-The desktop server looks up shortcuts in your active playset and keyboard profile. It checks the result before
-it remembers a key. Test runs can assign unused keys in a private profile.
+The desktop server checks which keys work for built-in controls in your playset and keyboard profile.
+In test mode you can give an unbound game control, such as speed 5, a temporary key in a private profile.
+The agent clicks mod buttons by their visible labels and uses Find for state IDs.
 
 ### macOS: the current open beta
 

@@ -43,33 +43,35 @@ def wait_for(predicate):
 
 
 class TestPrivateHotkeys(unittest.TestCase):
-    def test_map_shortcuts_are_temporary_and_only_accept_state_ids(self):
-        for action in ("state_0", "state_7 } foo = {", "state_9999999999"):
-            with self.assertRaises(ValueError):
-                self.stage([dict(screen=hk.PLACES, action=action)])
-        lease = self.stage([dict(screen=hk.PLACES, action="state_55", key="shift+j"), REQUEST])
-        gui, = self.user.glob("mod/*/interface/hoi4_live_places.gui")
-        script, = self.user.glob("mod/*/common/scripted_guis/hoi4_live_places.txt")
-        self.assertIn('shortcut = "shift+j"', gui.read_text())
-        self.assertIn("parent_window_token = top_bar", script.read_text())
-        self.assertIn("state_55_click = { goto_state = 55 }", script.read_text())
-        self.assertIn("state_55_shift_click = { goto_state = 55 }", script.read_text())
-        self.assertTrue(lease.close())
-        self.assertFalse(gui.exists() or script.exists())
+    def test_state_requests_use_find_without_staging_a_scripted_window(self):
+        with self.assertRaisesRegex(ValueError, "hoi4_map"):
+            self.stage([dict(screen="hoi4_live_places", action="state_55"), REQUEST])
+        self.assertFalse((self.run / ".lt-hotkeys.json").exists())
+        self.assertFalse(self.user.exists())
 
-    def test_auto_chords_after_find_do_not_type_letters_or_use_edit_commands(self):
-        # A full playset can leave no bare letters for scripted windows.
+    def test_a_mod_button_is_left_for_a_visible_click_even_if_it_overrides_a_game_file(self):
+        game, source = self.base / "game", self.base / "source"
+        for root in (game, source / "mod" / "demo"):
+            (root / GUI_NAME).parent.mkdir(parents=True)
+        (game / GUI_NAME).write_text(GUI, encoding="utf-8")
+        (source / "mod" / "demo" / GUI_NAME).write_text(GUI.replace('"menu"', '"inspect"'), encoding="utf-8")
+        (game / "launcher-settings.json").write_text('{"version":"fixture"}')
+        (source / "dlc_load.json").write_text('{"enabled_mods":["mod/demo.mod"]}')
+        (source / "mod" / "demo.mod").write_text('name="Demo" path="mod/demo"')
+        catalogue, files = discover(game, source)
+        with self.assertRaisesRegex(ValueError, "hoi4_click"):
+            self.stage([dict(REQUEST, action="inspect")], catalogue=catalogue, gui_files=files,
+                       source_playset=source / "dlc_load.json")
+        self.assertFalse(self.user.exists())
+
+    def test_auto_chords_do_not_type_letters_or_use_edit_commands(self):
         for letter in "bcdefghijklmnopqrstuvwxyz":
             self.catalogue["entries"].append(binding("other", letter, letter, {"kind": "shortcut"}))
-        lease = self.stage([dict(screen=hk.PLACES, action="state_55"), REQUEST, dict(OTHER, key="ctrl+b")])
-        place, button, explicit = lease.entries
+        lease = self.stage([REQUEST, dict(OTHER, key="ctrl+b")])
+        button, explicit = lease.entries
         self.assertEqual("ctrl+b", explicit["raw"])
-        self.assertNotEqual(place["key"], button["key"])
-        for row in (place, button):
-            self.assertEqual(["ctrl"], row["modifiers"])
-            self.assertNotIn(row["key"], "ABCFGSVXYZ")
-        script, = self.user.glob("mod/*/common/scripted_guis/hoi4_live_places.txt")
-        self.assertIn("state_55_control_click = { goto_state = 55 }", script.read_text())
+        self.assertEqual(["ctrl"], button["modifiers"])
+        self.assertNotIn(button["key"], "ABCFGSVXYZ")
 
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()

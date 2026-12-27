@@ -10,7 +10,7 @@ import time
 import zipfile
 
 from .errors import LockBusy, ToolError
-from .hotkey_files import binding, catalogue_id, discover
+from .hotkey_files import GuiFiles, binding, catalogue_id, discover
 from .platform.filelock import file_gate
 
 
@@ -266,18 +266,20 @@ def describe(session, screen=None, action=None):
             if window != screen or (action and name != action):
                 continue
             row = active.choose(window, name)
-            buttons.append(dict(action=name, key=_combo(row), own=any(r["own"] for r in rows),
-                                result=row["result"] if row else "unavailable"))
+            button = dict(action=name, key=_combo(row), own=any(r["own"] for r in rows),
+                          result=row["result"] if row else "unavailable")
+            # A named keybind may be defined by the game but attached to a mod's GUI.
+            if screen != "@engine" and any(_mod_button(active.files, r) for r in rows):
+                button["click_only"] = True
+            buttons.append(button)
         return {"screen": screen, "buttons": buttons}
 
 
-def temporary(session, screen, action):
-    """Only private TESTING bindings can stand for saved places."""
-    if getattr(session, "mode", None) != "test":
+def _mod_button(files, row):
+    gui = row.get("via", row["source"])
+    if not gui.get("mod") or row["own"]:
         return False
-    with _LOCK:
-        _, row = _target(session, screen, action, None)
-        return bool(row and (row["own"] or _private_mod(row["source"].get("mod"))))
+    return not isinstance(files, GuiFiles) or files.mod_button(gui["file"], row["screen"], row["action"])
 
 
 def patience(session):
@@ -308,7 +310,7 @@ def try_action(session, screen, action, verify, *, fallback_key=None, press=None
     with _LOCK:
         active, row = _target(session, screen, action, fallback_key)
         combo = _combo(row)
-        if not combo:
+        if not combo or (screen != "@engine" and active and _mod_button(active.files, row)):
             return False
         send = press or session.input.key
         try:

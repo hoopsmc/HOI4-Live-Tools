@@ -21,7 +21,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 
 from .errors import CapabilityUnavailable
-from .hotkey_files import binding, chord
+from .hotkey_files import GuiFiles, binding, chord
 from .platform import current
 from .platform.filelock import file_gate
 from .testplan.clausewitz import _TOKEN, _unquote
@@ -30,9 +30,8 @@ from .testplan.clausewitz import _TOKEN, _unquote
 _JOURNAL = ".lt-hotkeys.json"
 _NAME = "HOI4 Live TEST hotkeys"
 _BUTTONS = {"buttontype", "guibuttontype", "checkbuttontype", "guicheckbuttontype"}
-PLACES = "hoi4_live_places"
-_PLACES_GUI = "interface/" + PLACES + ".gui"
-_PLACES_SCRIPT = "common/scripted_guis/" + PLACES + ".txt"
+# Older private runs can leave this file in a recovery journal.
+_PLACES_SCRIPT = "common/scripted_guis/hoi4_live_places.txt"
 
 
 def _require(ok, reason):
@@ -108,6 +107,7 @@ def _requested(requests, catalogue):
                  and all(isinstance(item.get(k), str) and item[k].strip() for k in ("screen", "action"))
                  and item["screen"] != "@engine", "Expected an exact GUI screen and button.")
         pair = item["screen"], item["action"]
+        _require(pair[0] != "hoi4_live_places", "Use hoi4_map with the state ID to go there through Find.")
         _require(pair not in pairs, "Duplicate shortcut request.")
         pairs[pair] = item.get("key")
     used = set()
@@ -138,42 +138,9 @@ def _choose(requested, used):
     raise ValueError("The test shortcut is already in use or no safe key remains.")
 
 
-def _places(pairs, gui_files):
-    """Make shortcut carriers for the game's own goto_state effect in the private mod."""
-    actions = [action for screen, action in pairs if screen == PLACES]
-    if not actions:
-        return {}, {}
-    _require(_PLACES_GUI not in gui_files and not any(PLACES in text for text in gui_files.values()),
-             "The map shortcut window already exists.")
-    gui = [f'guiTypes = {{ containerWindowType = {{ name = "{PLACES}"',
-           'size = { width = 1 height = 1 }']
-    script = [f'scripted_gui = {{ {PLACES} = {{ context_type = player_context window_name = "{PLACES}"',
-              'parent_window_token = top_bar',
-              'visible = { always = yes } effects = {']
-    for action in actions:
-        state = re.fullmatch(r"state_([1-9][0-9]{0,9})", action)
-        _require(state and int(state[1]) <= 2**31 - 1, "Use state_<positive state ID> for a map shortcut.")
-        # The top bar uses off-screen button carriers to keep shortcuts active
-        # without drawing over the map or occupying a mouse target.
-        gui.append(f'buttonType = {{ name = "{action}" position = {{ x = -9000 y = -9000 }} '
-                   'quadTextureSprite = "GFX_empty_button" }')
-        # A scripted GUI can dispatch the modified click while the shortcut's
-        # modifier is still down. Both deliveries must target the same bookmark.
-        _, modifiers = chord(pairs[PLACES, action])
-        suffix = "".join("_control" if mod == "ctrl" else "_shift" for mod in modifiers)
-        for variant in dict.fromkeys(("", suffix)):
-            script.append(f'{action}{variant}_click = {{ goto_state = {state[1]} }}')
-    return ({_PLACES_GUI: "\n".join(gui + ["} }", ""])},
-            {_PLACES_SCRIPT: "\n".join(script + ["} } }", ""]).encode("utf-8")})
-
-
 def _overlay(catalogue, gui_files, requests, mod_id):
     pairs, used = _requested(requests, catalogue)
-    # Allocate before generating the GUI so its effects match the actual keys.
     raw = {pair: _choose(pairs[pair], used) for pair in sorted(pairs, key=lambda p: pairs[p] is None)}
-    places, scripts = _places(raw, gui_files)
-    if places:
-        gui_files = {**gui_files, **places}
     matches = {}
     for name, text in gui_files.items():
         _gui(name)
@@ -185,6 +152,8 @@ def _overlay(catalogue, gui_files, requests, mod_id):
             path = [frame[2]["name"] for frame in parents if frame[2].get("name")] + [props["name"]]
             pair = path[0], path[-1]
             if pair in pairs:
+                _require(not isinstance(gui_files, GuiFiles) or not gui_files.mod_button(name, *pair),
+                         "For a mod button, use hoi4_click with its visible label.")
                 _require(pair not in matches, "Ambiguous test button.")
                 _require(not {"keybind", "shortcut"}.intersection(props), "The button already has a binding.")
                 matches[pair] = name, offset, path
@@ -203,7 +172,6 @@ def _overlay(catalogue, gui_files, requests, mod_id):
         for pos, key in sorted(changes, reverse=True):
             text = text[:pos] + f' shortcut = "{key}" ' + text[pos:]
         edits[name] = text.encode("utf-8")
-    edits.update(scripts)
     return rows, edits
 
 

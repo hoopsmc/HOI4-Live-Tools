@@ -11,7 +11,7 @@ from hoi4_live import hotkeys
 from hoi4_live.errors import ToolError
 from hoi4_live.game import mapview, panels, timectl
 from hoi4_live.hotkey_files import binding
-from hoi4_live.tools.lowlevel import hoi4_shortcuts
+from hoi4_live.tools.lowlevel import hoi4_click, hoi4_shortcuts
 
 
 def session(*controls):
@@ -69,21 +69,13 @@ class DesktopKeyTests(unittest.TestCase):
         image[3:, 38:] = active
         self.assertEqual(mapview.mapmodes.selected(image, [(0, 3), (38, 3)], sprites), (None, None))
 
-    def test_collapsed_minimap_is_opened_with_its_actual_binding_before_learning(self):
-        s = session(("mini_map_interface", "handle", "ctrl+n"))
-        s._place_markers = {}
-        with patch.object(mapview, "camera_on_minimap", side_effect=[None, (1700, 1024)]):
-            mapview._remember_place(s, "first")
-        s.input.key.assert_called_once_with("ctrl+n")
-        self.assertEqual(s._place_markers, {"first": (1700, 1024)})
-
     def test_find_retries_the_controls_when_only_city_names_are_read(self):
         def lines(*names):
             return None, SimpleNamespace(lines=[SimpleNamespace(text=t) for t in names])
         with patch.object(mapview.ui, "ocr_screen", side_effect=[lines("Küstrin", "Seelow"), lines("Go Home")]):
             self.assertTrue(mapview._find_open(session())[0])
 
-    def test_mod_key_can_confirm_the_year_from_the_paused_date_widget(self):
+    def test_a_button_can_confirm_the_year_from_the_paused_date_widget(self):
         s = session(("survey", "show_report", "shift+j"))
         s.ocr = Mock()
         s.ocr.recognize.side_effect = lambda *a, **k: SimpleNamespace(
@@ -96,26 +88,47 @@ class DesktopKeyTests(unittest.TestCase):
             self.assertTrue(hoi4_shortcuts(s, args).data["verified"])
         s.input.key.assert_called_once_with("shift+j")
 
-    def test_map_shortcuts_need_a_reference_and_confirmed_arrival_in_this_game(self):
+    def test_repeat_visits_always_use_find_even_with_an_old_bookmark(self):
         s = session(("hoi4_live_places", "state_55", "shift+j"))
-        row = s._test_hotkeys.catalogue["entries"][0]
-        row["own"] = True
+        s._test_hotkeys.catalogue["entries"][0]["own"] = True
         s.mode, s.window.pid = "test", 42
         s._test_hotkeys.catalogue["fingerprint"] = "run"
-        marker, arrived = mapview._saved_place(s, 55)
-        self.assertFalse(arrived)
-        s.input.key.assert_not_called()
-        s._place_markers[marker] = (1610, 1010)
-        with patch.object(mapview, "camera_on_minimap", side_effect=[(1700, 1050), (1611, 1009)]):
-            self.assertEqual(mapview.go_to_id(s, 55)["by"], "shortcut")
-        self.assertEqual(row["result"], "verified")
-        s.window.pid = 43
-        self.assertFalse(mapview._saved_place(s, 55)[1])
-        s.window.pid, s.mode = 42, "campaign"
-        self.assertEqual(mapview._saved_place(s, 55), (None, False))
-        s.input.key.assert_called_once_with("shift+j")
+        with patch.object(mapview, "_find_open", return_value=(False, None)), \
+                patch.object(mapview, "_press_find", return_value=(True, None)) as find, \
+                patch.object(mapview.clipboard, "Preserved"), patch.object(mapview.clipboard, "set_text") as paste, \
+                patch.object(mapview.time, "sleep"), patch.object(mapview, "camera_on_minimap") as marker:
+            for sid in (55, 64, 55):
+                result = mapview.go_to_id(s, sid)
+                self.assertEqual((result["by"], result["id"]), ("id", sid))
+        self.assertEqual(find.call_count, 3)
+        self.assertEqual([call.args[0] for call in paste.call_args_list], ["55", "64", "55"])
+        self.assertNotIn("shift+j", [call.args[0] for call in s.input.key.call_args_list])
+        marker.assert_not_called()
 
-    def test_mod_shortcut_needs_a_confirmed_screen_and_a_new_result(self):
+    def test_a_mod_binding_is_listed_but_the_button_requires_an_immediate_label_click(self):
+        s = session(("survey", "show_report", "ctrl+e"))
+        s.ocr = Mock()
+        row = s._test_hotkeys.catalogue["entries"][0]
+        for field in ("source", "via"):
+            with self.subTest(field=field):
+                row["source"] = {"kind": "shortcut"}
+                row[field] = {"kind": "keybind", "mod": "mod/workshop.mod"}
+                args = dict(screen="survey", action="show_report", visible="1936", expect="Report")
+                self.assertEqual(hoi4_shortcuts(s, args).data["buttons"][0]["key"], "ctrl+e")
+                with self.assertRaisesRegex(ToolError, "hoi4_click"):
+                    hoi4_shortcuts(s, dict(args, press=True))
+                self.assertFalse(hotkeys.try_action(s, "survey", "show_report", lambda: self.fail("key sent")))
+        s.grab.assert_not_called()
+        hit = {"text": "Inspect works", "box": [36, 185, 79, 11]}
+        with patch("hoi4_live.tools.lowlevel.ui.click_text", return_value=hit) as click:
+            result = hoi4_click(s, {"text": "^Inspect works$", "verify": False})
+        click.assert_called_once_with(s, "^Inspect works$")
+        s.grab.assert_not_called()  # only the label finder needs a frame
+        self.assertEqual(result.data["clicked"], hit)
+        s.input.key.assert_not_called()
+        s.sleep.assert_not_called()
+
+    def test_a_builtin_shortcut_needs_a_confirmed_screen_and_a_new_result(self):
         s = session(("survey", "show_report", "shift+j"))
         s.ocr = Mock()
         frame = lambda text: SimpleNamespace(lines=[SimpleNamespace(text=text)])

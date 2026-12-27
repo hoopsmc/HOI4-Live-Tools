@@ -225,6 +225,25 @@ def _entries(files):
         yield from rows
 
 
+class GuiFiles(dict):
+    """Keep the winning layer for unbound buttons without adding paths to the shared key cache."""
+
+    def __init__(self, files, stock):
+        super().__init__((rel, text) for rel, _, text in files if rel.startswith("interface/"))
+        self._originals = {rel: stock.get(rel) for rel, mod, _ in files if mod and rel in self}
+        self._buttons = {}
+
+    def mod_button(self, rel, screen, action):
+        if rel not in self._originals:
+            return False
+        # A mod can reskin a built-in control and add its own buttons to the same file.
+        if rel not in self._buttons:
+            original = self._originals[rel]
+            nodes = parse(_text(original)) if original else ()
+            self._buttons[rel] = {(path[0], path[-1]) for path, _ in _widgets(nodes)}
+        return (screen, action) not in self._buttons[rel]
+
+
 def discover(game, user, *, playset=None, vanilla=False, dependencies=None):
     """Return the shared catalogue plus winning GUI files for run-owned test overlays."""
     game, user = Path(game), Path(user)
@@ -245,12 +264,14 @@ def discover(game, user, *, playset=None, vanilla=False, dependencies=None):
         raise ValueError("The selected playset is missing.")
     layers = [(None, game, [])] + [_descriptor(play.parent, name) for name in enabled]
     dependencies.update(play.parent / _relative(name) for name in enabled)
-    effective = {}
+    effective, stock = {}, {}
     for rank, (meta, root, replaced) in enumerate(layers):
         for folder in replaced:
             effective = {p: v for p, v in effective.items() if p != folder and not p.startswith(folder + "/")}
         for rel, data in _sources(root, profile, dependencies):
             effective[rel] = rank, meta["id"] if meta else None, data
+            if not rank and rel.startswith("interface/"):
+                stock[rel] = data
     if profile:
         rel = "keybind_profiles/" + profile + ".txt"
         selected = _inside(user / rel, user)
@@ -267,4 +288,4 @@ def discover(game, user, *, playset=None, vanilla=False, dependencies=None):
         files.append((rel, mod, _text(data)))
     catalogue["fingerprint"] = h.hexdigest()
     catalogue["entries"] = list(_entries(files))
-    return catalogue, {rel: text for rel, _, text in files if rel.startswith("interface/")}
+    return catalogue, GuiFiles(files, stock)

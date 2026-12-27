@@ -242,14 +242,15 @@ Every system and client, step by step: [Install](docs/INSTALL.md). Windows usage
 | Mod testing | yes | yes, including your launcher playset |
 | Campaigns (`hoi4-live play`) | yes | through the Python server |
 | Game version | 1.20.3.0.bb4c (9926) | 1.20.3.0.bb4c (9926) |
-| New in 1.6.0 | the current open beta | native reader, learned hotkeys |
+| New in 1.6.0 | the current open beta | native reader, hotkeys for built-in controls |
 
 On **Windows**, start a single-player game normally and ask the agent for the date or your factory counts.
-The server reads them directly from the game and uses the window to click buttons. It also learns the hotkeys of
-your playset and keyboard profile.
+The server reads them directly from the game. It checks which keys work for built-in controls with your
+playset and keyboard profile. For a mod button, ask the agent to click its visible label. To visit a state,
+give the agent its name or ID. It uses the game's Find window.
 For a mod test, [turn on test mode](docs/MOD_TESTING.md#switch-test-mode-on) and ask for the new country's
 factories, the text and choices of an open event, and the script flags left by your answer.
-Use [shortcuts in test mode](docs/MOD_TESTING.md#test-shortcuts) to see the keys your playset uses.
+See [shortcuts in test mode](docs/MOD_TESTING.md#test-shortcuts) for a speed key and a mod button example.
 
 > [!NOTE]
 > The native runtime reads the open beta 1.20.3.0.bb4c (9926) and refuses any other build with a message, so it
