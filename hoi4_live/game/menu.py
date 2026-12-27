@@ -745,6 +745,23 @@ def new_game(session, country=None, bookmark=None, timeout=600, start=True):
         all_text = [l.text for l in res.lines]
         return pregame_stage(all_text) or state["screen"]
 
+    def advance(screen, action, label, destinations, **click):
+        # A confirmed key already read the same destination that the next waiter needs.
+        observed = None
+
+        def arrived():
+            nonlocal observed
+            _, res = ui.ocr_screen(session, scale=1.5)
+            observed = pregame_stage([line.text for line in res.lines])
+            return observed in destinations
+
+        step = _navigate(session, screen, action, label, arrived, **click)
+        steps.append(step)
+        # A mod's own screen still needs two stable reads from the waiter.
+        if observed in destinations and observed != "custom_country":
+            return observed
+        return None
+
     st = stage()
     for _ in range(4):
         # the menu fades in after hoi4_launch reports it, and a half-drawn frame reads as unknown
@@ -758,19 +775,17 @@ def new_game(session, country=None, bookmark=None, timeout=600, start=True):
         session.sleep(2.5)
         st = "single_player_menu"
     if st == "single_player_menu":
-        steps.append(_navigate(session, "mainmenu_single_player", "sp_new_button",
-                               _rx("main_menu", "new_game", r"new\s*game"),
-                               lambda: stage() in ("select_scenario", "select_country", "custom_country", "ready")))
-        st = _wait_first_pregame_stage(session, 90)
+        st = advance("mainmenu_single_player", "sp_new_button", _rx("main_menu", "new_game", r"new\s*game"),
+                     ("select_scenario", "select_country", "custom_country", "ready"))
+        st = st or _wait_first_pregame_stage(session, 90)
         steps.append({"stage": st})
     if st == "select_scenario":
         if bookmark:
             steps.append(ui.click_text(session, bookmark, retries=3))
             session.sleep(1.0)
-        steps.append(_navigate(session, "gamesetup_scenario_window", "select_button",
-                               _rx("setup", "select_scenario", r"select\s*scenario"),
-                               lambda: stage() in ("select_country", "custom_country", "ready"), prefer="bottom"))
-        st = _wait_country_stage(session, 120)
+        st = advance("gamesetup_scenario_window", "select_button", _rx("setup", "select_scenario", r"select\s*scenario"),
+                     ("select_country", "custom_country", "ready"), prefer="bottom")
+        st = st or _wait_country_stage(session, 120)
     selected = None
     if st == "select_country":
         if country:
@@ -778,10 +793,9 @@ def new_game(session, country=None, bookmark=None, timeout=600, start=True):
             steps.append(ui.click_text(session, rx, retries=3))
             selected = country
             session.sleep(1.0)
-        steps.append(_navigate(session, "gamesetup_interesting_countries_window", "select_button",
-                               _rx("setup", "select_country", r"select\s*country"),
-                               lambda: stage() == "ready", prefer="bottom"))
-        _wait_text(session, _rx("setup", "start", r"start"), 120, exact=True)
+        if not advance("gamesetup_interesting_countries_window", "select_button",
+                       _rx("setup", "select_country", r"select\s*country"), ("ready",), prefer="bottom"):
+            _wait_text(session, _rx("setup", "start", r"start"), 120, exact=True)
         st = "ready"
     if st == "custom_country":
         steps.extend(_custom_country(session, country))

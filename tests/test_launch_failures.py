@@ -197,6 +197,26 @@ class CountryScreenTests(unittest.TestCase):
     SCENARIO = ["Select Scenario", "Brief history", "Back to menu"]
     READY = ["START", "Back to menu", "Custom game rules"]
 
+    def test_confirmed_menu_keys_share_the_destination_read_with_the_next_step(self):
+        from hoi4_live.hotkey_files import binding
+        from hoi4_live.hotkeys import Active
+
+        session = mock.Mock(_reaction=0.0)
+        controls = [("mainmenu_single_player", "sp_new_button", "n"),
+                    ("gamesetup_scenario_window", "select_button", "return"),
+                    ("gamesetup_interesting_countries_window", "select_button", "return")]
+        rows = [binding(screen, action, key, {"kind": "shortcut"}) for screen, action, key in controls]
+        session._test_hotkeys = Active({"entries": rows}, {})
+        frames = [(None, lines(*labels)) for labels in (self.SCENARIO, self.VANILLA, self.READY)]
+        with mock.patch.object(menu.ui, "classify", return_value=({"screen": "single_player_menu"}, None)) as classify, \
+                mock.patch.object(menu.ui, "ocr_screen", side_effect=frames) as read, \
+                mock.patch.object(menu.ui, "click_text") as click:
+            self.assertTrue(menu.new_game(session, start=False)["prepared"])
+        self.assertEqual(classify.call_count, 1)
+        self.assertEqual(read.call_count, 3)
+        self.assertTrue(all(row["result"] == "verified" for row in rows))
+        click.assert_not_called()
+
     def test_screens_are_told_apart(self):
         self.assertEqual(menu.pregame_stage(self.VANILLA), "select_country")
         self.assertEqual(menu.pregame_stage(self.SCENARIO), "select_scenario")
