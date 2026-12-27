@@ -117,7 +117,13 @@ class Active:
         self.index = {}
         for row in catalogue["entries"]:
             self.index.setdefault((row["screen"], row["action"]), []).append(row)
-        self.dependencies = {path: _stamp(path) for path in dependencies}
+        self.dependencies = {}
+        self.gui_files = {}
+        for path in dependencies:
+            if os.name == "nt" and path.suffix.lower() == ".gui":
+                self.gui_files.setdefault(path.parent, {})[path.name] = _stamp(path)
+            else:
+                self.dependencies[path] = _stamp(path)
         self.checked = time.monotonic()
 
     def unchanged(self):
@@ -127,7 +133,22 @@ class Active:
         if now - self.checked < 1:
             return True
         self.checked = now
-        return all(_stamp(path) == old for path, old in self.dependencies.items())
+        if any(_stamp(path) != old for path, old in self.dependencies.items()):
+            return False
+        # Windows returns size and write time with each directory entry. Check
+        # all the GUI files without opening hundreds of paths individually.
+        for folder, expected in self.gui_files.items():
+            pending = expected.copy()
+            try:
+                with os.scandir(folder) as entries:
+                    for entry in entries:
+                        if entry.name in pending and _stamp(entry) != pending.pop(entry.name):
+                            return False
+            except OSError:
+                return False
+            if pending:
+                return False
+        return True
 
     def choose(self, screen, action):
         candidates = self.index.get((screen, action), ())
