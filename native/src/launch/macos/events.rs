@@ -859,11 +859,11 @@ pub(super) fn is_open(process: &dyn Process, id: &str) -> Result<bool> {
 /// The event window's scope country (the recipient) as a tag index.
 fn window_recipient(r: &Reader<'_>, window: u64) -> Result<i32> {
     // On Linux the embedded scope begins at +0x78 and stores its country after its vptr.
-    let offset = match r.string_abi() {
-        crate::memory::StringAbi::LibStdCxx => 0x80,
-        _ => 0x78,
-    };
-    r.i32(window + offset)
+    use crate::memory::StringAbi;
+    match r.string_abi() {
+        StringAbi::LibStdCxx => r.i32(window + 0x80),
+        StringAbi::LibCxx | StringAbi::Msvc => r.i32(window + 0x78),
+    }
 }
 
 /// The owner rule for a click (pure): another country's window is refused; a state-scoped one (recipient 0) or an
