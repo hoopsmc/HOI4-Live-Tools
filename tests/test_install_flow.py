@@ -140,6 +140,24 @@ class ReleaseTests(Sandbox):
             with self.subTest(change=change), self.assertRaisesRegex(ValueError, "Installed Linux reader"):
                 release_targets.verify_linux_reader(VERSION, layout, dict(report, **change))
 
+    def test_linux_install_requires_all_reads_and_refuses_without_a_session(self):
+        layout = dict(system="linux", game_version="1.20.3.0", build_id="ab" * 8, sha256="cd" * 32)
+        report = dict(runtime=VERSION, system="linux", reader_build=layout["build_id"], builds=[layout])
+        names = ["hoi4_overview", "hoi4_army", "hoi4_economy", "hoi4_flags", "hoi4_factories",
+                 "hoi4_focus_completed", "hoi4_research", "hoi4_events"]
+        with mock.patch.object(subprocess, "check_output", return_value=json.dumps(report)), \
+                mock.patch.object(install, "McpProbe") as client:
+            probe = client.return_value
+            for listed, body, error in [(names[:-1], {}, "hoi4_events"), (names, {"player": "GER"}, "no_session")]:
+                with self.subTest(error=error):
+                    probe.reset_mock()
+                    probe.request.side_effect = [{"serverInfo": {"version": VERSION}},
+                                                 {"tools": [{"name": n} for n in listed]},
+                                                 {"structuredContent": body}]
+                    with self.assertRaisesRegex(ValueError, error):
+                        release_targets.check_linux_install(VERSION, layout, "reader")
+                    probe.close.assert_called_once()
+
     def test_later_reader_keeps_the_published_files_and_detects_replacement(self):
         release = Path(self.release)
         addition = Path(self.tmp) / "addition"

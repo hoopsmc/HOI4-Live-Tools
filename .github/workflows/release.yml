@@ -152,8 +152,7 @@ jobs:
             --register none --skip-selftest
           "$RUNNER_TEMP/prefix/hoi4-live" status
           if [ "$PLATFORM" = linux-x86_64 ]; then
-            "$RUNNER_TEMP/prefix/native/hoi4-live-native" --supported-builds |
-              python -m scripts.release_targets --verify-linux-reader "${TAG#v}" "$LINUX_LAYOUT"
+            python -m scripts.release_targets --verify-linux-reader "${TAG#v}" "$LINUX_LAYOUT" "$RUNNER_TEMP/prefix/native/hoi4-live-native"
           fi
           "$RUNNER_TEMP/prefix/hoi4-live" uninstall --home "$RUNNER_TEMP/home"
       - uses: actions/attest-build-provenance@v2
@@ -202,8 +201,7 @@ jobs:
           HOI4_LIVE_RELEASE_BASE="$PWD/dist" sh dist/install.sh --prefix "$RUNNER_TEMP/prefix" --home "$RUNNER_TEMP/home" \
             --register none --skip-selftest
           "$RUNNER_TEMP/prefix/hoi4-live" status
-          "$RUNNER_TEMP/prefix/native/hoi4-live-native" --supported-builds |
-            python -m scripts.release_targets --verify-linux-reader "${TAG#v}" "$LINUX_LAYOUT"
+          python -m scripts.release_targets --verify-linux-reader "${TAG#v}" "$LINUX_LAYOUT" "$RUNNER_TEMP/prefix/native/hoi4-live-native"
           "$RUNNER_TEMP/prefix/native/hoi4-live-native" --doctor || true
           "$RUNNER_TEMP/prefix/hoi4-live" uninstall --home "$RUNNER_TEMP/home"
       - uses: actions/attest-build-provenance@v2

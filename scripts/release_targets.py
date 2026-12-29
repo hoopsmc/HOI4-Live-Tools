@@ -2,7 +2,9 @@
 
 import hashlib
 import json
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 # 22.04 keeps the glibc floor at 2.35. The recorder needs the macOS 15 SDK.
@@ -41,6 +43,33 @@ def verify_linux_reader(version, layout, report):
         raise ValueError(f"Installed Linux reader does not match {version} and game build {identity['build_id']}")
 
 
+def check_linux_install(version, layout, binary):
+    """Exercise the installed MCP endpoint without attaching to a running game."""
+    from install import McpProbe
+
+    report = json.loads(subprocess.check_output([binary, "--supported-builds"], timeout=30))
+    verify_linux_reader(version, layout, report)
+    required = {"hoi4_overview", "hoi4_army", "hoi4_economy", "hoi4_flags", "hoi4_factories",
+                "hoi4_focus_completed", "hoi4_research", "hoi4_events"}
+    with tempfile.TemporaryDirectory() as run:
+        probe = McpProbe([binary, "--connect", run])
+        try:
+            init = probe.request(1, "initialize", {"protocolVersion": "2024-11-05", "capabilities": {},
+                                                   "clientInfo": {"name": "release", "version": version}}, 30)
+            if init["serverInfo"]["version"] != version:
+                raise ValueError("Installed Linux MCP server version differs from the release")
+            probe.send({"jsonrpc": "2.0", "method": "notifications/initialized"})
+            names = {tool["name"] for tool in probe.request(2, "tools/list", {}, 30)["tools"]}
+            if required - names:
+                raise ValueError(f"Missing Linux reads: {sorted(required - names)}")
+            reply = probe.request(3, "tools/call", {"name": "hoi4_overview", "arguments": {}}, 30)
+            body = reply.get("structuredContent") or json.loads(reply["content"][0]["text"])
+            if body.get("error", {}).get("code") != "no_session":
+                raise ValueError("Linux overview must return no_session before the game starts")
+        finally:
+            probe.close()
+
+
 def add_reader(version, platform, published, addition):
     """Keep the original downloads and their hashes. Only the new archive and sums go to review."""
     import install
@@ -70,7 +99,7 @@ if __name__ == "__main__":
     if sys.argv[1] == "--add-reader":
         add_reader(sys.argv[2], sys.argv[3], Path("published"), Path("addition"))
     elif sys.argv[1] == "--verify-linux-reader":
-        verify_linux_reader(sys.argv[2], json.loads(Path(sys.argv[3]).read_text(encoding="utf-8")), json.load(sys.stdin))
+        check_linux_install(sys.argv[2], json.loads(Path(sys.argv[3]).read_text(encoding="utf-8")), sys.argv[4])
     else:
         for name, value in selection(sys.argv[1]).items():
             print(f"{name}={value}")
