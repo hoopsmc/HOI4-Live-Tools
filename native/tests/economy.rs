@@ -548,20 +548,22 @@ fn production_lines_duplicate_full_handles_and_wrong_kind_refuse_before_counters
         production_not_read(&f, &[line + 0x14, line + 0x18, line + 0xe8, line + 0x88]);
     }
 }
+// Synthetic Linux RTTI. The table belongs in .data.rel.ro and the name in .rodata.
+const UNKNOWN_LINE_NAME: u64 = 0x10000 + 0x540000;
+
 fn unknown_production(f: &mut Fixture, secondary: bool) {
     let base = 0x10000;
-    let table = base + 0x46e4008;
+    let table = base + 0x4eac490;
     let info = base + 0x5026ca8;
-    let name = base + 0x3a12000;
     f.array(0x40058, 0x70000, 4);
     f.word(0x70018, 0x90000);
     f.word(0x90000, table);
     f.word(table - 16, if secondary { (-80i64) as u64 } else { 0 });
     f.word(table - 8, info);
     f.region(info, 16);
-    f.word(info + 8, name);
-    f.region(name, 128);
-    f.put(name, b"21CGeneratedUnknownLine");
+    f.word(info + 8, UNKNOWN_LINE_NAME);
+    f.region(UNKNOWN_LINE_NAME, 128);
+    f.put(UNKNOWN_LINE_NAME, b"21CGeneratedUnknownLine");
 }
 #[test]
 fn production_lines_unknown_and_secondary_types_never_assume_owner_or_payload() {
@@ -747,7 +749,7 @@ fn production_lines_protocol_is_read_only_no_foreign_or_action_arguments() {
 fn production_lines_maximum_page_with_long_metadata_fits_owned_mcp_wire_bound() {
     let mut f = production_fixture();
     unknown_production(&mut f, false);
-    f.put(0x10000 + 0x3a12000, &[b'A'; 127]);
+    f.put(UNKNOWN_LINE_NAME, &[b'A'; 127]);
     for offset in [0x14, 0x18, 0xe8] {
         f.number(0x80000 + offset, i32::MIN);
     }
@@ -844,7 +846,7 @@ fn production_lines_paging_never_skips_outside_page_guards_or_witnesses() {
     let mut changed = vec![0; 128];
     let name = b"21CGeneratedChangedLine";
     changed[..name.len()].copy_from_slice(name);
-    f.fault = Some((0x10000 + 0x3a12000, 1, changed));
+    f.fault = Some((UNKNOWN_LINE_NAME, 1, changed));
     assert_eq!(
         hoi4_live_native::production_lines::page(&f, 0, 1)
             .unwrap_err()

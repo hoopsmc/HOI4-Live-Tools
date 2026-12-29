@@ -171,10 +171,13 @@ fn state_id_bounds_are_explicit() {
 #[test]
 fn type_refusals_name_the_object_and_image_relative_primary_only() {
     let mut f = find_fixture();
-    f.word(TEMPLATE, BASE + 0x4f80520);
+    let province_rva = 0x4f80520;
+    f.word(TEMPLATE, BASE + province_rva);
     let e = find_view(&f, Some(1)).unwrap_err();
     assert!(e.message.contains("state template"));
-    assert!(e.message.contains("observed rva_45c4308"));
+    assert!(e
+        .message
+        .contains(&format!("observed rva_{province_rva:x}")));
     let mut f = find_fixture();
     f.word(FIND, 0x7f00_0000_0000);
     let e = find_view(&f, None).unwrap_err();

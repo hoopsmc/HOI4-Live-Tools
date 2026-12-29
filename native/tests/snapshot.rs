@@ -568,6 +568,14 @@ fn politics_focus_noncanonical_links_refuse_without_dereference() {
     }
 }
 
+// Linux fixture addresses. Keep synthetic RTTI strings inside .rodata,
+// separate from the strings used by the ownership and hierarchy fixtures.
+const RESEARCH_TYPE_NAMES: u64 = 0x540000;
+const BUTTON_NAME: u64 = RESEARCH_TYPE_NAMES + 0x1000;
+const SPRITE_NAME: u64 = RESEARCH_TYPE_NAMES + 0x1100;
+const SPRITE_TYPE_NAME: u64 = RESEARCH_TYPE_NAMES + 0x1200;
+const ACTIVE_PROGRESS: u64 = 0x80000 + 0x188;
+
 // The research context path also checks the game's ordinary overview types.
 // Synthetic RTTI/name buffers live separately from the nearby primary tables.
 fn owned_research_fixture() -> Fixture {
@@ -1118,7 +1126,7 @@ impl Fixture {
             self.number(template + 0x3cc, *threshold);
             self.word(0x82000 + i as u64 * 8, pointer);
         }
-        self.put(0x80198, &(-0x1234_5678_9abci64).to_le_bytes());
+        self.put(ACTIVE_PROGRESS, &(-0x1234_5678_9abci64).to_le_bytes());
         for i in 0..4 {
             let slot = 0x2c000 + i * 0x100;
             self.word(slot, base + 0x4f9b760);
@@ -1178,21 +1186,21 @@ impl Fixture {
                 "CButtonStandard",
                 base + 0x5056fd8,
                 base + 0x5014490,
-                base + 0x3a27d74,
+                base + BUTTON_NAME,
             ),
             (
                 0xb2000,
                 "CFrameAnimatedSprite",
                 base + 0x505b2b0,
                 base + 0x5015490,
-                base + 0x3a2c750,
+                base + SPRITE_NAME,
             ),
             (
                 0xb3000,
                 "CFrameAnimatedSpriteType",
                 base + 0x505b5b0,
                 base + 0x50165d0,
-                base + 0x3a0f000,
+                base + SPRITE_TYPE_NAME,
             ),
         ] {
             self.word(object, vptr);
@@ -1211,8 +1219,8 @@ impl Fixture {
         self.word(0xb1000, base + 0x50569f8);
         self.word(base + 0x50569f8 - 16, 0);
         self.word(base + 0x50569f8 - 8, base + 0x5014490);
-        self.region(base + 0x3a27d74, 128);
-        self.put(base + 0x3a27d74, b"11CButtonDrag");
+        self.region(base + BUTTON_NAME, 128);
+        self.put(base + BUTTON_NAME, b"11CButtonDrag");
         self.word(0xb1110, 0xb2000);
         self.number(0xb10ac, 4);
         // Position data is deliberately unreadable as a pointer. The exact
@@ -1225,8 +1233,14 @@ impl Fixture {
         self.research_drag();
         let base = 0x10000;
         for (object, table, info, text, name) in [
-            (0xb2000, 0x50671f8, 0x5015490, 0x3a2c750, "7CSprite"),
-            (0xb3000, 0x5067ac0, 0x50165d0, 0x3a0f000, "11CSpriteType"),
+            (0xb2000, 0x50671f8, 0x5015490, SPRITE_NAME, "7CSprite"),
+            (
+                0xb3000,
+                0x5067ac0,
+                0x50165d0,
+                SPRITE_TYPE_NAME,
+                "11CSpriteType",
+            ),
         ] {
             self.word(object, base + table);
             self.word(base + table - 16, 0);
@@ -1314,7 +1328,7 @@ impl Fixture {
         .enumerate()
         {
             let info = base + 0x50175d0 + i as u64 * 0x100;
-            let text = base + 0x3a10000 + i as u64 * 0x100;
+            let text = base + RESEARCH_TYPE_NAMES + i as u64 * 0x100;
             self.word(*a, base + vt);
             self.word(base + vt - 16, 0);
             self.word(base + vt - 8, info);
@@ -1515,7 +1529,7 @@ fn research_refuses_duplicate_members_partial_completion_and_uninitialized_array
 #[test]
 fn research_refuses_changed_counters_payloads_slots_and_relocated_lists() {
     for (address, replacement) in [
-        (0x80198, 17i64.to_le_bytes().to_vec()),
+        (ACTIVE_PROGRESS, 17i64.to_le_bytes().to_vec()),
         (0x83000, 0x80000u64.to_le_bytes().to_vec()),
         (
             0x82000,
@@ -2477,7 +2491,7 @@ fn research_ui_checks_final_headers_payload_owners_visibility_and_types() {
         (0xb2034, 4, 1u32.to_le_bytes().to_vec()),
         (0xb2168, 8, 0u64.to_le_bytes().to_vec()),
         (0xb21b0, 8, 0u64.to_le_bytes().to_vec()),
-        (0x10000 + 0x3a2c750, 128, vec![0; 128]),
+        (0x10000 + SPRITE_NAME, 128, vec![0; 128]),
     ] {
         let mut f = Fixture::new();
         f.research_ui();
