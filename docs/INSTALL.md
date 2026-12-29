@@ -89,7 +89,8 @@ See [Windows usage and configuration](LEGACY_WINDOWS_USAGE.md).
 
 ### Linux
 
-Keep your current installation on Linux. The 1.6.0 Linux reader is pending verification on build 9926.
+Keep your current installation until the Linux download for build 9926 is available.
+See [what the Linux reader returned in a running game](dev/PORTING_STATUS.md#linux-build-9926).
 
 ### Manual install from the release files
 

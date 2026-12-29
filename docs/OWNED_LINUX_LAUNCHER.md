@@ -1,7 +1,8 @@
 # Start a game on Linux
 
 > [!NOTE]
-> The Linux reader for build 9926 is pending verification. Keep your current installation.
+> Keep your current installation until the Linux download for build 9926 is available.
+> The [live check](dev/PORTING_STATUS.md#linux-build-9926) used a game started by Live Tools.
 > These instructions apply to releases that include a Linux reader for your game build.
 
 Install [HOI4 Live Tools](INSTALL.md#linux), restart the coding client, and close Steam. From a terminal

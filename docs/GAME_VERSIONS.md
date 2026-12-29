@@ -17,7 +17,9 @@ main menu.
 | macOS | Mach-O UUID `159A46AC-9085-3693-BBFF-51198B03538C` | Generated from `macos-DFA875A5-to-159A46AC.json`. A field without a known location is rejected with `unsupported_field` ([limits](STATUS.md#limits-on-macos)). |
 | Windows | CodeView `C60CAB4693164102A5BD8CA6E25017611` | [Single-player reader](STATUS.md#platforms). The desktop server controls the window. |
 
-Keep your current installation on Linux. The 1.6.0 Linux reader is pending verification on build 9926.
+The Linux game check used the x86_64 executable with GNU build ID `abb73a872f21c853`.
+See [the results for build 9926](dev/PORTING_STATUS.md#linux-build-9926). Keep your current installation
+until the Linux download is available.
 
 ### Earlier builds
 

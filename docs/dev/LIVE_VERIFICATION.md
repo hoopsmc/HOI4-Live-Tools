@@ -16,7 +16,8 @@ For users, [Status](../STATUS.md) gives the short version. The per-tool marks ("
 | macOS | 1.19.4.1 (checksum f584) | the full tool count below; Italy against Ethiopia won repeatedly; the first two-year Germany run |
 | macOS | 1.19.3 (checksum c01a) | the first memory layouts and the actions listed below as "live only on 1.19.3" |
 | Linux | 1.19.4.1 | the native server's reads and actions under a virtual display ([log](LIVE_VERIFICATION_LINUX_1_19_4.md)) |
-| Linux | 1.20.3.0 | the core reads of the native server on 24 December 2026, compared with the screen and two saves ([record](PORTING_STATUS.md#live-check-on-24-december-2026-12030)); no input, no campaign |
+| Linux | 1.20.3.0.bb4c (9926) | [Eight reads on 29 December 2026](PORTING_STATUS.md#linux-build-9926) checked against three saves, the screen and game triggers. The same event was saved before and after the answer at the same hour. |
+| Linux | 1.20.3.0.ffbb (02c5) | [Core reads on 24 December 2026](PORTING_STATUS.md#live-check-on-24-december-2026-12030) compared with the screen and two saves. |
 | Linux | 1.20.0.0 | the reads of the generated layout table; no campaign |
 | Windows | 1.20.3.0 | On 25 December 2026 a second reader attached twice. Factory totals, script flags and variables matched the save. See the [Windows record](PORTING_STATUS.md#windows) for limits. On 24 December 2026 the native reader in a game it launched matched the date, player, pause, speed, national factories, projects, political power, stability, war support, division count and research slot count. On 23 December the Python server passed 59 of 60 mod-test steps. The remaining briefing fix was checked against that run's log. |
 | Windows | 1.20.0.0 | a first read check of the native runtime's Windows reader; it cannot act yet |

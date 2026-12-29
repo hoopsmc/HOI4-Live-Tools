@@ -18,7 +18,8 @@ This page covers [HOI4 Live Tools 1.6.0](INSTALL.md) and the game records behind
 | Mod testing ([test mode](MOD_TESTING.md#switch-test-mode-on)) | console, effects, events, trigger checks, screenshots, logs and native reads | launcher playset, console, events, trigger and focus checks, localisation sweep, `error.log`, saves and native reads |
 | In-game command module | experimental, single player ([details](IN_GAME_MODULE.md)) | no |
 
-Keep your current installation on Linux. The 1.6.0 Linux reader is pending verification on build 9926.
+The [Linux reader for build 9926](dev/PORTING_STATUS.md#linux-build-9926) passed a live check of eight reads
+in a game started by Live Tools. Keep your current installation until the Linux download is available.
 
 The Windows reader checks the game build, then reads the clock, player, national factory counts,
 political power, stability, war support, division IDs and locations, research slot counts, completed technology IDs, open events and the factory

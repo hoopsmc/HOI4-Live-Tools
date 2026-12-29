@@ -5,7 +5,7 @@ platform, which of its tools exist, compile, have a memory layout for the curren
 and were last proven against the running game, and what is left to finish each port. It is kept
 current by hand; the check in `tests/test_xlayout_coverage.py` keeps the Linux layout list honest.
 
-The Windows 1.6.0 reader targets 1.20.3.0.bb4c (9926). The December 24 and 25 measurements below
+The Windows and Linux readers target 1.20.3.0.bb4c (9926). The December 24 and 25 measurements below
 cover the earlier ffbb executable. They cannot establish field support on a later build.
 The source keys still refer to the canonical
 macOS 1.19.4.1 build. The release workflow generates the macOS variant with
@@ -22,9 +22,9 @@ The [full reference](../TOOL_REFERENCE.md) includes the macOS command tools.
 |---|---|---|---|
 | Client entry | Native server with game commands | Native reader for a supervised game | Python desktop server with a native reader for the running game |
 | Compiles in CI | yes | yes (x86_64 and aarch64) | yes (the code compiled there) |
-| Memory layout | 1.19.4.1, native (the canonical values) | 1.20.3.0.ffbb, 98 of 99 image keys, 572 of 654 field keys the sources use | [Dedicated bb4c layout](../GAME_VERSIONS.md#windows) |
+| Memory layout | 1.19.4.1, native (the canonical values) | [1.20.3.0.bb4c, GNU build ID `abb73a872f21c853`](#linux-build-9926) | [Dedicated bb4c layout](../GAME_VERSIONS.md#windows) |
 | Input | CGEvent | X11 XTEST | `SendInput` backend written and unit-tested; a file-driven probe (development builds only, `dev-table`) bound, activated, clicked, typed and scrolled in the live game, left drag partly, right drag not shown; not wired into the product tools |
-| Last proven live | continuously | 24 December 2026 on 1.20.3.0: the core reads ([below](#live-check-on-24-december-2026-12030)); 5 November 2026 on 1.19.4.1: 104 tools verified, 11 refusal-only, 8 not reached | [25 December 2026 on 1.20.3.0](#windows), including a second reader, state ownership, script flags and variables |
+| Last proven live | continuously | [29 December 2026 on build 9926](#linux-build-9926), eight reads in a German game | [25 December 2026 on 1.20.3.0](#windows), including a second reader, state ownership, script flags and variables |
 
 ## Flags and variables
 
@@ -46,6 +46,34 @@ The tools in `native/src/launch/macos/` also compile for Linux. Every memory add
 field offset a tool reads goes through `xlayout`: macOS values are the keys, and the Linux build
 looks them up in `native/layouts/linux-<build id>.json`. A key missing from the table fails that
 read with `layout_unmapped`; nothing is guessed.
+
+### Linux build 9926
+
+On 29 December 2026 the installed x86_64 reader ran against HOI4 1.20.3.0.bb4c
+(GNU build ID `abb73a872f21c853`). Live Tools started a German single-player game with a test mod.
+The first save was at noon on 1 January 1936. Two more saves at 17:00 on 7 January captured
+the same event before and after the player answered it, with the game paused throughout the choice.
+
+| Read | What matched |
+| --- | --- |
+| `hoi4_overview` | Germany, the clock, pause and the two speed settings. The save and reader use 0 and 4 for speeds 1 and 5. |
+| `hoi4_factories` | The state buildings in the saves matched all 91 countries that owned land, including two with no industry. Germany owned 33 civilian factories, 27 military factories and 10 dockyards. |
+| `hoi4_economy` | Political power matched the saves, rising from 2.324 to 16.268. The game's own triggers confirmed 81% stability, 35% war support, 34 civilian factories, 27 military factories, 10 dockyards and 20 civilian factories available for projects. |
+| `hoi4_army` | All 30 German division IDs and their province locations matched the saves. |
+| `hoi4_research` | Four empty slots and the IDs and levels of 47 completed technologies matched the saves. |
+| `hoi4_events` | The open event's text and both choices matched the screen. The event disappeared after the answer. A second event with one choice also matched the screen. |
+| `hoi4_focus_completed` | The list was empty before the answer. The focus completed by that answer appeared on screen, in the reader and in the save. |
+| `hoi4_flags` | Flags and variables matched the saves for Germany, a second country, the global scope and state 55. |
+
+Use `hoi4_factories` to count buildings in owned states. Use `hoi4_economy` for the game's national
+count and the factories available for projects. Those three civilian totals were 33, 34 and 20 in this game.
+
+Ten calls per query took a median of 150 ms for world factories, 32 ms for the open event and
+28 ms for Germany's filtered script flags. These times describe this run. The game exited with code 0.
+There was no active research project or ongoing focus in these saves. The focus catalogue returned
+`capability_unavailable`. The reader issued no game orders.
+
+### Earlier Linux builds
 
 What works:
 - The 150 tools that existed on 5 November 2026 were run against the Linux game on that date
