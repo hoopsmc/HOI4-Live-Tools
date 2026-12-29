@@ -65,49 +65,51 @@ impl Fixture {
             fault: None,
             fault_reads: Cell::new(0),
         };
-        let base = 0x10000;
-        f.word(base + 0x50dbf98, 0x30000);
-        f.word(base + 0x50ef830, 0x32000);
-        f.word(base + 0x50ef560, 0x36000);
-        f.word(base + 0x50ef4a8, 0x37000);
+        let g = &crate::game::LINUX;
+        let gs = 0x30000;
+        let idler = 0x32000;
+        f.word(BASE + g.gs_global, gs);
+        f.word(BASE + g.idler_global, idler);
+        f.word(BASE + g.technology_db_global, 0x36000);
+        f.word(BASE + g.tag_db_global, 0x37000);
         for (a, n) in [
-            (0x30000, 0x700),
-            (0x32000, 0x700),
+            (gs, 0x700),
+            (idler, 0x700),
             (0x20000, 0x1400),
             (0x28000, 0x200),
             (0x2a000, 0x50),
         ] {
             f.region(a, n);
         }
-        f.word(0x30000, base + 0x4ebc300);
-        f.word(0x32000, base + 0x4f05ad0);
-        f.number(0x30460, 60759371);
-        f.number(0x304b4, 4);
-        f.number(0x30518, 1);
-        f.number(0x30620, 2);
-        f.number(0x30628, 1);
+        f.word(gs, BASE + g.gs_vtable);
+        f.word(idler, BASE + g.idler_vtable);
+        f.number(gs + g.date, 60759371);
+        f.number(gs + g.speed, 4);
+        f.number(gs + g.player_tag, 1);
+        f.number(gs + g.difficulty, 2);
+        f.number(gs + g.historical, 1);
         let id = b"aabbccdd-1122-4344-8566-778899aabbcc";
-        f.region(0x30718, 32);
-        f.word(0x30718, 0x60000);
-        f.word(0x30720, id.len() as u64);
+        f.region(gs + g.playthrough, 32);
+        f.word(gs + g.playthrough, 0x60000);
+        f.word(gs + g.playthrough + 8, id.len() as u64);
         f.put(0x60000, id);
-        f.put(0x326d9, &[1]);
-        f.array(0x30340, 0x39000, 3);
+        f.put(idler + g.paused, &[1]);
+        f.array(gs + g.tag_country_index, 0x39000, 3);
         f.region(0x39000, 12);
         f.number(0x39004, 2);
-        f.array(0x30310, 0x3a000, 3);
+        f.array(gs + g.countries, 0x3a000, 3);
         f.region(0x3a000, 24);
         f.word(0x3a000, 0xdead0000);
         f.word(0x3a008, 0xbeef0000);
         f.word(0x3a010, 0x20000);
         f.array(0x37000, 0x38000, 2);
         f.string(0x38000, "---");
-        f.string(0x38020, "GER");
+        f.string(0x38000 + g.tag_stride, "GER");
         f.string(0x20010, "German Reich");
         f.object(0x20000, "CCountry", 0x50000);
-        f.word(0x21348, 0x2a000);
+        f.word(0x20000 + g.country_focus_progress, 0x2a000);
         f.object(0x2a000, "CNationalFocusProgress", 0x50100);
-        f.word(0x20f38, 0x28000);
+        f.word(0x20000 + g.country_technology_status, 0x28000);
         f.object(0x28000, "CTechnologyStatus", 0x50200);
         f.word(0x28130, 0x20000);
         f.number(0x28138, 1);
@@ -165,16 +167,17 @@ impl Process for Fixture {
 }
 impl Fixture {
     fn economy(&mut self) {
-        self.object(0x20000, "CCountry", 0x10000 + 0x4f7f4b8);
+        let g = &crate::game::LINUX;
+        self.object(0x20000, "CCountry", BASE + g.country_vtable);
         self.number(0x20008, 1);
         self.region(0x40000, 0x400);
         self.region(0x41000, 0x100);
-        self.word(0x20f40, 0x40000);
-        self.word(0x20f68, 0x41000);
-        self.word(0x40000, 0x10000 + 0x4f8ce68);
-        self.word(0x402a8, 0x20000);
-        self.word(0x41000, 0x10000 + 0x4f89540);
-        self.word(0x410c8, 0x20000);
+        self.word(0x20000 + g.country_production, 0x40000);
+        self.word(0x20000 + g.country_politics, 0x41000);
+        self.word(0x40000, BASE + g.production_vtable);
+        self.word(0x40000 + g.production(0x290), 0x20000);
+        self.word(0x41000, BASE + g.politics_vtable);
+        self.word(0x41000 + g.politics_owner, 0x20000);
         for (off, raw) in [
             (0x2d0, 1_099_999i64),
             (0x330, 599_999),
@@ -186,7 +189,7 @@ impl Fixture {
         for (off, n) in [(0x310, 1), (0x318, 2), (0x3d0, 3), (0x3d8, 4), (0x3c8, 5)] {
             self.number(0x40000 + off, n);
         }
-        self.put(0x410e0, &(-150_001i64).to_le_bytes());
+        self.put(0x41000 + g.political_power, &(-150_001i64).to_le_bytes());
     }
 }
 
