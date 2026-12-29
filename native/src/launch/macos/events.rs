@@ -169,8 +169,8 @@ struct Open {
     layout: String,
 }
 
-/// A failed Windows text read must not look like a genuinely empty widget.
-/// The other controllers still use the window and its input geometry without text.
+/// A failed observation-only text read must not look like a genuinely empty widget.
+/// The Mac controller can still use the window and its input geometry without text.
 fn event_text(
     r: &Reader<'_>,
     widget: Option<u64>,
@@ -185,7 +185,7 @@ fn event_text(
             format!("The event window has no readable {field} widget."),
         )),
     };
-    if r.string_abi() == crate::memory::StringAbi::Msvc {
+    if r.string_abi() != crate::memory::StringAbi::LibCxx {
         text
     } else {
         Ok(text.unwrap_or_default())
@@ -194,11 +194,11 @@ fn event_text(
 
 fn open_events(r: &Reader<'_>, image: u64) -> Result<Vec<Open>> {
     let u = ui(r)?;
-    let observing_windows = r.string_abi() == crate::memory::StringAbi::Msvc;
+    let observing = r.string_abi() != crate::memory::StringAbi::LibCxx;
     let idler = r.u64(image + game::layout(r).idler_global)?;
     let gui = r.u64(idler + u.gui)?;
     let (_, data, count) = r.array_header(gui + u.popups)?;
-    if observing_windows && count > 32 {
+    if observing && count > 32 {
         return Err(Error::new(
             "unsupported_field",
             "Cannot inspect every open popup.",
@@ -212,7 +212,7 @@ fn open_events(r: &Reader<'_>, image: u64) -> Result<Vec<Open>> {
         }
         let root = r.u64(entry + u.root)?;
         let Some(window) = gui_tree::container(r, base_of(r, image, root)?, image)? else {
-            if observing_windows {
+            if observing {
                 return Err(Error::new(
                     "invalid_gui",
                     "The event window is unavailable.",
@@ -242,7 +242,7 @@ fn open_events(r: &Reader<'_>, image: u64) -> Result<Vec<Open>> {
         };
         let title = text_of("Title", 256)?;
         let description = plain_text(&text_of("Description", 4096)?);
-        let leader = if observing_windows {
+        let leader = if observing {
             None
         } else {
             Some(plain_text(&text_of("leader_fullname", 4096)?)).filter(|v| !v.trim().is_empty())
@@ -250,7 +250,7 @@ fn open_events(r: &Reader<'_>, image: u64) -> Result<Vec<Open>> {
         let grid = find(r, image, window, "options_grid", 0)?
             .ok_or_else(|| Error::new("gui_target_unavailable", "Event options not found"))?;
         let (_, items, n) = r.array_header(grid + u.grid_items)?;
-        if observing_windows && n > 8 {
+        if observing && n > 8 {
             return Err(Error::new(
                 "unsupported_field",
                 "Cannot inspect every event option.",
@@ -271,9 +271,9 @@ fn open_events(r: &Reader<'_>, image: u64) -> Result<Vec<Open>> {
             )?;
             options.push(text);
         }
-        // The Windows observer needs only what the window says. Its input geometry
+        // The Linux and Windows readers need only what the window says. Input geometry
         // is not mapped, so never follow those pointers to estimate click positions.
-        if observing_windows {
+        if observing {
             out.push(Open {
                 event,
                 window: object,
@@ -461,7 +461,11 @@ fn grid_centres(
     count: usize,
 ) -> Result<Option<Vec<(f64, f64)>>> {
     let abi = r.string_abi();
-    let raw = r.read(grid + optional(abi, fld(abi, &GRID, u.grid_screen))?, 8)?;
+    let screen = optional(abi, fld(abi, &GRID, u.grid_screen))?;
+    if screen == crate::xlayout::UNMAPPED || u.grid_slot == crate::xlayout::UNMAPPED {
+        return Ok(None);
+    }
+    let raw = r.read(grid + screen, 8)?;
     let x = f64::from(f32::from_le_bytes(raw[..4].try_into().unwrap()));
     let y = -f64::from(f32::from_le_bytes(raw[4..].try_into().unwrap()));
     let (sw, sh) = pair(r, grid + u.grid_slot)?;
@@ -649,7 +653,7 @@ fn popup_print(r: &Reader<'_>, image: u64) -> Result<PopupPrint> {
 static LISTED: std::sync::Mutex<Option<(String, PopupPrint, Value)>> = std::sync::Mutex::new(None);
 
 pub(super) fn list(process: &dyn Process) -> Result<Value> {
-    if process.string_abi() == crate::memory::StringAbi::Msvc {
+    if process.string_abi() != crate::memory::StringAbi::LibCxx {
         // A popup can be reused for a different event. Read the actual text on both
         // sides of the snapshot instead of caching by window address or loading scripts.
         let open = read(process, open_events)?;
@@ -809,7 +813,7 @@ pub(super) fn foreign_open(process: &dyn Process) -> Result<Vec<(String, i32)>> 
         let player = super::peace::player_tag_id(r, image)?;
         let mut out = Vec::new();
         for e in open_events(r, image)? {
-            let recipient = r.i32(e.window + WINDOW_RECIPIENT).unwrap_or(0);
+            let recipient = window_recipient(r, e.window).unwrap_or(0);
             if owner_refusal(recipient, player).is_some() {
                 out.push((e.id, recipient));
             }
@@ -853,7 +857,14 @@ pub(super) fn is_open(process: &dyn Process, id: &str) -> Result<bool> {
 }
 
 /// The event window's scope country (the recipient) as a tag index.
-const WINDOW_RECIPIENT: u64 = 0x78;
+fn window_recipient(r: &Reader<'_>, window: u64) -> Result<i32> {
+    // On Linux the embedded scope begins at +0x78 and stores its country after its vptr.
+    let offset = match r.string_abi() {
+        crate::memory::StringAbi::LibStdCxx => 0x80,
+        _ => 0x78,
+    };
+    r.i32(window + offset)
+}
 
 /// The owner rule for a click (pure): another country's window is refused; a state-scoped one (recipient 0) or an
 /// unreadable player is left to the click as before.
@@ -895,10 +906,10 @@ pub(super) fn choose(
     let top = &open[at];
     // live F14 under auto (w8/f14_choose_auto.json): another country's window (news.24 fired for ENG) was
     // answered by the click. The owner rule of the module applies here too, before any input: the window's scope
-    // country (+0x78, the research notes, Q3; the module scans the same offset on 1.19.4.1, 1.20.0.0, 1.20.1.0).
+    // country (macOS +0x78, the research notes, Q3; the module scans the same offset on 1.19.4.1, 1.20.0.0, 1.20.1.0).
     let owners = read(process, |r, image| {
         Ok((
-            r.i32(top.window + WINDOW_RECIPIENT)?,
+            window_recipient(r, top.window)?,
             super::peace::player_tag_id(r, image)?,
         ))
     })?;

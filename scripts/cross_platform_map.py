@@ -752,7 +752,9 @@ def vtables(img):
                 top = struct.unpack('<q', b)[0] if b and len(b) == 8 else 1
                 if -0x100000 <= top <= 0 and top % 8 == 0:
                     n = typeinfo_name(img, ti, cache)
-                    if n:
+                    # A zero and a reference to a base type also occur inside derived
+                    # RTTI. A virtual table must start with an actual method slot.
+                    if n and vtable_slots(img, a + 16, limit=1):
                         points[n].append(a + 16)
                         meta[a + 16] = top
             a += 8

@@ -142,10 +142,10 @@ fn campaign_player_date_and_setup_cannot_be_changed_for_diagnostics() {
     for change in 0..4 {
         let (mut f, anchor) = pending();
         match change {
-            0 => f.string(GS + 0x718, "bbbbbbbb-1122-4344-8566-778899aabbcc", 0x50000),
-            1 => f.number(GS + 0x460, anchor.last_date - 1),
-            2 => f.number(GS + 0x620, 3),
-            _ => f.number(GS + 0x628, 0),
+            0 => f.string(GS + 0x6a8, "bbbbbbbb-1122-4344-8566-778899aabbcc", 0x50000),
+            1 => f.number(GS + 0x414, anchor.last_date - 1),
+            2 => f.number(GS + 0x5b0, 3),
+            _ => f.number(GS + 0x5b8, 0),
         }
         f.reads.borrow_mut().clear();
         assert!(anchor.animation_with_clock(&f, &|| f.clock.get()).is_err());

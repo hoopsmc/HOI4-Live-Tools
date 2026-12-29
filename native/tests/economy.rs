@@ -65,10 +65,10 @@ impl Fixture {
             fault_reads: Cell::new(0),
         };
         let base = 0x10000;
-        f.word(base + 0x47e3ac0, 0x30000);
-        f.word(base + 0x47e39c8, 0x32000);
-        f.word(base + 0x4779d60, 0x36000);
-        f.word(base + 0x47cf0c8, 0x37000);
+        f.word(base + 0x50dbf98, 0x30000);
+        f.word(base + 0x50ef830, 0x32000);
+        f.word(base + 0x50ef560, 0x36000);
+        f.word(base + 0x50ef4a8, 0x37000);
         for (a, n) in [
             (0x30000, 0x700),
             (0x32000, 0x700),
@@ -78,23 +78,23 @@ impl Fixture {
         ] {
             f.region(a, n);
         }
-        f.word(0x30000, base + 0x4692a38);
-        f.word(0x32000, base + 0x4694a68);
-        f.number(0x30460, 60759371);
-        f.number(0x304b4, 4);
-        f.number(0x30518, 1);
-        f.number(0x30620, 2);
-        f.number(0x30628, 1);
+        f.word(0x30000, base + 0x4ebc300);
+        f.word(0x32000, base + 0x4f05ad0);
+        f.number(0x30414, 60759371);
+        f.number(0x30448, 4);
+        f.number(0x304a8, 1);
+        f.number(0x305b0, 2);
+        f.number(0x305b8, 1);
         let id = b"aabbccdd-1122-4344-8566-778899aabbcc";
-        f.region(0x30718, 32);
-        f.word(0x30718, 0x60000);
-        f.word(0x30720, id.len() as u64);
+        f.region(0x306a8, 32);
+        f.word(0x306a8, 0x60000);
+        f.word(0x306b0, id.len() as u64);
         f.put(0x60000, id);
         f.put(0x326d9, &[1]);
-        f.array(0x30340, 0x39000, 3);
+        f.array(0x30300, 0x39000, 3);
         f.region(0x39000, 12);
         f.number(0x39004, 2);
-        f.array(0x30310, 0x3a000, 3);
+        f.array(0x302d0, 0x3a000, 3);
         f.region(0x3a000, 24);
         f.word(0x3a000, 0xdead0000);
         f.word(0x3a008, 0xbeef0000);
@@ -104,9 +104,9 @@ impl Fixture {
         f.string(0x38020, "GER");
         f.string(0x20010, "German Reich");
         f.object(0x20000, "CCountry", 0x50000);
-        f.word(0x21348, 0x2a000);
+        f.word(0x21328, 0x2a000);
         f.object(0x2a000, "CNationalFocusProgress", 0x50100);
-        f.word(0x20f38, 0x28000);
+        f.word(0x20f18, 0x28000);
         f.object(0x28000, "CTechnologyStatus", 0x50200);
         f.word(0x28130, 0x20000);
         f.number(0x28138, 1);
@@ -164,16 +164,16 @@ impl Process for Fixture {
 }
 impl Fixture {
     fn economy(&mut self) {
-        self.object(0x20000, "CCountry", 0x10000 + 0x45c3b90);
+        self.object(0x20000, "CCountry", 0x10000 + 0x4f7f4b8);
         self.number(0x20008, 1);
         self.region(0x40000, 0x400);
         self.region(0x41000, 0x100);
-        self.word(0x20f40, 0x40000);
-        self.word(0x20f68, 0x41000);
-        self.word(0x40000, 0x10000 + 0x45cf138);
+        self.word(0x20f20, 0x40000);
+        self.word(0x20f48, 0x41000);
+        self.word(0x40000, 0x10000 + 0x4f8ce68);
         self.word(0x402a8, 0x20000);
-        self.word(0x41000, 0x10000 + 0x45cba80);
-        self.word(0x410c8, 0x20000);
+        self.word(0x41000, 0x10000 + 0x4f89540);
+        self.word(0x410a0, 0x20000);
         for (off, raw) in [
             (0x2d0, 1_099_999i64),
             (0x330, 599_999),
@@ -185,7 +185,7 @@ impl Fixture {
         for (off, n) in [(0x310, 1), (0x318, 2), (0x3d0, 3), (0x3d8, 4), (0x3c8, 5)] {
             self.number(0x40000 + off, n);
         }
-        self.put(0x410e0, &(-150_001i64).to_le_bytes());
+        self.put(0x410b8, &(-150_001i64).to_le_bytes());
     }
 }
 #[test]
@@ -215,14 +215,14 @@ fn named_own_economy_formulas_and_negative_pp_are_exact() {
 #[test]
 fn own_tag_primary_and_owner_guards_precede_payload() {
     for (address, n, code, blocked) in [
-        (0x30518, 0, "player_unavailable", 0x39004),
+        (0x304a8, 0, "player_unavailable", 0x39004),
         (
             0x20000,
-            0x10000 + 0x45c3b98,
+            0x10000 + 0x4f7f4c0,
             "invalid_economy_type",
-            0x20f40,
+            0x20f20,
         ),
-        (0x20008, 2, "invalid_economy_owner", 0x20f40),
+        (0x20008, 2, "invalid_economy_owner", 0x20f20),
         (
             0x40000,
             0x10000 + 0x45c8028,
@@ -232,15 +232,15 @@ fn own_tag_primary_and_owner_guards_precede_payload() {
         (0x402a8, 0x20008, "invalid_economy_owner", 0x402d0),
         (
             0x41000,
-            0x10000 + 0x45cba88,
+            0x10000 + 0x4f89548,
             "invalid_economy_type",
-            0x410c8,
+            0x410a0,
         ),
-        (0x410c8, 0x20008, "invalid_economy_owner", 0x410e0),
+        (0x410a0, 0x20008, "invalid_economy_owner", 0x410b8),
     ] {
         let mut f = Fixture::new();
         f.economy();
-        if [0x30518, 0x20008].contains(&address) {
+        if [0x304a8, 0x20008].contains(&address) {
             f.number(address, n as i32);
         } else {
             f.word(address, n);
@@ -255,11 +255,11 @@ fn own_tag_primary_and_owner_guards_precede_payload() {
 #[test]
 fn economy_all_joins_and_values_are_final_witnesses() {
     for (a, n) in [
-        (0x20f40, 8),
-        (0x20f68, 8),
+        (0x20f20, 8),
+        (0x20f48, 8),
         (0x20008, 4),
         (0x402a8, 8),
-        (0x410c8, 8),
+        (0x410a0, 8),
         (0x402d0, 8),
         (0x40330, 8),
         (0x40390, 8),
@@ -269,7 +269,7 @@ fn economy_all_joins_and_values_are_final_witnesses() {
         (0x403d8, 4),
         (0x403a8, 8),
         (0x403c8, 4),
-        (0x410e0, 8),
+        (0x410b8, 8),
     ] {
         let mut f = Fixture::new();
         f.economy();
@@ -287,7 +287,7 @@ fn economy_policy_and_negative_factory_results_refuse() {
     for (a, n, width) in [
         (0x402d0, -1i64, 8),
         (0x403a8, 100_000_000_001, 8),
-        (0x410e0, i64::MIN, 8),
+        (0x410b8, i64::MIN, 8),
         (0x40310, -1, 4),
         (0x403d8, 1_000_001, 4),
         (0x40310, 11, 4),
@@ -326,7 +326,7 @@ fn project_only_clamps_and_fixed_boundaries_remain_checked() {
     ] {
         let mut f = Fixture::new();
         f.economy();
-        f.put(0x410e0, &n.to_le_bytes());
+        f.put(0x410b8, &n.to_le_bytes());
         assert_eq!(
             hoi4_live_native::economy::snapshot(&f).unwrap()["political_power"]
                 ["integer_trigger_count"],
@@ -367,7 +367,7 @@ fn economy_protocol_rejects_unknown_arguments_before_binding() {
 fn economy_country_map_policy_refuses_before_entry_payload() {
     let mut f = Fixture::new();
     f.economy();
-    f.number(0x30348, 4097);
+    f.number(0x30308, 4097);
     assert_eq!(
         hoi4_live_native::economy::snapshot(&f).unwrap_err().code,
         "invalid_array"
@@ -389,9 +389,9 @@ fn production_fixture() -> Fixture {
     f.array(0x40058, 0x70000, 3);
     f.region(0x70000, 24);
     for (index, p, table, handle) in [
-        (0, 0x80000, 0x46b8ea0, 0xffff000100000038u64),
-        (1, 0x81000, 0x46b9020, 0xffff000100000039u64),
-        (2, 0x82000, 0x46b8ea0, 0x0000000200000038u64),
+        (0, 0x80000, 0x4f8bac0, 0xffff000100000038u64),
+        (1, 0x81000, 0x4f8bc40, 0xffff000100000039u64),
+        (2, 0x82000, 0x4f8bac0, 0x0000000200000038u64),
     ] {
         f.region(p, 0xf8);
         f.word(0x70000 + index * 8, p);
@@ -460,7 +460,7 @@ fn production_lines_preserve_full_string_handles_distinct_counters_and_own_conte
     ] {
         assert_eq!(v[flag], false);
     }
-    production_not_read(&f, &[0x10000 + 0x4779d50, 0xdead0000, 0xbeef0000]);
+    production_not_read(&f, &[0x10000 + 0x50dbdb0, 0xdead0000, 0xbeef0000]);
 }
 #[test]
 fn production_lines_foreign_owner_refuses_before_handle_counter_and_equipment() {
@@ -475,7 +475,7 @@ fn production_lines_foreign_owner_refuses_before_handle_counter_and_equipment() 
     production_not_read(&f, &[0x80008, 0x80014, 0x80018, 0x800e8, 0x80088]);
     for (address, value, code) in [
         (0x20008, 2, "invalid_economy_owner"),
-        (0x30518, 0, "player_unavailable"),
+        (0x304a8, 0, "player_unavailable"),
     ] {
         let mut f = production_fixture();
         f.number(address, value);
@@ -551,7 +551,7 @@ fn production_lines_duplicate_full_handles_and_wrong_kind_refuse_before_counters
 fn unknown_production(f: &mut Fixture, secondary: bool) {
     let base = 0x10000;
     let table = base + 0x46e4008;
-    let info = base + 0x4726ca8;
+    let info = base + 0x5026ca8;
     let name = base + 0x3a12000;
     f.array(0x40058, 0x70000, 4);
     f.word(0x70018, 0x90000);
@@ -628,11 +628,11 @@ fn production_lines_all_collection_owner_handle_counter_and_roots_are_witnessed(
         (0x80014, 4),
         (0x80018, 4),
         (0x800e8, 4),
-        (0x20f40, 8),
+        (0x20f20, 8),
         (0x402a8, 8),
         (0x20008, 4),
-        (0x10000 + 0x47e3ac0, 8),
-        (0x10000 + 0x47e39c8, 8),
+        (0x10000 + 0x50dbf98, 8),
+        (0x10000 + 0x50ef830, 8),
         (0x60000, 36),
     ] {
         let mut f = production_fixture();
@@ -680,14 +680,14 @@ fn production_lines_identical_members_relocation_and_process_context_change_refu
         "torn_read"
     );
     let mut f = production_fixture();
-    f.word(0x20000, 0x10000 + 0x45c3b98);
+    f.word(0x20000, 0x10000 + 0x4f7f4c0);
     assert_eq!(
         hoi4_live_native::production_lines::snapshot(&f)
             .unwrap_err()
             .code,
         "invalid_economy_type"
     );
-    production_not_read(&f, &[0x20f40, 0x40058]);
+    production_not_read(&f, &[0x20f20, 0x40058]);
 }
 #[test]
 fn production_lines_empty_catalog_is_known_without_any_line_or_general_collection() {
@@ -881,7 +881,7 @@ fn production_lines_default_page_is_compact_with_fresh_nonpersistent_collection_
         let line = 0x80000 + index * 0x1000;
         f.region(line, 0xf8);
         f.word(0x70000 + index * 8, line);
-        f.word(line, 0x10000 + 0x46b8ea0);
+        f.word(line, 0x10000 + 0x4f8bac0);
         f.word(line + 0x20, 0x40000);
         f.word(line + 8, ((index + 1) << 32) | 0x38);
     }

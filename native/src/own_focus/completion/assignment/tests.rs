@@ -298,7 +298,7 @@ fn final_witnesses_cover_full_scope_catalog_membership_and_clock() {
         let (playthrough, speed, paused) = if abi == StringAbi::LibCxx {
             (GS + 0x6c8, GS + 0x47c, IDLER + 0x679)
         } else {
-            (GS + 0x718, GS + 0x4b4, IDLER + 0x6d9)
+            (GS + 0x6a8, GS + 0x448, IDLER + 0x6d9)
         };
         let string_size = if abi == StringAbi::LibCxx { 24 } else { 32 };
         let playthrough_data =

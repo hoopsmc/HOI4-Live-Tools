@@ -32,18 +32,20 @@ struct Places {
     mask: u64,
     probes: u64,
 }
+// Linux bb4c (9926). CFlagManager writes three eight-byte words per flag.
+// The flag writer takes the date immediately after the token, before both shorts.
 const LINUX: Places = Places {
     flag: FlagRecord {
-        size: 0x30,
-        date: 0x18,
-        value: 0x28,
-        days: 0x2a,
+        size: 0x18,
+        date: 0x0c,
+        value: 0x10,
+        days: 0x12,
     },
-    token_names: 0x4a517c0,
-    token_last: 0x4a517f8,
+    token_names: 0x524c230,
+    token_last: 0x524c280,
     country: (0x230, 0x218),
     state: (0x520, 0x7a8),
-    game: (0x258, 0x960),
+    game: (0x218, 0x8f0),
     slots: 0x10,
     mask: 0x1c,
     probes: 0x20,
@@ -64,7 +66,7 @@ const WINDOWS: Places = Places {
     mask: 0x24,
     probes: 0x28,
 };
-/// Windows bb4c writes a compact record. The token remains at the same position.
+/// Both bb4c records start the token at +8, but align the date differently.
 struct FlagRecord {
     size: usize,
     date: usize,
@@ -333,7 +335,7 @@ mod tests {
 
     #[test]
     fn flags_and_variables_read_the_same_on_both_systems() {
-        for (abi, p) in [(StringAbi::LibStdCxx, &LINUX), (StringAbi::Msvc, &WINDOWS)] {
+        for abi in [StringAbi::LibStdCxx, StringAbi::Msvc] {
             let (manager, flags, vars, slots, names, image) = (
                 0x20000u64,
                 0x30000u64,
@@ -349,7 +351,7 @@ mod tests {
             // must fail on the second record even if the first token still fits.
             let (size, date, val, duration) = match abi {
                 StringAbi::Msvc => (24, 16, 20, 22),
-                StringAbi::LibStdCxx => (48, 24, 40, 42),
+                StringAbi::LibStdCxx => (24, 12, 16, 18),
                 _ => unreachable!(),
             };
             let mut f = vec![0; 2 * size];
@@ -362,39 +364,57 @@ mod tests {
                 put(&mut f, at + val, &value.to_le_bytes());
                 put(&mut f, at + duration, &days.to_le_bytes());
             }
+            let (table, last, head): (u64, u64, usize) = match abi {
+                StringAbi::LibStdCxx => (0x524c230, 0x524c280, 0x10),
+                StringAbi::Msvc => (0x37c0f90, 0x36f4e5c, 0x18),
+                _ => unreachable!(),
+            };
             let mut v = vec![0; 0x38];
-            put(&mut v, p.slots as usize, &slots.to_le_bytes());
-            put(&mut v, p.mask as usize, &1i32.to_le_bytes());
-            put(&mut v, p.probes as usize, &[1]);
+            put(&mut v, head, &slots.to_le_bytes());
+            put(&mut v, head + 12, &1i32.to_le_bytes());
+            put(&mut v, head + 16, &[1]);
             // slot 0 is empty, slot 1 and the spare slot are used
-            let mut s = vec![0; 3 * SLOT_SIZE];
+            let mut s = vec![0; 3 * 48];
             for (i, name, value) in [(1usize, "b_count", 250_000i64), (2, "a_share", -50_000)] {
-                let at = i * SLOT_SIZE;
-                s[at + SLOT_DISTANCE] = 1;
-                put(
-                    &mut s,
-                    at + SLOT_NAME,
-                    &short(abi, slots + (at + SLOT_NAME) as u64, name),
-                );
-                put(&mut s, at + SLOT_VALUE, &value.to_le_bytes());
+                let at = i * 48;
+                s[at + 4] = 1;
+                put(&mut s, at + 8, &short(abi, slots + (at + 8) as u64, name));
+                put(&mut s, at + 40, &value.to_le_bytes());
             }
             let mut n = Vec::new();
             for (i, name) in ["", "went_to_war", "asked_twice"].into_iter().enumerate() {
-                n.extend(short(abi, names + i as u64 * NAME_SIZE, name));
+                n.extend(short(abi, names + i as u64 * 32, name));
             }
-            let memory = Memory(
+            let mut memory = Memory(
                 BTreeMap::from([
                     (manager, m),
                     (flags, f),
                     (vars, v),
                     (slots, s),
                     (names, n),
-                    (image + p.token_names, names.to_le_bytes().to_vec()),
-                    (image + p.token_last, 2i32.to_le_bytes().to_vec()),
+                    (image + table, names.to_le_bytes().to_vec()),
+                    (image + last, 2i32.to_le_bytes().to_vec()),
                 ]),
                 abi,
             );
+            if abi == StringAbi::LibStdCxx {
+                let l = game::layout(&Reader::new(&memory));
+                let gs = 0x70000u64;
+                let mut state = vec![0; 0x8f8];
+                put(&mut state, 0, &(image + l.gs_vtable).to_le_bytes());
+                put(&mut state, 0x218, &manager.to_le_bytes());
+                put(&mut state, 0x8f0, &vars.to_le_bytes());
+                memory.0.insert(gs, state);
+                let root = image + l.gs_global;
+                memory.0.insert(root, gs.to_le_bytes().to_vec());
+                let r = Reader::new(&memory);
+                let args = Map::from_iter([("global".to_string(), json!(true))]);
+                let p = places(&r).unwrap();
+                let (_, flags_ptr, vars_ptr) = owner(&r, p, image, &args).unwrap();
+                assert_eq!((flags_ptr, vars_ptr), (manager, vars));
+            }
             let r = Reader::new(&memory);
+            let p = places(&r).unwrap();
             let read: Vec<_> = flags_of(&r, manager)
                 .unwrap()
                 .iter()

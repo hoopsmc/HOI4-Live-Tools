@@ -9,7 +9,7 @@ fn fixture() -> Fake {
     let mut f = Fake::new();
     f.array(VIEW + 0x1138, CURRENT, &[ITEM]);
     f.region(ITEM, 0x2b8);
-    f.word(ITEM, 0x46136d8);
+    f.word(ITEM, 0x4fe9fb8);
     f.word(ITEM + 0x2b0, VIEW);
     f.word(ITEM + 0x20, F);
     f.array(VIEW + 0x12f8, CACHE, &[ITEM]);
@@ -81,7 +81,7 @@ fn search_null_country_override_resolves_only_witnessed_positive_player() {
     for tag in [-1, 0, 4096] {
         let mut f = fixture();
         f.word(VIEW + 0x11d8, 0);
-        f.int(GS + 0x518, tag);
+        f.int(GS + 0x4a8, tag);
         assert_eq!(result(&f).unwrap_err().code, "player_unavailable");
         assert!(f.untouched(VIEW, 0x1380) && f.untouched(GS + 0x51c, 4));
     }
@@ -94,7 +94,7 @@ fn search_null_country_override_resolves_only_witnessed_positive_player() {
     f.int(CO + 8, 2);
     assert_eq!(result(&f).unwrap_err().code, "invalid_focus_owner");
     assert!(f.untouched(CURRENT, 8));
-    for address in [GS + 0x518, CO + 8, VIEW + 0x11d8, ITEM + 0x2b0] {
+    for address in [GS + 0x4a8, CO + 8, VIEW + 0x11d8, ITEM + 0x2b0] {
         let mut f = fixture();
         f.word(VIEW + 0x11d8, 0);
         f.torn = Some(address);
@@ -157,7 +157,7 @@ fn search_later_duplicate_match_is_not_hidden_by_requested_first_match() {
     let mut f = fixture();
     const SECOND: u64 = 0x340000;
     f.region(SECOND, 0x2b8);
-    f.word(SECOND, 0x46136d8);
+    f.word(SECOND, 0x4fe9fb8);
     f.word(SECOND + 0x2b0, VIEW);
     f.word(SECOND + 0x20, F);
     f.array(VIEW + 0x1138, CURRENT, &[ITEM, SECOND]);
@@ -222,29 +222,29 @@ fn query_fixture(text: &str) -> Fake {
     f.region(ROOT, 0x1000);
     f.region(LISTENER, 0x20);
     f.word(VIEW + 0x1200, EDIT);
-    f.word(EDIT, 0x4715ff0);
+    f.word(EDIT, 0x5059aa0);
     f.word(EDIT + 0x68, GUI);
     f.word(0x47166f8, GUI);
-    f.word(EDIT + 0x1a0, 0x4716330);
+    f.word(EDIT + 0x1a0, 0x5059de0);
     // This definition is intentionally unmapped: never interpret it as a window.
     f.word(EDIT + 0x60, DEFINITION);
     f.word(VIEW + 0x2f8, ROOT);
-    f.word(ROOT, 0x47144c0);
+    f.word(ROOT, 0x5057d98);
     f.word(ROOT + 0x98, GUI);
     f.array(ROOT + 0xbb0, WINDOWS, &[CONTAINER]);
     f.array(ROOT + 0xbc8, WINDOW_NAMES, &[0]);
     f.string(WINDOW_NAMES, "find_view");
-    f.word(CONTAINER, 0x47144c0);
+    f.word(CONTAINER, 0x5057d98);
     f.word(CONTAINER + 0x98, GUI);
     f.array(CONTAINER + 0xac0, CHILDREN, &[EDIT]);
     f.array(CONTAINER + 0xad8, NAMES, &[0]);
     f.string(NAMES, "to_find_text");
-    f.word(EDIT + 0x80, 0x47162c0);
+    f.word(EDIT + 0x80, 0x5059d70);
     f.word(EDIT + 0x88, LISTENER);
     f.word(EDIT + 0x90, LISTENER);
     f.int(EDIT + 0x98, 1);
     f.word(LISTENER, VIEW + 0x678);
-    f.word(VIEW + 0x678, 0x4614508);
+    f.word(VIEW + 0x678, 0x4fead50);
     f.word(VIEW + 0x680, VIEW);
     for (offset, member) in [
         (0x688, 0x15dedf0),
@@ -278,7 +278,7 @@ fn instant_fixture() -> Fake {
     let mut f = query_fixture("");
     f.focus_geometry_fixture(CONTAINER, EDIT, true);
     f.word(EDIT + 0x1b0, 0x244000);
-    f.word(0x244000, 0x4719108);
+    f.word(0x244000, 0x505d340);
     f.int(0x2441f0, 5);
     f.int(0x2441f4, 9);
     f.int(0x244208, -101);
@@ -291,12 +291,12 @@ fn instant_fixture() -> Fake {
     f.array(0x2420c0, 0x250000, &[0x244000]);
     f.word(0x241108, 0x2401f0);
     f.array(0x2402b0, 0x251000, &[0x241000]);
-    f.word(0x4714c58, 0);
-    f.word(0x4714c60, 0x471c7f0);
-    f.region(0x471c7f0, 16);
-    f.word(0x471c7f8, 0x3847700);
-    f.region(0x3847700, 128);
-    f.put(0x3847700, b"15CGuiPositionist");
+    f.word(0x50587b8, 0);
+    f.word(0x50587c0, 0x501c7f0);
+    f.region(0x501c7f0, 16);
+    f.word(0x501c7f8, 0x527bc0);
+    f.region(0x527bc0, 128);
+    f.put(0x527bc0, b"15CGuiPositionist");
     for node in [0x2401f0, 0x241000, 0x242000, 0x244000] {
         f.put(node + 0x114, &1.0f32.to_le_bytes());
         f.put(node + 0x80, &1.0f32.to_le_bytes());
@@ -333,15 +333,15 @@ fn search_instant_text_closes_owned_hierarchy_without_text_sprite_or_font_payloa
 
 #[test]
 fn search_unknown_renderers_return_bounded_table_diagnostic_without_payload_reads() {
-    for table in [0, 0x4718a38, 0x41adddf, 0x47449d8, u64::MAX] {
+    for table in [0, 0x505cc70, 0x41adddf, 0x5075828, u64::MAX] {
         let mut f = query_fixture("");
         f.word(EDIT + 0x1b0, 0x244000);
         f.word(0x244000, table); // only vptr mapped
         let v = query_result(&f).unwrap();
         let g = &v["search"]["query_control"]["render_diagnostic"];
         assert_eq!(g["available"], false);
-        if table == 0x4718a38 {
-            assert_eq!(g["observed_table_rva"], "0x4718a38");
+        if table == 0x505cc70 {
+            assert_eq!(g["observed_table_rva"], "0x505cc70");
         } else {
             assert!(g["observed_table_rva"].is_null());
         }
@@ -355,7 +355,7 @@ fn search_unknown_renderers_return_bounded_table_diagnostic_without_payload_read
 
 #[test]
 fn search_renderer_control_equality_precedes_all_renderer_payload() {
-    for table in [0x4719108, 0x4726080] {
+    for table in [0x505d340, 0x5069c80] {
         let mut f = query_fixture("");
         f.word(EDIT + 0x1b0, 0x244000);
         f.word(0x244000, table);
@@ -428,10 +428,10 @@ fn search_foreign_global_and_receiver_type_cannot_borrow_owned_routing() {
     assert!(f.untouched(UNSELECTED, 0x1000));
     assert!(f.untouched(GUI + 0x158, 8) && f.untouched(GUI + 0x230, 8));
     let mut f = query_fixture("");
-    f.word(EDIT + 0x1a0, 0x47162c0);
+    f.word(EDIT + 0x1a0, 0x5059d70);
     assert_eq!(
         query_result(&f).unwrap_err().message,
-        "Search text_receiver: expected_rva=0x4716330 observed_rva=0x47162c0"
+        "Search text_receiver: expected_rva=0x5059de0 observed_rva=0x5059d70"
     );
     assert!(f.untouched(GUI + 0x158, 8) && f.untouched(GUI + 0x230, 8));
 }
@@ -465,40 +465,40 @@ fn search_new_render_and_receiver_fields_are_final_snapshot_witnesses() {
 #[test]
 fn search_type_refusal_identifies_object_without_reading_its_payload() {
     for (object, label, expected, payload, size) in [
-        (ITEM, "current_item", 0x46136d8, ITEM + 0x20, 8),
-        (EDIT, "query_control", 0x4715ff0, EDIT + 0x60, 16),
-        (ROOT, "query_root", 0x47144c0, ROOT + 0x98, 8),
-        (CONTAINER, "query_container", 0x47144c0, CONTAINER + 0x98, 8),
-        (EDIT + 0x80, "embedded_editor", 0x47162c0, EDIT + 0x88, 32),
+        (ITEM, "current_item", 0x4fe9fb8, ITEM + 0x20, 8),
+        (EDIT, "query_control", 0x5059aa0, EDIT + 0x60, 16),
+        (ROOT, "query_root", 0x5057d98, ROOT + 0x98, 8),
+        (CONTAINER, "query_container", 0x5057d98, CONTAINER + 0x98, 8),
+        (EDIT + 0x80, "embedded_editor", 0x5059d70, EDIT + 0x88, 32),
         (
             VIEW + 0x678,
             "own_view_listener",
-            0x4614508,
+            0x4fead50,
             VIEW + 0x680,
             8,
         ),
     ] {
         let mut f = query_fixture("");
-        f.word(object, 0x4713700);
+        f.word(object, 0x5056fd8);
         let error = query_result(&f).unwrap_err();
         assert_eq!(error.code, "invalid_focus_type");
         assert_eq!(
             error.message,
-            format!("Search {label}: expected_rva=0x{expected:x} observed_rva=0x4713700")
+            format!("Search {label}: expected_rva=0x{expected:x} observed_rva=0x5056fd8")
         );
         assert!(f.untouched(payload, size));
-        assert!(f.untouched(0x4713700, 8));
+        assert!(f.untouched(0x5056fd8, 8));
     }
 }
 
 #[test]
 fn search_type_diagnostics_hide_outside_section_values_and_never_follow_them() {
-    for table in [0, 0x41adddf, 0x47449d8, u64::MAX] {
+    for table in [0, 0x41adddf, 0x5075828, u64::MAX] {
         let mut f = query_fixture("");
         f.word(EDIT, table);
         let error = query_result(&f).unwrap_err();
         assert_eq!(error.code, "invalid_focus_type");
-        assert_eq!(error.message, "Search query_control: expected_rva=0x4715ff0 observed_rva=outside_verified_table_section");
+        assert_eq!(error.message, "Search query_control: expected_rva=0x5059aa0 observed_rva=outside_verified_table_section");
         assert!(f.untouched(EDIT + 0x60, 16));
     }
     let mut f = query_fixture("");
@@ -668,12 +668,12 @@ fn query_typed_joins_ignore_unselected_payloads_and_button_registry() {
 fn query_definition_type_is_still_rejected_if_substituted_into_named_windows() {
     let mut f = query_fixture("");
     f.word(WINDOWS, DEFINITION);
-    f.word(DEFINITION, 0x470e650);
+    f.word(DEFINITION, 0x500e650);
     let error = query_result(&f).unwrap_err();
     assert_eq!(error.code, "invalid_focus_type");
     assert_eq!(
         error.message,
-        "Search query_container: expected_rva=0x47144c0 observed_rva=0x470e650"
+        "Search query_container: expected_rva=0x5057d98 observed_rva=0x500e650"
     );
     assert!(f.untouched(DEFINITION + 8, 0xff8));
     assert!(f.untouched(EDIT + 0xb0, 16));
@@ -783,7 +783,7 @@ fn search_command_includes_same_reader_context_and_private_binding_anchors() {
     for address in [
         VIEW + 0x2f8,
         EDIT + 0x1b0,
-        CO + 0x1348,
+        CO + 0x1328,
         GUI + 0x158,
         GUI + 0x230,
     ] {

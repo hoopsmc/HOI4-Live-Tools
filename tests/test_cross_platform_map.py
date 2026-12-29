@@ -163,6 +163,15 @@ class SourceScan(unittest.TestCase):
 
 
 class SyntheticElf(unittest.TestCase):
+    def test_typeinfo_reference_without_a_method_is_not_a_vtable(self):
+        blob, _ = synthetic_elf(slots=0)
+        with tempfile.TemporaryDirectory() as d:
+            path = pathlib.Path(d) / 'elf'
+            path.write_bytes(blob)
+            points, index = xmap.vtables(xmap.load_image(str(path)))
+        self.assertFalse(points)
+        self.assertFalse(index)
+
     def test_relocated_vtable_and_rtti(self):
         blob, at = synthetic_elf(slots=2)
         with tempfile.TemporaryDirectory() as d:

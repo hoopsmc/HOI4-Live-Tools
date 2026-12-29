@@ -15,8 +15,8 @@ pub(crate) struct Catalog {
 }
 impl Catalog {
     pub(crate) fn load(r: &Reader<'_>, base: u64, status: u64, key: &str) -> Result<Self> {
-        let db = r.u64(base + 0x4779d60)?;
-        exact(r, db, base + 0x45d9df0)?;
+        let db = r.u64(base + 0x50ef560)?;
+        exact(r, db, base + 0x4f9c130)?;
         let templates = array(r, db + 0x48, 8192)?;
         let own = array(r, status + 0x88, 8192)?;
         if templates.is_empty() || own.len() != templates.len() - 1 {
@@ -35,11 +35,11 @@ impl Catalog {
                 "Reserved technology singleton join required",
             ));
         }
-        exact(r, reserved, base + 0x45ca8d8)?;
+        exact(r, reserved, base + 0x4f881b8)?;
         let mut keys = vec![String::new()];
         let mut matches = Vec::new();
         for (index, &template) in templates.iter().enumerate().skip(1) {
-            exact(r, template, base + 0x45d9d60)?;
+            exact(r, template, base + 0x4f9c078)?;
             if r.i32(template + 0x30)? != index as i32 {
                 return Err(Error::new(
                     "invalid_research_join",
@@ -86,7 +86,7 @@ impl Catalog {
         status: u64,
         technology: u64,
     ) -> Result<usize> {
-        exact(r, technology, base + 0x45d9480)?;
+        exact(r, technology, base + 0x4f9b6c0)?;
         if r.u64(technology + 0x158)? != status {
             return Err(Error::new(
                 "invalid_research_owner",
@@ -94,7 +94,7 @@ impl Catalog {
             ));
         }
         let template = r.u64(technology + 0x160)?;
-        exact(r, template, base + 0x45d9d60)?;
+        exact(r, template, base + 0x4f9c078)?;
         let id = r.i32(template + 0x30)?;
         if id <= 0
             || self.templates.get(id as usize) != Some(&template)
@@ -142,7 +142,7 @@ pub(crate) fn observe(
         if !seen.insert(item) {
             continue;
         }
-        exact(r, item, base + 0x4617fe0)?;
+        exact(r, item, base + 0x4ffaf70)?;
         if r.u64(item + 0x30)? != tree {
             return Err(Error::new(
                 "invalid_gui_owner",

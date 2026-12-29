@@ -74,10 +74,10 @@ impl Fixture {
             fault_reads: Cell::new(0),
         };
         let base = 0x10000;
-        f.word(base + 0x47e3ac0, 0x30000);
-        f.word(base + 0x47e39c8, 0x32000);
-        f.word(base + 0x4779d60, 0x36000);
-        f.word(base + 0x47cf0c8, 0x37000);
+        f.word(base + 0x50dbf98, 0x30000);
+        f.word(base + 0x50ef830, 0x32000);
+        f.word(base + 0x50ef560, 0x36000);
+        f.word(base + 0x50ef4a8, 0x37000);
         for (a, n) in [
             (0x30000, 0x700),
             (0x32000, 0x700),
@@ -87,23 +87,23 @@ impl Fixture {
         ] {
             f.region(a, n);
         }
-        f.word(0x30000, base + 0x4692a38);
-        f.word(0x32000, base + 0x4694a68);
-        f.number(0x30460, 60759371);
-        f.number(0x304b4, 4);
-        f.number(0x30518, 1);
-        f.number(0x30620, 2);
-        f.number(0x30628, 1);
+        f.word(0x30000, base + 0x4ebc300);
+        f.word(0x32000, base + 0x4f05ad0);
+        f.number(0x30414, 60759371);
+        f.number(0x30448, 4);
+        f.number(0x304a8, 1);
+        f.number(0x305b0, 2);
+        f.number(0x305b8, 1);
         let id = b"aabbccdd-1122-4344-8566-778899aabbcc";
-        f.region(0x30718, 32);
-        f.word(0x30718, 0x60000);
-        f.word(0x30720, id.len() as u64);
+        f.region(0x306a8, 32);
+        f.word(0x306a8, 0x60000);
+        f.word(0x306b0, id.len() as u64);
         f.put(0x60000, id);
         f.put(0x326d9, &[1]);
-        f.array(0x30340, 0x39000, 3);
+        f.array(0x30300, 0x39000, 3);
         f.region(0x39000, 12);
         f.number(0x39004, 2);
-        f.array(0x30310, 0x3a000, 3);
+        f.array(0x302d0, 0x3a000, 3);
         f.region(0x3a000, 24);
         f.word(0x3a000, 0xdead0000);
         f.word(0x3a008, 0xbeef0000);
@@ -113,9 +113,9 @@ impl Fixture {
         f.string(0x38020, "GER");
         f.string(0x20010, "German Reich");
         f.object(0x20000, "CCountry", 0x50000);
-        f.word(0x21348, 0x2a000);
+        f.word(0x21328, 0x2a000);
         f.object(0x2a000, "CNationalFocusProgress", 0x50100);
-        f.word(0x20f38, 0x28000);
+        f.word(0x20f18, 0x28000);
         f.object(0x28000, "CTechnologyStatus", 0x50200);
         f.word(0x28130, 0x20000);
         f.number(0x28138, 1);
@@ -180,26 +180,26 @@ impl Process for Fixture {
 
 impl Fixture {
     fn army(&mut self) {
-        self.object(0x20000, "CCountry", 0x10000 + 0x45c3b90);
+        self.object(0x20000, "CCountry", 0x10000 + 0x4f7f4b8);
         self.number(0x20008, 1);
-        self.array(0x20290, 0x70000, 2);
+        self.array(0x20268, 0x70000, 2);
         self.region(0x70000, 16);
         for (i, a) in [0x71000u64, 0x72000].into_iter().enumerate() {
             self.region(a, 0x430);
-            self.word(a, 0x10000 + 0x46427c0);
-            self.number(a + 0x1d8, 1);
-            self.number(a + 0x1dc, 999);
+            self.word(a, 0x10000 + 0x4ebe568);
+            self.number(a + 0x19c, 1);
+            self.number(a + 0x1a0, 999);
             self.put(a + 0x18, &u32::MAX.to_le_bytes());
             self.put(a + 0x1c, &(i as u32 + 1).to_le_bytes());
             self.word(0x70000 + i as u64 * 8, a);
-            self.put(a + 0x420, &(-123i64).to_le_bytes());
-            self.put(a + 0x428, &i64::MAX.to_le_bytes());
+            self.put(a + 0x3e0, &(-123i64).to_le_bytes());
+            self.put(a + 0x3e8, &i64::MAX.to_le_bytes());
         }
-        self.word(0x711f0, 0x73000);
+        self.word(0x711b0, 0x73000);
         self.region(0x73000, 0xa8);
-        self.word(0x73000, 0x10000 + 0x45c4308);
+        self.word(0x73000, 0x10000 + 0x4f80520);
         self.number(0x730a4, 2);
-        self.array(0x302b0, 0x74000, 3);
+        self.array(0x30270, 0x74000, 3);
         self.region(0x74000, 24);
         self.word(0x74000, 0xdead0000);
         self.word(0x74008, 0xbeef0000);
@@ -228,16 +228,16 @@ fn own_complete_handles_and_selected_location_are_pointer_free() {
         "ffffffff:ffffffff"
     );
     assert_eq!(v["identity_scope"]["pid"], 42);
-    for a in [0x74000, 0x74008, 0xdead0000, 0xbeef0000, 0x711dc, 0x721dc] {
+    for a in [0x74000, 0x74008, 0xdead0000, 0xbeef0000, 0x711a0, 0x721a0] {
         assert!(!f.tracked_reads.borrow().contains_key(&a));
     }
 }
 #[test]
 fn foreign_owner_alternate_controller_and_wrong_primary_never_expand_scope() {
     for (a, n, code, blocked) in [
-        (0x20008, 2, "invalid_army_owner", 0x20290),
-        (0x71000, 0x10000 + 0x463b7f8, "invalid_army_type", 0x711d8),
-        (0x711d8, 2, "invalid_army_owner", 0x71018),
+        (0x20008, 2, "invalid_army_owner", 0x20268),
+        (0x71000, 0x10000 + 0x463b7f8, "invalid_army_type", 0x7119c),
+        (0x7119c, 2, "invalid_army_owner", 0x71018),
     ] {
         let mut f = Fixture::new();
         f.army();
@@ -246,10 +246,10 @@ fn foreign_owner_alternate_controller_and_wrong_primary_never_expand_scope() {
         } else {
             f.number(a, n as i32);
         }
-        f.number(0x711dc, 1);
+        f.number(0x711a0, 1);
         assert_eq!(hoi4_live_native::army::snapshot(&f).unwrap_err().code, code);
         assert!(!f.tracked_reads.borrow().contains_key(&blocked));
-        assert!(!f.tracked_reads.borrow().contains_key(&0x71420));
+        assert!(!f.tracked_reads.borrow().contains_key(&0x713e0));
     }
 }
 #[test]
@@ -295,7 +295,7 @@ fn own_location_join_and_unknown_layout_do_not_borrow_fields() {
 fn own_list_bound_and_negative_tag_refuse_before_payload() {
     let mut f = Fixture::new();
     f.army();
-    f.number(0x20298, 4097);
+    f.number(0x20270, 4097);
     assert_eq!(
         hoi4_live_native::army::snapshot(&f).unwrap_err().code,
         "invalid_array"
@@ -303,7 +303,7 @@ fn own_list_bound_and_negative_tag_refuse_before_payload() {
     assert!(!f.tracked_reads.borrow().contains_key(&0x70000));
     let mut f = Fixture::new();
     f.army();
-    f.number(0x30518, 0);
+    f.number(0x304a8, 0);
     assert_eq!(
         hoi4_live_native::army::snapshot(&f).unwrap_err().code,
         "player_unavailable"
@@ -313,18 +313,18 @@ fn own_list_bound_and_negative_tag_refuse_before_payload() {
 #[test]
 fn own_army_identity_location_status_and_full_list_are_final_witnesses() {
     for (a, n) in [
-        (0x20290, 16),
+        (0x20268, 16),
         (0x70000, 16),
         (0x71000, 8),
-        (0x711d8, 4),
+        (0x7119c, 4),
         (0x71018, 8),
-        (0x711f0, 8),
+        (0x711b0, 8),
         (0x73000, 8),
         (0x730a4, 4),
-        (0x302b0, 16),
+        (0x30270, 16),
         (0x74010, 8),
-        (0x71420, 8),
-        (0x71428, 8),
+        (0x713e0, 8),
+        (0x713e8, 8),
     ] {
         let mut f = Fixture::new();
         f.army();

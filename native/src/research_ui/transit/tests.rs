@@ -134,7 +134,7 @@ impl Fixture {
         self.put(text, format!("{}{name}\0", name.len()).as_bytes());
     }
     fn window(&mut self, p: u64, shown: bool) {
-        self.word(p, BASE + 0x47144c0);
+        self.word(p, BASE + 0x5057d98);
         self.word(p + 0x98, REGISTRY);
         self.put(p + 0xa5, &[if shown { 8 } else { 0 }]);
         self.number(p + 0xeb0, 0);
@@ -203,28 +203,28 @@ impl Fixture {
             mutate_finish: None,
         };
         for (global, p) in [
-            (0x47e3ac0, GS),
-            (0x47e39c8, IDLER),
-            (0x4779d60, DB),
-            (0x47cf0c8, 0x37000),
+            (0x50dbf98, GS),
+            (0x50ef830, IDLER),
+            (0x50ef560, DB),
+            (0x50ef4a8, 0x37000),
         ] {
             f.word(BASE + global, p);
         }
-        f.word(GS, BASE + 0x4692a38);
-        f.word(IDLER, BASE + 0x4694a68);
-        f.number(GS + 0x460, 60759371);
-        f.number(GS + 0x4b4, 0);
-        f.number(GS + 0x518, 1);
-        f.number(GS + 0x620, 2);
-        f.number(GS + 0x628, 1);
-        f.string(GS + 0x718, PLAYTHROUGH, 0x60000);
+        f.word(GS, BASE + 0x4ebc300);
+        f.word(IDLER, BASE + 0x4f05ad0);
+        f.number(GS + 0x414, 60759371);
+        f.number(GS + 0x448, 0);
+        f.number(GS + 0x4a8, 1);
+        f.number(GS + 0x5b0, 2);
+        f.number(GS + 0x5b8, 1);
+        f.string(GS + 0x6a8, PLAYTHROUGH, 0x60000);
         f.put(IDLER + 0x6d9, &[1]);
-        f.word(GS + 0x340, 0x39000);
-        f.number(GS + 0x348, 2);
-        f.number(GS + 0x34c, 2);
+        f.word(GS + 0x300, 0x39000);
+        f.number(GS + 0x308, 2);
+        f.number(GS + 0x30c, 2);
         f.number(0x39000, -1);
         f.number(0x39004, 0);
-        f.array(GS + 0x310, 0x3a000, &[COUNTRY]);
+        f.array(GS + 0x2d0, 0x3a000, &[COUNTRY]);
         f.word(0x37000, 0x38000);
         f.number(0x37008, 2);
         f.number(0x3700c, 2);
@@ -233,16 +233,16 @@ impl Fixture {
         f.word(COUNTRY, 0x50000);
         f.rtti(0x50000, "CCountry", 0);
         f.string(COUNTRY + 0x10, "German Reich", 0);
-        f.word(COUNTRY + 0x1348, 0x2a000);
+        f.word(COUNTRY + 0x1328, 0x2a000);
         f.word(0x2a000, 0x50100);
         f.rtti(0x50100, "CNationalFocusProgress", 1);
         f.word(0x2a010, 0);
-        f.word(COUNTRY + 0xf38, STATUS);
-        f.word(STATUS, BASE + 0x45d9580);
-        f.rtti(BASE + 0x45d9580, "CTechnologyStatus", 2);
-        f.rtti(BASE + 0x45d9520, "CResearchSlot", 3);
-        f.rtti(BASE + 0x45d9480, "CTechnology", 4);
-        f.rtti(BASE + 0x45d9d60, "CTechnologyTemplate", 5);
+        f.word(COUNTRY + 0xf18, STATUS);
+        f.word(STATUS, BASE + 0x4f9b7c0);
+        f.rtti(BASE + 0x4f9b7c0, "CTechnologyStatus", 2);
+        f.rtti(BASE + 0x4f9b760, "CResearchSlot", 3);
+        f.rtti(BASE + 0x4f9b6c0, "CTechnology", 4);
+        f.rtti(BASE + 0x4f9c078, "CTechnologyTemplate", 5);
         f.word(STATUS + 0x130, COUNTRY);
         f.number(STATUS + 0x138, 1);
         let slots: Vec<_> = (0..4).map(|i| SLOT + i * 0x100).collect();
@@ -250,8 +250,8 @@ impl Fixture {
             .chain((0..4).map(|i| TEMPLATE + i * 0x1000))
             .collect();
         let technologies: Vec<_> = (0..4).map(|i| TECHNOLOGY + i * 0x1000).collect();
-        f.word(DB, BASE + 0x45d9df0);
-        f.word(0x62500, BASE + 0x45ca8d8);
+        f.word(DB, BASE + 0x4f9c130);
+        f.word(0x62500, BASE + 0x4f881b8);
         f.array(DB + 0x48, CATALOG_DATA, &templates);
         f.array(STATUS + 0x88, OWN_DATA, &technologies);
         f.array(STATUS + 0x40, 0, &[]);
@@ -260,15 +260,15 @@ impl Fixture {
             let s = slots[i];
             let t = templates[i + 1];
             let tech = technologies[i];
-            f.word(s, BASE + 0x45d9520);
+            f.word(s, BASE + 0x4f9b760);
             f.word(s + 0x10, STATUS);
             f.word(s + 0x18, tech);
-            f.word(tech, BASE + 0x45d9480);
+            f.word(tech, BASE + 0x4f9b6c0);
             f.word(tech + 0x158, STATUS);
             f.word(tech + 0x160, t);
             f.number(tech + 0x174, 0);
-            f.put(tech + 0x198, &0i64.to_le_bytes());
-            f.word(t, BASE + 0x45d9d60);
+            f.put(tech + 0x188, &0i64.to_le_bytes());
+            f.word(t, BASE + 0x4f9c078);
             f.string(t + 8, &format!("owned_tech_{i}"), 0);
             f.number(t + 0x30, i as i32 + 1);
             f.number(t + 0x3cc, 1);
@@ -276,12 +276,12 @@ impl Fixture {
         f.word(IDLER + 0x4f8, REGISTRY);
         f.word(IDLER + 0x6b8, MANAGER);
         f.word(BASE + 0x47166f8, REGISTRY);
-        f.word(REGISTRY, BASE + 0x463df08);
+        f.word(REGISTRY, BASE + 0x504d208);
         f.word(MANAGER + 0x180, IDLER);
         f.word(MANAGER + 0xf0, VIEW);
         f.word(MANAGER + 0xf8, TREE);
-        f.word(VIEW, BASE + 0x4617920);
-        f.word(TREE, BASE + 0x4617b30);
+        f.word(VIEW, BASE + 0x4ff9b68);
+        f.word(TREE, BASE + 0x4ffa7b8);
         f.word(VIEW + 0x2f0, IDLER);
         f.word(TREE + 0x2f0, IDLER);
         f.number(TREE + 0xe24, 6);
@@ -291,7 +291,7 @@ impl Fixture {
         f.word(TREE + 0x2f8, TREE_ROOT);
         f.word(VIEW + 0x910, PARENT);
         f.word(VIEW + 0x900, FACILITIES);
-        f.word(FACILITIES, BASE + 0x46bd7b0);
+        f.word(FACILITIES, BASE + 0x4ff9d78);
         f.word(FACILITIES + 0x68, IDLER);
         f.word(FACILITIES + 0x60, PARENT);
         f.word(FACILITIES + 0x70, FACILITIES_ROOT);
@@ -433,7 +433,7 @@ fn advancing_completion_reaches_research_while_retaining_focus_or_production_goa
             crate::daily_panel_navigation::transit::Transit::bind(entry.clone(), original, f.until)
                 .unwrap();
         f.mode(5);
-        f.number(GS + 0x460, 60759395);
+        f.number(GS + 0x414, 60759395);
         f.complete_first();
         let sample = f.observe(&mut anchor).unwrap();
         assert_eq!(sample.research().researching[0], None);
@@ -527,7 +527,7 @@ fn invalid_image_range_refuses_without_reads() {
 }
 #[test]
 fn original_campaign_roots_refuse_before_substituted_object_payload() {
-    for global in [0x47e3ac0, 0x47e39c8, 0x4779d60] {
+    for global in [0x50dbf98, 0x50ef830, 0x50ef560] {
         let mut f = Fixture::new(23);
         let (mut anchor, _) = f.bind(ManagedPanel::Idle).unwrap();
         f.reads.borrow_mut().clear();
@@ -541,7 +541,7 @@ fn original_campaign_roots_refuse_before_substituted_object_payload() {
 }
 #[test]
 fn original_country_status_or_owner_replacement_stops_before_new_payload() {
-    for address in [0x3a000, COUNTRY + 0xf38, STATUS + 0x130] {
+    for address in [0x3a000, COUNTRY + 0xf18, STATUS + 0x130] {
         let mut f = Fixture::new(23);
         let (mut anchor, _) = f.bind(ManagedPanel::Idle).unwrap();
         f.reads.borrow_mut().clear();
@@ -582,7 +582,7 @@ fn original_ui_edges_reject_substitution_before_foreign_payload() {
 #[test]
 fn wrong_primary_refuses_before_that_objects_owner_fields() {
     let mut f = Fixture::new(23);
-    f.word(VIEW, BASE + 0x47144c0);
+    f.word(VIEW, BASE + 0x5057d98);
     assert_eq!(
         f.bind(ManagedPanel::Idle).unwrap_err().code,
         "invalid_gui_type"
@@ -652,7 +652,7 @@ fn changed_named_attachment_cannot_redirect_facilities_payload() {
 fn hidden_info_observation_never_follows_its_technology_or_callback_payload() {
     let mut f = Fixture::new(23);
     f.array(TREE + 0xdc0, 0x400000, &[0x401000]);
-    f.word(0x401000, BASE + 0x46d7730);
+    f.word(0x401000, BASE + 0x4ffac68);
     f.word(0x401a78, IDLER);
     f.word(0x401a80, TREE);
     f.word(0x401a88, 0x402000);
@@ -671,7 +671,7 @@ fn hidden_info_observation_never_follows_its_technology_or_callback_payload() {
 fn foreign_info_owner_refuses_before_container_pointer_or_payload() {
     let mut f = Fixture::new(23);
     f.array(TREE + 0xdc0, 0x400000, &[0x401000]);
-    f.word(0x401000, BASE + 0x46d7730);
+    f.word(0x401000, BASE + 0x4ffac68);
     f.word(0x401a78, POISON);
     assert_eq!(
         f.bind(ManagedPanel::Idle).unwrap_err().code,
@@ -715,7 +715,7 @@ fn visible_tree_facilities_animation_and_mode_visibility_mismatch_refuse() {
 fn owned_info_animation_is_named_without_reading_hidden_payload() {
     let mut f = Fixture::new(23);
     f.array(TREE + 0xdc0, 0x400000, &[0x401000]);
-    f.word(0x401000, BASE + 0x46d7730);
+    f.word(0x401000, BASE + 0x4ffac68);
     f.word(0x401a78, IDLER);
     f.word(0x401a80, TREE);
     f.word(0x401a88, 0x402000);
@@ -741,7 +741,7 @@ fn foreign_display_and_nonordinary_tab_refuse_before_canonical_body() {
 }
 #[test]
 fn final_witness_changes_reject_without_advancing_chronology_highwater() {
-    for address in [GS + 0x460, STATUS + 0xa0, VIEW + 0x2f8, SLOT + 0x18] {
+    for address in [GS + 0x414, STATUS + 0xa0, VIEW + 0x2f8, SLOT + 0x18] {
         let mut f = Fixture::new(23);
         let (mut anchor, _) = f.bind(ManagedPanel::Idle).unwrap();
         f.mutate_finish = Some(address);
@@ -756,10 +756,10 @@ fn advancing_dates_are_monotonic_not_exact_hours() {
     let mut f = Fixture::new(23);
     let (mut anchor, _) = f.bind(ManagedPanel::Idle).unwrap();
     for date in [60759371, 60759372, 60759419] {
-        f.number(GS + 0x460, date);
+        f.number(GS + 0x414, date);
         assert_eq!(f.observe(&mut anchor).unwrap().context().date_raw, date);
     }
-    f.number(GS + 0x460, 60759395);
+    f.number(GS + 0x414, 60759395);
     assert_eq!(
         f.observe(&mut anchor).unwrap_err().code,
         "ownership_changed"
@@ -767,7 +767,7 @@ fn advancing_dates_are_monotonic_not_exact_hours() {
 }
 #[test]
 fn changed_setup_playthrough_and_process_checks_cannot_publish_snapshot() {
-    for (address, value) in [(GS + 0x620, 3), (GS + 0x628, 0)] {
+    for (address, value) in [(GS + 0x5b0, 3), (GS + 0x5b8, 0)] {
         let mut f = Fixture::new(23);
         let (mut anchor, _) = f.bind(ManagedPanel::Idle).unwrap();
         f.number(address, value);
@@ -793,7 +793,7 @@ fn late_success_is_discarded_and_late_concrete_error_keeps_its_cause() {
         "panel_transit_deadline"
     );
     let mut f = Fixture::new(23);
-    f.late_at = Some(BASE + 0x47e3ac0);
+    f.late_at = Some(BASE + 0x50dbf98);
     f.error_at = f.late_at;
     let error = f.bind(ManagedPanel::Idle).unwrap_err();
     assert_eq!(error.code, "ownership_changed");
@@ -821,7 +821,7 @@ fn original_deadline_covers_final_batch_and_is_never_renewed() {
 #[test]
 fn short_reads_refuse_without_partial_snapshot() {
     let mut f = Fixture::new(23);
-    f.short_at = Some(BASE + 0x47e3ac0);
+    f.short_at = Some(BASE + 0x50dbf98);
     assert_eq!(f.bind(ManagedPanel::Idle).unwrap_err().code, "short_read");
 }
 #[test]

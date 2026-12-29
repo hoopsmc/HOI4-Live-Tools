@@ -33,19 +33,19 @@ pub(crate) struct Layout {
     variant_intern: u64,
     equipment_type_vtable: u64,
 }
-/// Linux ELF a4971c9e (libstdc++).
+/// Linux 1.20.3.0 bb4c (libstdc++).
 const LINUX: Layout = Layout {
     type_key: 0x10,
     line_counts: 0x14,
-    military_line_vtable: 0x46b8ea0,
-    naval_line_vtable: 0x46b9020,
-    equipment_db_global: 0x4779d50,
-    equipment_db_vtable: 0x45bfeb0,
+    military_line_vtable: 0x4f8bac0,
+    naval_line_vtable: 0x4f8bc40,
+    equipment_db_global: 0x50dbdb0,
+    equipment_db_vtable: 0x4f7bb68,
     equipment_catalog: 0x60,
-    variant_vtable: 0x45c2d80,
+    variant_vtable: 0x4f7e6e8,
     variant_type: 0x408,
     variant_intern: 0x14,
-    equipment_type_vtable: 0x45c13f0,
+    equipment_type_vtable: 0x4f7ced0,
 };
 /// macOS Mach-O 089EA519 (libc++), mapped live on 18 October 2026: vtables by
 /// RTTI name, database by its sole global, catalog from the shared accessors.

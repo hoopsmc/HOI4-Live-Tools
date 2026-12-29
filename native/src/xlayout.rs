@@ -775,13 +775,9 @@ pub(crate) fn macos_field(build: &str, class: &Class, mac: u64) -> Result<u64> {
     }
 }
 
-/// Table for the Linux build (HOI4 1.20.3.0, GNU build ID 937d4e0e): `scripts/game_migrate.py` against
-/// the macOS key build, joined with the 1.20.0.0 table moved by `scripts/linux_build_migrate.py --table`
-/// (the move wins where they differ: its values are the 1.20.0.0 ones, several confirmed live); entries
-/// neither could confirm are left out.
-const LINUX_TABLE: Option<&str> = Some(include_str!(
-    "../layouts/linux-937d4e0e60e4c9a60a87c01c5341313459286e38.json"
-));
+/// Linux 1.20.3.0 bb4c, migrated from ffbb with linux_build_migrate.py.
+/// Keep changes to the layout and the executable identity together.
+const LINUX_TABLE: &str = include_str!("../layouts/linux-abb73a872f21c853.json");
 
 /// Development builds only (`--features dev-table`, never in releases): the
 /// table in `HOI4_LIVE_DEV_TABLE`, re-read when the file changes, so live
@@ -815,10 +811,7 @@ fn linux() -> Result<&'static Table> {
     }
     static TABLE: OnceLock<std::result::Result<Table, String>> = OnceLock::new();
     TABLE
-        .get_or_init(|| match LINUX_TABLE {
-            None => Err("No verified Linux layout ships for the management tools".into()),
-            Some(text) => Table::parse(text).map_err(|e| e.message),
-        })
+        .get_or_init(|| checked_table(LINUX_TABLE, "linux").map_err(|e| e.message))
         .as_ref()
         .map_err(|m| Error::new("layout_unmapped", m.clone()))
 }
@@ -827,19 +820,20 @@ fn linux() -> Result<&'static Table> {
 const WINDOWS_TABLE: &str =
     include_str!("../layouts/windows-C60CAB4693164102A5BD8CA6E25017611.json");
 
-fn windows_table(text: &str) -> Result<Table> {
+fn checked_table(text: &str, system: &str) -> Result<Table> {
     let table = Table::parse_table(text, true)?;
     let metadata: serde_json::Value =
         serde_json::from_str(text).map_err(|e| Error::new("layout_invalid", e.to_string()))?;
     if !crate::builds::SUPPORTED.iter().any(|b| {
-        b.system == "windows"
+        b.system == system
             && b.build_id == table.build_id
+            && metadata["game_version"] == b.game_version
             && metadata["system"] == b.system
             && metadata["sha256"] == b.sha256
     }) {
         return Err(Error::new(
             "unsupported_build",
-            "Windows layout and game identity disagree",
+            format!("{system} layout and game identity disagree"),
         ));
     }
     Ok(table)
@@ -853,7 +847,7 @@ fn windows() -> Result<&'static Table> {
     }
     static TABLE: OnceLock<std::result::Result<Table, String>> = OnceLock::new();
     TABLE
-        .get_or_init(|| windows_table(WINDOWS_TABLE).map_err(|e| e.message))
+        .get_or_init(|| checked_table(WINDOWS_TABLE, "windows").map_err(|e| e.message))
         .as_ref()
         .map_err(|m| Error::new("layout_unmapped", m.clone()))
 }
@@ -885,12 +879,13 @@ pub(crate) fn img(abi: StringAbi, mac: u64) -> Result<u64> {
 }
 
 /// A guessed array header can look exactly like a real list with zero elements.
-/// Check the Windows field before either the event reader or its change detector uses it.
+/// Check a translated field before either the event reader or its change detector uses it.
 pub(crate) fn list_field(abi: StringAbi, class: &Class, mac: u64) -> Result<u64> {
-    if abi == StringAbi::Msvc {
-        return windows()?.checked_list(class, mac);
+    match abi {
+        StringAbi::Msvc => windows()?.checked_list(class, mac),
+        StringAbi::LibStdCxx => linux()?.checked_list(class, mac),
+        StringAbi::LibCxx => fld(abi, class, mac),
     }
-    fld(abi, class, mac)
 }
 
 /// Field offset in `class` for this build.
@@ -918,13 +913,15 @@ mod tests {
 
     #[test]
     fn windows_layout_requires_the_executable_digest_as_well_as_the_version() {
-        let current = windows_table(WINDOWS_TABLE).unwrap();
+        let current = checked_table(WINDOWS_TABLE, "windows").unwrap();
         assert_eq!(
             current.image(0x35044e8).unwrap(),
             crate::game::WINDOWS.gs_vtable
         );
         let altered = WINDOWS_TABLE.replace(crate::game::WINDOWS_SHA256, "different");
-        assert!(matches!(windows_table(&altered), Err(e) if e.code == "unsupported_build"));
+        assert!(
+            matches!(checked_table(&altered, "windows"), Err(e) if e.code == "unsupported_build")
+        );
     }
 
     #[test]
@@ -1184,6 +1181,15 @@ mod tests {
     fn shipped_linux_table_parses_and_refuses_unmapped_keys() {
         let table = linux().unwrap();
         assert_eq!(table.build_id, crate::game::BUILD_ID);
+        assert_eq!(table.checked_list(&MAC_GUI, 0xa70).unwrap(), 0x7c0);
+        assert_eq!(
+            table.image(0x35044e8).unwrap(),
+            crate::game::LINUX.gs_vtable
+        );
+        let altered = LINUX_TABLE.replace(crate::game::SHA256, "different");
+        assert!(
+            matches!(checked_table(&altered, "linux"), Err(e) if e.code == "unsupported_build")
+        );
         // The CCountryPoliticsView vtable is mapped; an address that is no key refuses.
         assert!(img(StringAbi::LibStdCxx, 0x36511f0).is_ok());
         let e = img(StringAbi::LibStdCxx, 0x8).unwrap_err();
