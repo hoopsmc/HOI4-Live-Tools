@@ -2698,11 +2698,10 @@ fn research_info_retained_empty_selection_and_unmaterialized_window_are_explicit
     );
     f.word(0xc1a98, 0);
     // Empty retained objects require neither a database nor a guessed control.
-    for address in (0xc1ab0..0xc1ab8)
-        .chain(0xc1ac0..0xc1ac8)
-        .chain((0x10000 + 0x50ef560)..(0x10000 + 0x4779d68))
-    {
-        f.data.remove(&address);
+    for pointer in [0xc1ab0, 0xc1ac0, 0x10000 + 0x50ef560] {
+        for address in pointer..pointer + 8 {
+            f.data.remove(&address);
+        }
     }
     let v = research_ui::snapshot(&f).unwrap();
     let info = &v["technology_info"]["windows"][0];
