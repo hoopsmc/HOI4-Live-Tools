@@ -148,12 +148,15 @@ class ReleaseTests(Sandbox):
         with mock.patch.object(subprocess, "check_output", return_value=json.dumps(report)), \
                 mock.patch.object(install, "McpProbe") as client:
             probe = client.return_value
-            for listed, body, error in [(names[:-1], {}, "hoi4_events"), (names, {"player": "GER"}, "no_session")]:
+            idle = {"isError": True, "structuredContent": {
+                "error": {"code": "no_session", "message": "Start a game first."}}}
+            mixed = dict(idle, structuredContent=dict(idle["structuredContent"], player="GER"))
+            for listed, replies, error in [(names[:-1], [], "hoi4_events"),
+                                           (names, [idle] * 7 + [mixed], "hoi4_research.*no_session")]:
                 with self.subTest(error=error):
                     probe.reset_mock()
                     probe.request.side_effect = [{"serverInfo": {"version": VERSION}},
-                                                 {"tools": [{"name": n} for n in listed]},
-                                                 {"structuredContent": body}]
+                                                 {"tools": [{"name": n} for n in listed]}, *replies]
                     with self.assertRaisesRegex(ValueError, error):
                         release_targets.check_linux_install(VERSION, layout, "reader")
                     probe.close.assert_called_once()

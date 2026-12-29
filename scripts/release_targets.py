@@ -62,10 +62,12 @@ def check_linux_install(version, layout, binary):
             names = {tool["name"] for tool in probe.request(2, "tools/list", {}, 30)["tools"]}
             if required - names:
                 raise ValueError(f"Missing Linux reads: {sorted(required - names)}")
-            reply = probe.request(3, "tools/call", {"name": "hoi4_overview", "arguments": {}}, 30)
-            body = reply.get("structuredContent") or json.loads(reply["content"][0]["text"])
-            if body.get("error", {}).get("code") != "no_session":
-                raise ValueError("Linux overview must return no_session before the game starts")
+            for request_id, name in enumerate(sorted(required), 3):
+                reply = probe.request(request_id, "tools/call", {"name": name, "arguments": {}}, 30)
+                body = reply.get("structuredContent") or json.loads(reply["content"][0]["text"])
+                if (reply.get("isError") is not True or set(body) != {"error"}
+                        or body["error"].get("code") != "no_session" or not body["error"].get("message")):
+                    raise ValueError(f"{name} must return only a no_session error before the game starts")
         finally:
             probe.close()
 
