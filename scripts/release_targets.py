@@ -31,6 +31,16 @@ def selection(request):
     }
 
 
+def verify_linux_reader(version, layout, report):
+    """The same runtime version can be packaged for a different game executable."""
+    identity = {key: layout[key] for key in ("system", "game_version", "build_id", "sha256")}
+    builds = [b for b in report["builds"] if b["system"] == "linux"]
+    if (report.get("runtime") != version or report.get("system") != "linux"
+            or report.get("reader_build") != identity["build_id"] or len(builds) != 1
+            or any(builds[0].get(k) != v for k, v in identity.items())):
+        raise ValueError(f"Installed Linux reader does not match {version} and game build {identity['build_id']}")
+
+
 def add_reader(version, platform, published, addition):
     """Keep the original downloads and their hashes. Only the new archive and sums go to review."""
     import install
@@ -59,6 +69,8 @@ def add_reader(version, platform, published, addition):
 if __name__ == "__main__":
     if sys.argv[1] == "--add-reader":
         add_reader(sys.argv[2], sys.argv[3], Path("published"), Path("addition"))
+    elif sys.argv[1] == "--verify-linux-reader":
+        verify_linux_reader(sys.argv[2], json.loads(Path(sys.argv[3]).read_text(encoding="utf-8")), json.load(sys.stdin))
     else:
         for name, value in selection(sys.argv[1]).items():
             print(f"{name}={value}")

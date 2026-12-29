@@ -130,6 +130,16 @@ class Sandbox(unittest.TestCase):
 
 
 class ReleaseTests(Sandbox):
+    def test_linux_addition_checks_the_active_reader_and_the_game_digest(self):
+        layout = dict(system="linux", game_version="1.20.3.0", build_id="ab" * 8, sha256="cd" * 32)
+        report = dict(runtime=VERSION, system="linux", reader_build=layout["build_id"],
+                      builds=[{"system": "windows"}, dict(layout, label="Linux")])
+        release_targets.verify_linux_reader(VERSION, layout, report)
+        for change in (dict(reader_build="ef" * 8), dict(builds=[dict(layout, sha256="ef" * 32)]),
+                       dict(builds=[]), dict(builds=[layout, layout])):
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, "Installed Linux reader"):
+                release_targets.verify_linux_reader(VERSION, layout, dict(report, **change))
+
     def test_later_reader_keeps_the_published_files_and_detects_replacement(self):
         release = Path(self.release)
         addition = Path(self.tmp) / "addition"
@@ -140,6 +150,7 @@ class ReleaseTests(Sandbox):
         new = f"hoi4-live-native-{VERSION}-{platform}.tar.gz"
         (addition / new).write_bytes(b"linux")
         assets = [f"hoi4-live-tools-{VERSION}.zip", f"hoi4-live-native-{VERSION}-windows-x86_64.tar.gz",
+                  f"hoi4-live-native-{VERSION}-macos-arm64.tar.gz",
                   "install.py", "install.ps1", "install.sh"]
         previous = ""
         for name in assets:
