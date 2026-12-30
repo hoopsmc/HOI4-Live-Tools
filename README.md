@@ -5,7 +5,10 @@
 </p>
 
 <p align="center">
-  <a href="https://hoi4factory.app"><img alt="Website" src="https://img.shields.io/badge/Website-hoi4factory.app-1f6feb"></a>
+  <a href="https://hoi4factory.app"><img src="https://hoi4factory.app/img/workshop/cards/website.gif" width="100%" alt="HOI4 Factory website · Tools, downloads and tutorials"></a>
+</p>
+
+<p align="center">
   <a href="https://github.com/hoopsmc/HOI4-Live-Tools/releases"><img alt="Download" src="https://img.shields.io/github/v/release/hoopsmc/HOI4-Live-Tools?include_prereleases&label=Download&logo=github&color=2ea44f"></a>
   <a href="https://discord.gg/rAXesGcT2t"><img alt="Discord" src="https://img.shields.io/badge/Discord-Join%20Community-7289da?logo=discord&logoColor=white"></a>
   <a href="https://www.youtube.com/@ChaosRedux"><img alt="YouTube" src="https://img.shields.io/badge/YouTube-Chaos%20Redux-ff0000?logo=youtube&logoColor=white"></a>
@@ -16,26 +19,21 @@
 <p align="center">
   <a href="#test-my-mod">Test my mod</a> ·
   <a href="#what-it-can-do">What it can do</a> ·
-  <a href="#part-of-the-agentic-hoi4-modding-workflow">Workflow</a> ·
+  <a href="#hoi4-factory-tools">Factory tools</a> ·
   <a href="#install">Install</a> ·
   <a href="#play-a-campaign">Campaigns</a> ·
   <a href="docs/TOOL_REFERENCE.md">Tool reference</a> ·
   <a href="#documentation">Documentation</a>
 </p>
 
-Your agent can test mods without you sitting at the keyboard: it launches the game, loads a save, fires events,
-answers pop-ups, runs time forward and reads the error log. It can also play campaigns through the real game
-interface, from focuses, research and production to construction, politics, diplomacy, armies, navies and air
-forces. In a mod it has never seen, even a total conversion, it learns: it reads what the mod adds, inspects the
-mod's own panels, tries a button, sees what changed and keeps what worked as a skill for later games.
+[![Front lines and army orders in a Hearts of Iron IV campaign](https://hoi4factory.app/img/workshop/live.gif)](https://hoi4factory.app/blog/hoi4-live-tools/loop-orders.mp4)
 
-It works with Claude Code, Codex, Cursor, OpenCode and any other MCP client whose model uses tools. The agent reads
-the running game without pausing it and acts through the same input a player uses, checking every result.
+[Watch an order to take Poland play out on macOS](https://hoi4factory.app/blog/hoi4-live-tools/loop-orders.mp4) · [Live Tools wiki](https://hoi4factory.app/wiki/tools/live-tools)
+
+Use Claude Code, Codex, Cursor, OpenCode or another MCP client to launch the game, load a save, test an event and check the error log. Campaign play uses a separate set of rules for player actions.
 
 > [!TIP]
-> The easiest way in is **[HOI4 Agentic Setup](https://github.com/hoopsmc/HOI4-Mod-Setup/releases/latest)**:
-> tick **HOI4 Live Tools** when you set up your mod and the app installs it, registers it with your coding client
-> and adds the playtest skill that teaches your agent how to use it.
+> On Windows and macOS, select **HOI4 Live Tools** in [desktop Setup](https://hoi4factory.app/downloads). On Linux x86_64, [install the native reader separately](docs/INSTALL.md#linux). It can inspect game state while you play.
 
 ## Test my mod
 
@@ -127,47 +125,11 @@ The native runtime's tools by family; every tool, with its arguments, is in the 
 | Map, supply, designs and equipment | states and provinces, supply, weather, war statistics, the tank, ship and plane designers, stockpiles |
 | Mod panels and skills | inspecting and acting on any panel, saving and running learned skills |
 
-## Part of the Agentic HOI4 Modding workflow
-
-HOI4 Live Tools is the live-testing piece of **[Agentic HOI4 Modding](https://github.com/hoopsmc/Agentic-HOI4-Modding)**,
-the full workflow for building HOI4 mods with a coding agent. Your agent writes the mod with the kit and the
-modding tools, then tests it in the running game with HOI4 Live Tools, and the report goes straight back into the
-next fix.
-
-| Project | Its part |
-| --- | --- |
-| **[HOI4 Agentic Setup](https://github.com/hoopsmc/HOI4-Mod-Setup)** | The desktop app for Windows, macOS and Linux that prepares your mod and installs everything below, HOI4 Live Tools included, and registers it with your coding clients. |
-| **[Agentic HOI4 Modding](https://github.com/hoopsmc/Agentic-HOI4-Modding)** | The kit: project instructions, skills, specialist agents and an offline wiki. Its `hoi4-live-playtest` skill routes "test my mod" to HOI4 Live Tools. |
-| **[HOI4 Agent Tools](https://github.com/hoopsmc/hoi4-agent-tools)** | Builds and previews focus trees, events, decisions, interfaces and maps, and checks script before the game ever starts. |
-| **[HOI4 Imagegen](https://github.com/hoopsmc/hoi4-imagegen-mcp)** | Makes focus icons, event pictures, portraits and flags at the exact size and format the game expects. |
-| **HOI4 Live Tools** | Tests the result in the running game and plays it like a player. |
-
-How the setup app and the kit install and call HOI4 Live Tools: [Integration](docs/integration.md).
-
-Two newer tools work beside these:
-
-<table>
-  <tr>
-    <td>
-      <b><a href="https://github.com/hoopsmc/hoi4-script-extender">HOI4 Script Extender</a></b><br>
-      Lets mods react to battles, close borders and change the ground with ordinary script. Windows, open beta 1.20.3.
-    </td>
-  </tr>
-  <tr>
-    <td>
-      <b><a href="https://github.com/hoopsmc/hoi4-blender-tools">HOI4 Blender Tools</a></b><br>
-      Open, edit, check and export the game's models and animations in Blender.
-    </td>
-  </tr>
-</table>
-
 ## Install
-
-Downloads and docs for all HOI4 Factory tools are on [hoi4factory.app](https://hoi4factory.app) ([docs.hoi4factory.app](https://docs.hoi4factory.app)).
 
 ### With HOI4 Agentic Setup (recommended)
 
-1. Download **[HOI4 Agentic Setup](https://github.com/hoopsmc/HOI4-Mod-Setup/releases/latest)** and create a
+1. On Windows or macOS, download **[HOI4 Agentic Setup](https://github.com/hoopsmc/HOI4-Mod-Setup/releases/latest)** and create a
    mod or import an existing one.
 2. Tick **HOI4 Live Tools** among the optional workflows. The app installs it, registers it with your coding
    clients and shows **ready** on the project page.
@@ -300,7 +262,28 @@ On macOS an optional in-game command module posts the same commands a player's c
 checks, which is faster and more precise than moving the mouse. It works in single player only, never edits the
 game's files or saves, and is off unless you start the game with it: [The in-game command module](docs/IN_GAME_MODULE.md).
 
+## HOI4 Factory tools
+
+| Tool | What it does | How to get it |
+| --- | --- | --- |
+| [HOI4 Agentic Setup](https://github.com/hoopsmc/HOI4-Mod-Setup) | Creates a mod or updates an existing project. | [Desktop app](https://hoi4factory.app/downloads) or [browser ZIP export](https://hoi4factory.app/setup/) |
+| [Agentic HOI4 Modding](https://github.com/hoopsmc/Agentic-HOI4-Modding) | Gives a coding agent HOI4 skills, specialist agents and an offline wiki. | Desktop or browser Setup |
+| [HOI4 Agent Tools](https://github.com/hoopsmc/hoi4-agent-tools) | Checks scripts and previews focus trees, maps and interfaces. | Desktop Setup |
+| [HOI4 Imagegen](https://github.com/hoopsmc/hoi4-imagegen-mcp) | Makes icons, flags and event art in game formats. | Desktop Setup |
+| [HOI4 Portraits for ComfyUI](https://github.com/hoopsmc/comfyui-hoi4-portraits) | Turns reference photos into painted leader portraits. | Desktop Setup with ComfyUI or RunPod |
+| [HOI4 Blender Tools](https://github.com/hoopsmc/hoi4-blender-tools) | Imports, checks and exports models and animations. | Desktop Setup’s 3D workflow or separate add-on |
+| [HOI4 Live Tools](https://github.com/hoopsmc/HOI4-Live-Tools) | Lets an agent playtest a mod in the running game. | Desktop Setup on Windows and macOS. Separate Linux reader |
+| [HOI4 Script Extender](https://github.com/hoopsmc/hoi4-script-extender) | Lets scripts react to battles and change terrain. | Separate Windows install |
+| [HOI4 Engine Accelerator](https://github.com/hoopsmc/hoi4-engine-accelerator) | Explores faster simulation for playtests. | Experimental, no release yet |
+| [ChaosX Bot](https://github.com/hoopsmc/chaosx-discord-bot) | Answers questions about Chaos Redux and Factory tools in Discord. | Separate Discord bot |
+
+The kit’s `hoi4-live-playtest` skill calls Live Tools to check your changes in the running game. See the [integration guide](docs/integration.md) for registration and configuration.
+
 ## Documentation
+
+<p align="center">
+  <a href="https://docs.hoi4factory.app/hoi4-live-tools/"><img src="https://hoi4factory.app/img/workshop/cards/docs.gif" width="100%" alt="Open the hoi4-live-tools documentation"></a>
+</p>
 
 | Page | For |
 | --- | --- |
