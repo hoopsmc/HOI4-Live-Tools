@@ -10,6 +10,7 @@
 
 <p align="center">
   <a href="https://github.com/hoopsmc/HOI4-Live-Tools/releases"><img alt="Download" src="https://img.shields.io/github/v/release/hoopsmc/HOI4-Live-Tools?include_prereleases&label=Download&logo=github&color=2ea44f"></a>
+  <a href="https://discord.gg/rAXesGcT2t"><img alt="Discord" src="https://img.shields.io/badge/Discord-Join%20Community-7289da?logo=discord&logoColor=white"></a>
   <a href="https://www.youtube.com/@ChaosRedux"><img alt="YouTube" src="https://img.shields.io/badge/YouTube-Chaos%20Redux-ff0000?logo=youtube&logoColor=white"></a>
   <a href="https://ko-fi.com/hoopsmccann"><img alt="Ko-fi" src="https://img.shields.io/badge/Ko--fi-Support%20the%20Project-ff5e5b?logo=kofi&logoColor=white"></a>
   <a href="https://github.com/hoopsmc/HOI4-Live-Tools/issues"><img alt="Issues" src="https://img.shields.io/badge/Bugs%20%26%20Ideas-Issues-24292f?logo=github&logoColor=white"></a>
@@ -36,11 +37,7 @@ Use Claude Code, Codex, Cursor, OpenCode or another MCP client to launch the gam
 
 ## Test my mod
 
-Open your mod in your coding client and say:
-
-> **Test my mod.**
-
-That is the whole instruction. The agent works out the rest:
+Live Tools lets the agent check a mod’s recent changes against what happens in the running game.
 
 | | What the agent does |
 | --- | --- |
@@ -210,12 +207,11 @@ Every system and client, step by step: [Install](docs/INSTALL.md). Windows usage
 | Game version | 1.20.3.0.bb4c (9926) | 1.20.3.0.bb4c (9926) | 1.20.3.0.bb4c (9926) |
 | New in 1.6.0 | the current open beta | native reader, hotkeys for built-in controls | eight game reads checked in a running game |
 
-On **Windows**, start a single-player game normally and ask the agent for the date or your factory counts.
-The server reads them directly from the game. It checks which keys work for built-in controls with your
-playset and keyboard profile. For a mod button, ask the agent to click its visible label. To visit a state,
-give the agent its name or ID. It uses the game's Find window.
-For a mod test, [turn on test mode](docs/MOD_TESTING.md#switch-test-mode-on) and ask for the new country's
-factories, the text and choices of an open event, and the script flags left by your answer.
+On **Windows**, the server reads the date and factory counts directly from a running single-player game.
+It checks which keys work for built-in controls with the active playset and keyboard profile.
+The agent can click a mod button by its visible label and locate a state by name or ID through the game's Find window.
+In [test mode](docs/MOD_TESTING.md#switch-test-mode-on), it can inspect a new country's factories,
+read the text and choices of an open event and check which script flags an answer sets.
 See [shortcuts in test mode](docs/MOD_TESTING.md#test-shortcuts) for a speed key and a mod button example.
 
 > [!NOTE]
@@ -225,20 +221,10 @@ See [shortcuts in test mode](docs/MOD_TESTING.md#test-shortcuts) for a speed key
 
 ## Usage examples
 
-> **Test my mod.**
+**Event testing.** In a German campaign starting on 1 January 1936, the agent can fire `my_mod.1`,
+run 60 days, select the first option in each pop-up and report Germany’s state and every new line in `error.log`.
 
-The agent finds what changed, checks the files, gets into the game, exercises the content, plays through time and
-reports with evidence.
-
-> **Start a new game as GER on 1 January 1936, fire event `my_mod.1`, run 60 days taking the first option of every
-> pop-up, then report every new line in `error.log` and the state of Germany.**
-
-A precise scenario when you already know what to look at.
-
-> **Play Italy and conquer Ethiopia before 1937.**
-
-A campaign: on macOS, `hoi4-live play ITA "conquer Ethiopia before 1937"` attaches to your game and prints the one
-line to give your agent.
+**Campaign play.** On macOS, the agent can manage Italy’s campaign in Ethiopia against a deadline of 1937.
 
 ## Play a campaign
 
@@ -248,8 +234,7 @@ Start a new game as the country (Normal difficulty, historical AI), leave it pau
 hoi4-live play ITA "conquer Ethiopia before 1937"
 ```
 
-The command attaches to your game, switches on the plan's executor, starts a supervisor and prints one line to give
-your agent. The game keeps running while the agent plays: the executor does the daily routine and the agent decides
+The command attaches to your game, switches on the plan's executor, starts a supervisor and prints the connection instructions for the agent. The executor handles routine actions while the agent decides
 the rest, from research and production to fronts, encirclements and peace deals. `hoi4-live report` shows where the
 run stands; `hoi4-live stop` ends it. A long campaign continues in segments from the game's own saves.
 [Play a campaign](docs/CAMPAIGN_GUIDE.md) walks through it, and [Plans and the executor](docs/PLAYING.md) explains how
@@ -276,7 +261,7 @@ game's files or saves, and is off unless you start the game with it: [The in-gam
 | [HOI4 Portraits for ComfyUI](https://github.com/hoopsmc/comfyui-hoi4-portraits) | Turns reference photos into painted leader portraits. | Desktop Setup with ComfyUI or RunPod |
 | [HOI4 Blender Tools](https://github.com/hoopsmc/hoi4-blender-tools) | Imports, checks and exports models and animations. | Desktop Setup’s 3D workflow or separate add-on |
 | [HOI4 Live Tools](https://github.com/hoopsmc/HOI4-Live-Tools) | Lets an agent playtest a mod in the running game. | Desktop Setup on Windows and macOS. Separate Linux reader |
-| [HOI4 Script Extender](https://github.com/hoopsmc/hoi4-script-extender) | Lets scripts react to battles and change terrain. | Separate Windows install |
+| [HOI4 Script Extender](https://github.com/hoopsmc/hoi4-script-extender) | Lets scripts react to battles and change terrain. | [Downloads and supported platforms](https://github.com/hoopsmc/hoi4-script-extender/releases/latest) |
 | [HOI4 Engine Accelerator](https://github.com/hoopsmc/hoi4-engine-accelerator) | Explores faster simulation for playtests. | Experimental, no release yet |
 | [ChaosX Bot](https://github.com/hoopsmc/chaosx-discord-bot) | Answers questions about Chaos Redux and Factory tools in Discord. | Separate Discord bot |
 
@@ -313,8 +298,9 @@ The kit’s `hoi4-live-playtest` skill calls Live Tools to check your changes in
 
 ## Community and contributing
 
-Report bugs and suggest features in [GitHub Issues](https://github.com/hoopsmc/HOI4-Live-Tools/issues). A useful report names your system, the game version, the output of
-`hoi4-live doctor`, the tool call and its reply.
+Bugs, questions and ideas: [GitHub Issues](https://github.com/hoopsmc/HOI4-Live-Tools/issues) or the
+[Discord](https://discord.gg/rAXesGcT2t). A useful report names your system, the game version, the output of
+`hoi4-live doctor`, the tool call and its reply. Support the project on [Ko-fi](https://ko-fi.com/hoopsmccann).
 
 Pull requests are welcome. Python 3.9+: `python -m pip install -e .` and `python -m unittest discover -s tests`.
 Rust (the native runtime): `cargo test --manifest-path native/Cargo.toml --locked`. The conventions are in
