@@ -313,6 +313,13 @@ the game window it found. The observer does not edit launcher settings, start or
 or require Steam to exit. The separate developer launcher `--windows-serve` owns its game and still requires
 Steam to be closed.
 
+The game can stay in the background for reads. If you run the observer directly, start it after the
+single-player campaign loads. If the initial session check fails, the same observer keeps returning
+the refusal even if initialization and tool listing succeed. For a startup refusal of `no_session`
+or `single_player_required`, close just the observer, verify the game process identity again and
+start a fresh observer once the campaign is ready. The Python server does this on the next read.
+Check the player and clock in a successful `hoi4_overview` response.
+
 - The reader checks the user, elevation, exact process start time, executable, loaded image and single-player
   session. It requests query and synchronization rights, then read access for the supported image. It checks
   the session again after reading. A missing, changed or multiplayer session yields no game data.
