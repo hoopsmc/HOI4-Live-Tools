@@ -4,22 +4,27 @@ This page covers [HOI4 Live Tools 1.6.0](INSTALL.md) and the game records behind
 
 ## Platforms
 
-1.6.0 for Windows and macOS reads the current open beta
+1.6.0 for Windows, macOS and Linux x86_64 reads the current open beta
 1.20.3.0.bb4c (9926). The native reader refuses every other build with a message
 ([Game versions](GAME_VERSIONS.md)). On Windows, the clock and state tools then use their other sources.
 
-| | macOS (Apple silicon) | Windows |
-| --- | --- | --- |
-| Runtime | Native runtime | Python server with native reads and screen controls |
-| Tools | over 200 ([reference](TOOL_REFERENCE.md)) | [Windows tools](tools.md) |
-| Native game build | 1.20.3.0.bb4c (9926) | 1.20.3.0.bb4c (9926) |
-| Registered with MCP clients | yes: `hoi4-live-play` (native) and `hoi4-live` (Python) | yes: `hoi4-live` |
-| `hoi4-live play` (a campaign from a plan) | yes | hands the campaign to the Python server |
-| Mod testing ([test mode](MOD_TESTING.md#switch-test-mode-on)) | console, effects, events, trigger checks, screenshots, logs and native reads | launcher playset, console, events, trigger and focus checks, localisation sweep, `error.log`, saves and native reads |
-| In-game command module | experimental, single player ([details](IN_GAME_MODULE.md)) | no |
+| | macOS (Apple silicon) | Windows | [Linux x86_64](INSTALL.md#linux) |
+| --- | --- | --- | --- |
+| Runtime | Native runtime | Python server with native reads and screen controls | Native reader |
+| Tools | over 200 ([reference](TOOL_REFERENCE.md)) | [Windows tools](tools.md) | 10 tools, [eight game reads checked in play](dev/PORTING_STATUS.md#linux-build-9926) |
+| Native game build | 1.20.3.0.bb4c (9926) | 1.20.3.0.bb4c (9926) | 1.20.3.0.bb4c (9926) |
+| Registered with MCP clients | yes: `hoi4-live-play` (native) and `hoi4-live` (Python) | yes: `hoi4-live` | yes, `hoi4-live` |
+| `hoi4-live play` (a campaign from a plan) | yes | hands the campaign to the Python server | no |
+| Mod testing ([test mode](MOD_TESTING.md#switch-test-mode-on)) | console, effects, events, trigger checks, screenshots, logs and native reads | launcher playset, console, events, trigger and focus checks, localisation sweep, `error.log`, saves and native reads | script flags, variables and factory counts across countries |
+| In-game command module | experimental, single player ([details](IN_GAME_MODULE.md)) | no | no |
 
-The [Linux reader for build 9926](dev/PORTING_STATUS.md#linux-build-9926) passed a live check of eight reads
-in a game started by Live Tools. Keep your current installation until the Linux download is available.
+On [Linux x86_64](INSTALL.md#linux), the installer registers `hoi4-live` with the MCP clients it detects.
+[Start the game with Live Tools](OWNED_LINUX_LAUNCHER.md) to read the clock and player, economy,
+divisions, research, factories, open events and completed focuses. Test mode adds the eighth read,
+script flags and variables, and lets you compare factory counts across countries.
+The [9926 game check](dev/PORTING_STATUS.md#linux-build-9926) covered all eight reads.
+No research project or focus was in progress during that check. The Linux reader cannot list the
+focus catalogue, give orders, answer events or run a campaign with `hoi4-live play`.
 
 The Windows reader checks the game build, then reads the clock, player, national factory counts,
 political power, stability, war support, division IDs and locations, research slot counts, completed technology IDs, open events and the factory

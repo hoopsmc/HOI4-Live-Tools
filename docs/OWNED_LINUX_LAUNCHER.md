@@ -1,9 +1,8 @@
 # Start a game on Linux
 
 > [!NOTE]
-> Keep your current installation until the Linux download for build 9926 is available.
-> The [live check](dev/PORTING_STATUS.md#linux-build-9926) used a game started by Live Tools.
-> These instructions apply to releases that include a Linux reader for your game build.
+> Live Tools 1.6.0 requires glibc 2.35 or newer and the native Linux x86_64 Steam game, **1.20.3.0.bb4c (9926)**.
+> The [eight game reads](dev/PORTING_STATUS.md#linux-build-9926) work only in a game started by Live Tools.
 
 Install [HOI4 Live Tools](INSTALL.md#linux), restart the coding client, and close Steam. From a terminal
 on the local X desktop, run the following command and leave it running while you play.

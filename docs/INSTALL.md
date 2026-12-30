@@ -2,7 +2,7 @@
 
 ## What changes in 1.6.0
 
-On Windows and macOS, 1.6.0 reads the current open beta **1.20.3.0.bb4c (9926)**.
+On Windows, macOS and Linux x86_64, 1.6.0 reads the current open beta **1.20.3.0.bb4c (9926)**.
 The new Windows reader works alongside the desktop server, which learns your hotkeys.
 If the reader refuses a different build, the Windows clock and state tools use their other sources.
 See the [changelog](../CHANGELOG.md) and [Game versions](GAME_VERSIONS.md).
@@ -19,6 +19,7 @@ system; what it installs depends on the system (see [Status](STATUS.md)).
 | --- | --- | --- |
 | macOS | `~/Library/Application Support/hoi4-live-tools` | native runtime (Apple silicon) with the in-game command module, the Python server, the `hoi4-live` command |
 | Windows | `%LOCALAPPDATA%\hoi4-live-tools` | the Python server, the native reader on x86_64, the `hoi4-live` command |
+| Linux x86_64 | `~/.local/share/hoi4-live-tools` | the native reader, the `hoi4-live` command |
 
 Every system needs **Python 3.9 or newer** and an internet connection for the first install (the release from GitHub,
 and on Windows and macOS the Python server's packages from PyPI: numpy, Pillow, OpenCV, and PyObjC on macOS).
@@ -89,17 +90,31 @@ See [Windows usage and configuration](LEGACY_WINDOWS_USAGE.md).
 
 ### Linux
 
-Keep your current installation until the Linux download for build 9926 is available.
+Use the native Linux x86_64 game from Steam, build **1.20.3.0.bb4c (9926)**. The reader needs glibc 2.35
+or newer and a local X11 or Xwayland desktop with a private Xauthority file.
+
+The README in the Linux archive and the guides in the app ZIP predate the Linux download.
+Follow these steps even if the bundled instructions say to wait.
+
+```sh
+curl -fsSL https://github.com/hoopsmc/HOI4-Live-Tools/releases/download/v1.6.0/install.sh | sh
+```
+
+Restart your coding client and run `hoi4-live doctor`. Close Steam, run [`hoi4-live start`](OWNED_LINUX_LAUNCHER.md)
+in a terminal and leave it running. Load a single-player game and ask your agent for the date with `hoi4_overview`.
+Use `hoi4-live start --test` for script flags, variables and other countries' factory counts.
+The reader only connects to a game it starts. You give the orders and answer events.
+
 See [what the Linux reader returned in a running game](dev/PORTING_STATUS.md#linux-build-9926).
 
 ### Manual install from the release files
 
 Open [release 1.6.0](https://github.com/hoopsmc/HOI4-Live-Tools/releases/tag/v1.6.0) and use `1.6.0` for `<version>`.
 
-- `hoi4-live-tools-<version>.zip` (Windows and macOS), unpack it and run `python3 install.py` (Windows: `python
+- `hoi4-live-tools-<version>.zip` (all three systems), unpack it and run `python3 install.py` (Windows: `python
   install.py`) in that folder. It also downloads the native archive for your system.
-- `hoi4-live-native-<version>-macos-arm64.tar.gz` and `...-windows-x86_64.tar.gz` contain the native runtime (the
-  macOS archive also holds `libhoi4live_inproc.dylib`, the in-game command module, and its `MODULE.md`).
+- `hoi4-live-native-<version>-macos-arm64.tar.gz`, `...-windows-x86_64.tar.gz` and `...-linux-x86_64.tar.gz`
+  contain the native runtime (the macOS archive also holds `libhoi4live_inproc.dylib`, the in-game command module, and its `MODULE.md`).
 - `SHA256SUMS.txt`: check a download with `shasum -a 256 -c SHA256SUMS.txt --ignore-missing` (Linux: `sha256sum -c`),
   and its build provenance with `gh attestation verify <file> --repo hoopsmc/HOI4-Live-Tools`. For a file of 1.5.1 use
   `--repo hoops-mccann-dev/HOI4-Live-Tools`: it was built under this earlier name of the account.
@@ -115,8 +130,9 @@ claude,codex` (or `none`), and run `hoi4-live register` again later. Restart the
 | --- | --- | --- | --- |
 | `hoi4-live-play` | macOS | `<install folder>/hoi4-live mcp` | the native runtime's tools for the campaign started with `hoi4-live play` |
 | `hoi4-live` | Windows, macOS | `<install folder>/app/hoi4-live-tools` (Windows: `app\hoi4-live-tools.cmd`) | the Python server |
+| `hoi4-live` | Linux | `<install folder>/native/hoi4-live-native --connect <install folder>/run/current` | 10 tools, including [eight game reads checked in play](dev/PORTING_STATUS.md#linux-build-9926) |
 
-By hand, for Claude Code:
+The following examples register the macOS campaign server by hand. For Claude Code, run
 
 ```sh
 claude mcp add --scope user hoi4-live-play -- "$HOME/Library/Application Support/hoi4-live-tools/hoi4-live" mcp
