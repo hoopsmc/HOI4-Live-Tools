@@ -10,7 +10,6 @@
 
 <p align="center">
   <a href="https://github.com/hoopsmc/HOI4-Live-Tools/releases"><img alt="Download" src="https://img.shields.io/github/v/release/hoopsmc/HOI4-Live-Tools?include_prereleases&label=Download&logo=github&color=2ea44f"></a>
-  <a href="https://discord.gg/rAXesGcT2t"><img alt="Discord" src="https://img.shields.io/badge/Discord-Join%20Community-7289da?logo=discord&logoColor=white"></a>
   <a href="https://www.youtube.com/@ChaosRedux"><img alt="YouTube" src="https://img.shields.io/badge/YouTube-Chaos%20Redux-ff0000?logo=youtube&logoColor=white"></a>
   <a href="https://ko-fi.com/hoopsmccann"><img alt="Ko-fi" src="https://img.shields.io/badge/Ko--fi-Support%20the%20Project-ff5e5b?logo=kofi&logoColor=white"></a>
   <a href="https://github.com/hoopsmc/HOI4-Live-Tools/issues"><img alt="Issues" src="https://img.shields.io/badge/Bugs%20%26%20Ideas-Issues-24292f?logo=github&logoColor=white"></a>
@@ -28,7 +27,7 @@
 
 [![Front lines and army orders in a Hearts of Iron IV campaign](https://hoi4factory.app/img/workshop/live.gif)](https://hoi4factory.app/blog/hoi4-live-tools/loop-orders.mp4)
 
-[Watch an order to take Poland play out on macOS](https://hoi4factory.app/blog/hoi4-live-tools/loop-orders.mp4) · [Live Tools wiki](https://hoi4factory.app/wiki/tools/live-tools)
+The campaign clip shows an order to take Poland on macOS. [Live Tools wiki](https://hoi4factory.app/wiki/tools/live-tools)
 
 Use Claude Code, Codex, Cursor, OpenCode or another MCP client to launch the game, load a save, test an event and check the error log. Campaign play uses a separate set of rules for player actions.
 
@@ -61,6 +60,10 @@ your modding agent fixes.
 > [switch test mode on](docs/MOD_TESTING.md#switch-test-mode-on) once: then every tool is open and no campaign rule
 > applies. On macOS, start the game with your mods first; the agent attaches to it.
 > [Testing a mod](docs/MOD_TESTING.md) has the details, test plans and the report format.
+
+<p align="center">
+  <a href="https://discord.gg/rAXesGcT2t"><img src="https://hoi4factory.app/img/workshop/cards/discord.gif" width="100%" alt="Join the HOI4 Factory Discord"></a>
+</p>
 
 ## What it can do
 
@@ -310,9 +313,8 @@ The kit’s `hoi4-live-playtest` skill calls Live Tools to check your changes in
 
 ## Community and contributing
 
-Bugs, questions and ideas: [GitHub Issues](https://github.com/hoopsmc/HOI4-Live-Tools/issues) or the
-[Discord](https://discord.gg/rAXesGcT2t). A useful report names your system, the game version, the output of
-`hoi4-live doctor`, the tool call and its reply. Support the project on [Ko-fi](https://ko-fi.com/hoopsmccann).
+Report bugs and suggest features in [GitHub Issues](https://github.com/hoopsmc/HOI4-Live-Tools/issues). A useful report names your system, the game version, the output of
+`hoi4-live doctor`, the tool call and its reply.
 
 Pull requests are welcome. Python 3.9+: `python -m pip install -e .` and `python -m unittest discover -s tests`.
 Rust (the native runtime): `cargo test --manifest-path native/Cargo.toml --locked`. The conventions are in
