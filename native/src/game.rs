@@ -8,7 +8,7 @@ use crate::{
 };
 use serde_json::{json, Value};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
-pub const BUILD_ID: &str = "937d4e0e60e4c9a60a87c01c5341313459286e38";
+pub const BUILD_ID: &str = "abb73a872f21c853";
 /// Overview offsets of one inspected build. Image offsets are relative to the
 /// verified image base; the rest are object field offsets.
 #[derive(Debug)]
@@ -50,37 +50,37 @@ pub(crate) struct Layout {
     pub(crate) build_id: &'static str,
     source: &'static str,
 }
-/// Linux ELF 937d4e0e (HOI4 1.20.3.0, libstdc++), moved from ELF 8e7ff8b3 (1.20.1.0): image addresses by
-/// `scripts/game_migrate.py`, fields unchanged except the idler (+0x18 before `paused`).
+/// Linux 1.20.3.0 bb4c, libstdc++. Image addresses follow ELF virtual addresses.
+/// The game state, country and politics layouts changed from the ffbb build.
 pub(crate) const LINUX: Layout = Layout {
-    gs_global: 0x47e3ac0,
-    idler_global: 0x47e39c8,
-    technology_db_global: 0x4779d60,
-    tag_db_global: 0x47cf0c8,
-    gs_vtable: 0x4692a38,
-    idler_vtable: 0x4694a68,
-    playthrough: 0x718,
-    date: 0x460,
-    speed: 0x4b4,
+    gs_global: 0x50dbf98,
+    idler_global: 0x50ef830,
+    technology_db_global: 0x50ef560,
+    tag_db_global: 0x50ef4a8,
+    gs_vtable: 0x4ebc300,
+    idler_vtable: 0x4f05ad0,
+    playthrough: 0x6a8,
+    date: 0x414,
+    speed: 0x448,
     paused: 0x6d9,
-    player_tag: 0x518,
-    tag_country_index: 0x340,
-    countries: 0x310,
-    difficulty: 0x620,
-    historical: 0x628,
+    player_tag: 0x4a8,
+    tag_country_index: 0x300,
+    countries: 0x2d0,
+    difficulty: 0x5b0,
+    historical: 0x5b8,
     tag_stride: 32,
-    country_focus_progress: 0x1348,
-    country_technology_status: 0xf38,
-    country_vtable: 0x45c3b90,
-    country_production: 0xf40,
-    country_politics: 0xf68,
-    politics_owner: 0xc8,
-    political_power: 0xe0,
-    country_focus_tree: 0x1338,
-    production_vtable: 0x45cf138,
-    politics_vtable: 0x45cba80,
-    type_metadata: (0x4575fd0, 0x47449d8),
-    type_names: (0x3843000, 0x3ceb7c8),
+    country_focus_progress: 0x1328,
+    country_technology_status: 0xf18,
+    country_vtable: 0x4f7f4b8,
+    country_production: 0xf20,
+    country_politics: 0xf48,
+    politics_owner: 0xa0,
+    political_power: 0xb8,
+    country_focus_tree: 0x1318,
+    production_vtable: 0x4f8ce68,
+    politics_vtable: 0x4f89540,
+    type_metadata: (0x4eac480, 0x5075828),
+    type_names: (0x5234c0, 0xa54ee0),
     focus_name: 0x60,
     production_shift_from: 0x288,
     production_shift: 0x18,
@@ -181,7 +181,7 @@ pub(crate) fn layout(r: &Reader<'_>) -> &'static Layout {
 }
 /// The Windows executable the WINDOWS layouts are for; its build is known by the whole file.
 pub const WINDOWS_SHA256: &str = "9b242be14c99d92ab30b23ecea3e0bc0eb6d60f1bf7ae8514dc1d7482215f1b1";
-pub const SHA256: &str = "8163d461f6fb414ac29bf9b6d1fc866188c34832e57382cb726abe100616d019";
+pub const SHA256: &str = "d316b0045d561a53712d60608ff29629b0a3faab0443b0ea65540c4786972040";
 /// Additional own-campaign context for ordinary clock input. The persisted
 /// playthrough ID distinguishes campaigns, but is not a load-generation token.
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]

@@ -71,37 +71,37 @@ impl Fake {
             fail_final: false,
         };
         for (a, t) in [
-            (GS, 0x4692a38),
-            (ID, 0x4694a68),
-            (GUI, 0x463df08),
-            (VIEW, 0x46137b8),
-            (TREE, 0x45cb070),
-            (DB, 0x45cb1f0),
-            (F, 0x45cb130),
+            (GS, 0x4ebc300),
+            (ID, 0x4f05ad0),
+            (GUI, 0x504d208),
+            (VIEW, 0x4fea098),
+            (TREE, 0x4f888d8),
+            (DB, 0x4f88a58),
+            (F, 0x4f88998),
             (PANEL, 0x43023f8),
-            (WIN, 0x47144c0),
-            (BUTTON, 0x4713700),
+            (WIN, 0x5057d98),
+            (BUTTON, 0x5056fd8),
         ] {
             s.region(a, 0x1800);
             s.word(a, t);
         }
         s.region(MAN, 0x400);
         s.region(CO, 0x1800);
-        s.word(0x47e3ac0, GS);
-        s.word(0x47e39c8, ID);
-        s.word(0x477a3e0, DB);
-        s.int(GS + 0x518, 1);
+        s.word(0x50dbf98, GS);
+        s.word(0x50ef830, ID);
+        s.word(0x50dbd30, DB);
+        s.int(GS + 0x4a8, 1);
         s.int(CO + 8, 1);
         // Actual Reader::object_type on country, not bypassed.
         s.word(CO, 0x200000);
         s.word(0x1ffff8, 0x201000);
         s.word(0x201008, 0x202000);
         s.put(0x202000, b"8CCountry\0");
-        s.array(GS + 0x310, 0x210000, &[CO]);
-        s.region(GS + 0x340, 16);
-        s.word(GS + 0x340, 0x211000);
-        s.int(GS + 0x348, 2);
-        s.int(GS + 0x34c, 2);
+        s.array(GS + 0x2d0, 0x210000, &[CO]);
+        s.region(GS + 0x300, 16);
+        s.word(GS + 0x300, 0x211000);
+        s.int(GS + 0x308, 2);
+        s.int(GS + 0x30c, 2);
         s.int(0x211000, -1);
         s.int(0x211004, 0);
         s.word(ID + 0x4f8, GUI);
@@ -110,7 +110,7 @@ impl Fake {
         s.word(MAN + 0x130, VIEW);
         s.word(VIEW + 0x2f0, ID);
         s.word(VIEW + 0x11d8, CO);
-        s.word(CO + 0x1338, TREE);
+        s.word(CO + 0x1318, TREE);
         s.array(TREE + 0x30, 0x212000, &[F]);
         s.array(DB + 0x58, 0x213000, &[F]);
         s.word(F + 0x160, TREE);
@@ -195,7 +195,7 @@ fn valid_catalog_detail_has_no_addresses_or_actions() {
 #[test]
 fn nonpositive_tag_stops_before_country_payload() {
     let mut f = Fake::new();
-    f.int(GS + 0x518, 0);
+    f.int(GS + 0x4a8, 0);
     assert_eq!(f.result().unwrap_err().code, "player_unavailable");
     assert!(f.untouched(CO, 0x1800));
     assert!(f.untouched(0x210000, 8));
@@ -250,7 +250,7 @@ fn duplicate_catalog_keys_refused() {
     let mut f = Fake::new();
     let second = 0x220000;
     f.region(second, 0x1800);
-    f.word(second, 0x45cb130);
+    f.word(second, 0x4f88998);
     f.word(second + 0x160, TREE);
     f.string(second + 0x18, "GER_rhineland");
     f.array(TREE + 0x30, 0x212000, &[F, second]);
@@ -305,7 +305,7 @@ fn alternate_registry_does_not_bind_start() {
 #[test]
 fn exact_control_type_and_duplicate_name_refused() {
     let mut f = Fake::new();
-    f.word(BUTTON, 0x4713708);
+    f.word(BUTTON, 0x5056fe0);
     assert_eq!(f.result().unwrap_err().code, "invalid_focus_type");
     let mut f = Fake::new();
     f.array(WIN + 0x9a0, 0x215000, &[BUTTON, BUTTON]);
@@ -382,7 +382,7 @@ fn duplicate_keys_outside_page_still_rejected() {
     let mut f = Fake::new();
     let second = 0x220000;
     f.region(second, 0x1800);
-    f.word(second, 0x45cb130);
+    f.word(second, 0x4f88998);
     f.word(second + 0x160, TREE);
     f.string(second + 0x18, "GER_rhineland");
     f.array(TREE + 0x30, 0x212000, &[F, second]);
@@ -436,7 +436,7 @@ fn changed_focus_fields_report_bounded_labels_without_addresses_or_payloads() {
 
 impl Fake {
     fn start_binding(&mut self) {
-        self.word(BUTTON + 0x80, 0x4713ae0);
+        self.word(BUTTON + 0x80, 0x50573b8);
         self.word(BUTTON + 0x88, 0x220000);
         self.word(BUTTON + 0x90, 0x220020);
         self.int(BUTTON + 0x98, 2);
@@ -473,14 +473,14 @@ impl Fake {
         }
         self.word(BUTTON + 0xe8, 0x222000);
         self.region(0x222000, 0x140);
-        self.word(0x222000, 0x4726080);
+        self.word(0x222000, 0x5069c80);
         self.word(0x222138, BUTTON);
-        self.word(0x4726070, 0);
-        self.word(0x4726078, 0x471dd58);
-        self.region(0x471dd58, 16);
-        self.word(0x471dd60, 0x3846700);
-        self.region(0x3846700, 128);
-        self.put(0x3846700, b"11CTextSprite");
+        self.word(0x5069c70, 0);
+        self.word(0x5069c78, 0x501dd58);
+        self.region(0x501dd58, 16);
+        self.word(0x501dd60, 0x526bc0);
+        self.region(0x526bc0, 128);
+        self.put(0x526bc0, b"11CTextSprite");
     }
     fn binding(&self) -> serde_json::Value {
         self.result().unwrap()["details"][0]["window"]["start"]["ordinary_binding"].clone()
@@ -552,9 +552,9 @@ fn focus_start_listener_bounds_removed_override_and_member_variant() {
 fn focus_start_unknown_renderer_metadata_only_and_hidden_no_binding() {
     let mut f = Fake::new();
     f.start_binding();
-    f.word(0x222000, 0x4726088);
-    f.word(0x4726080, 0);
-    f.word(0x4726078 + 8, 0x471dd58);
+    f.word(0x222000, 0x5069c88);
+    f.word(0x5069c80, 0);
+    f.word(0x5069c78 + 8, 0x501dd58);
     // malformed/unknown primary metadata explicitly unavailable, no layout payload.
     let v = f.binding();
     assert_eq!(v["callback_route_verified"], true);
@@ -611,12 +611,12 @@ impl Fake {
     fn focus_nodes(&mut self) {
         self.array(VIEW + 0x1138, 0x230000, &[0x231000]);
         self.region(0x231000, 0x2d0);
-        self.word(0x231000, 0x46136d8);
+        self.word(0x231000, 0x4fe9fb8);
         self.word(0x2312b0, VIEW);
         self.word(0x231020, F);
         self.word(0x231010, 0x232000);
         self.region(0x232000, 0xf00);
-        self.word(0x232000, 0x47144c0);
+        self.word(0x232000, 0x5057d98);
         self.word(0x232098, GUI);
         self.array(0x2329a0, 0x233000, &[0x234000]);
         self.region(0x2329b8, 16);
@@ -624,24 +624,24 @@ impl Fake {
         self.int(0x2329c0, 1);
         self.int(0x2329c4, 1);
         self.string(0x233100, "symbol");
-        self.word(0x47136f0, 0);
-        self.word(0x47136f8, 0x471b5f0);
-        self.region(0x471b5f0, 16);
-        self.word(0x471b5f8, 0x3847000);
-        self.region(0x3847000, 128);
-        self.put(0x3847000, b"15CButtonStandard");
-        self.word(0x4713110, 1);
+        self.word(0x5056fc8, 0);
+        self.word(0x5056fd0, 0x501b5f0);
+        self.region(0x501b5f0, 16);
+        self.word(0x501b5f8, 0x5274c0);
+        self.region(0x5274c0, 128);
+        self.put(0x5274c0, b"15CButtonStandard");
+        self.word(0x50569e8, 1);
         self.region(0x234000, 0x110);
-        self.word(0x234000, 0x4713700);
+        self.word(0x234000, 0x5056fd8);
         self.word(0x234068, GUI);
         self.word(0x2312b8, 0x234000);
-        self.word(0x234080, 0x4713ae0);
+        self.word(0x234080, 0x50573b8);
         self.region(0x235000, 32);
         self.word(0x234088, 0x235000);
         self.word(0x234090, 0x235000);
         self.int(0x234098, 1);
         self.word(0x235000, 0x231028);
-        self.word(0x231028, 0x4614330);
+        self.word(0x231028, 0x4feab78);
         for (off, cap, member) in [(8, 0x236000, 0x15d9440), (0x148, 0x236020, 0x15d9680)] {
             self.region(cap, 24);
             self.word(cap, member);
@@ -673,7 +673,7 @@ fn focus_nodes_wrong_later_owner_refuses_before_target_gui() {
     f.focus_nodes();
     f.array(VIEW + 0x1138, 0x230000, &[0x231000, 0x237000]);
     f.region(0x237000, 0x2d0);
-    f.word(0x237000, 0x46136d8);
+    f.word(0x237000, 0x4fe9fb8);
     f.word(0x2372b0, 0xdead0000);
     assert_eq!(f.node_result().unwrap_err().code, "foreign_focus_scope");
     assert!(f.untouched(0x231010, 8));
@@ -685,7 +685,7 @@ fn focus_nodes_duplicate_requested_and_foreign_definition_refuse() {
     f.focus_nodes();
     f.array(VIEW + 0x1138, 0x230000, &[0x231000, 0x237000]);
     f.region(0x237000, 0x2d0);
-    f.word(0x237000, 0x46136d8);
+    f.word(0x237000, 0x4fe9fb8);
     f.word(0x2372b0, VIEW);
     f.word(0x237020, F);
     assert_eq!(f.node_result().unwrap_err().code, "ambiguous_focus_node");
@@ -698,7 +698,7 @@ fn focus_nodes_duplicate_requested_and_foreign_definition_refuse() {
 fn focus_nodes_unsupported_control_and_callback_variants_metadata_only() {
     let mut f = Fake::new();
     f.focus_nodes();
-    f.word(0x234000, 0x4713120);
+    f.word(0x234000, 0x50569f8);
     assert_eq!(
         f.node_result().unwrap()["node_association"]["controls"][0]["binding_verified"],
         false
@@ -766,14 +766,14 @@ fn focus_nodes_valid_unrelated_item_never_reads_its_gui_payload() {
     let mut f = Fake::new();
     f.focus_nodes();
     f.region(0x238000, 0x1800);
-    f.word(0x238000, 0x45cb130);
+    f.word(0x238000, 0x4f88998);
     f.word(0x238160, TREE);
     f.string(0x238018, "GER_other");
     f.array(TREE + 0x30, 0x212000, &[F, 0x238000]);
     f.array(DB + 0x58, 0x213000, &[F, 0x238000]);
     f.array(VIEW + 0x1138, 0x230000, &[0x231000, 0x237000]);
     f.region(0x237000, 0x2d0);
-    f.word(0x237000, 0x46136d8);
+    f.word(0x237000, 0x4fe9fb8);
     f.word(0x2372b0, VIEW);
     f.word(0x237020, 0x238000);
     f.word(0x237010, 0xdead0000);
@@ -797,21 +797,21 @@ impl Fake {
         for (obj, table, ti, name, strp) in [
             (
                 render,
-                if text { 0x4726080 } else { 0x4723440 },
-                0x471c5f0,
+                if text { 0x5069c80 } else { 0x50671f8 },
+                0x501c5f0,
                 if text { "11CTextSprite" } else { "7CSprite" },
-                0x3847300,
+                0x5277c0,
             ),
             (
                 resource,
-                if text { 0x47263f0 } else { 0x4723d08 },
-                0x471c6f0,
+                if text { 0x5069ff0 } else { 0x5067ac0 },
+                0x501c6f0,
                 if text {
                     "15CTextSpriteType"
                 } else {
                     "11CSpriteType"
                 },
-                0x3847400,
+                0x5278c0,
             ),
         ] {
             self.word(obj, table);
@@ -827,13 +827,13 @@ impl Fake {
         self.put(render + 0xb4, &(-20.0f32).to_le_bytes());
         self.word(0x47166a8, graphics);
         self.region(graphics, 0x500);
-        self.word(graphics, 0x460b1f8);
+        self.word(graphics, 0x4fcfaa8);
         self.word(GUI + 0xb8, graphics);
-        self.word(graphics + 0x1f0, 0x4714c68);
-        self.word(graphics + 0x350, 0x4714c68);
+        self.word(graphics + 0x1f0, 0x50587c8);
+        self.word(graphics + 0x350, 0x50587c8);
         for a in [0x241000, 0x242000] {
             self.region(a, 0x160);
-            self.word(a, 0x4714c68);
+            self.word(a, 0x50587c8);
         }
         self.word(window + 0xe70, 0x241000);
         self.word(window + 0xe78, 0x242000);
@@ -900,13 +900,13 @@ fn focus_geometry_wrong_resource_before_scalar_payload_and_owner_refusal() {
     let mut f = Fake::new();
     f.focus_nodes();
     f.focus_geometry_fixture(0x232000, 0x234000, false);
-    f.word(0x245000, 0x47263f0);
-    f.word(0x47263e0, 0);
-    f.word(0x47263e8, 0x471c7f0);
-    f.region(0x471c7f0, 16);
-    f.word(0x471c7f8, 0x3847500);
-    f.region(0x3847500, 128);
-    f.put(0x3847500, b"15CTextSpriteType");
+    f.word(0x245000, 0x5069ff0);
+    f.word(0x5069fe0, 0);
+    f.word(0x5069fe8, 0x501c7f0);
+    f.region(0x501c7f0, 16);
+    f.word(0x501c7f8, 0x5279c0);
+    f.region(0x5279c0, 128);
+    f.put(0x5279c0, b"15CTextSpriteType");
     let v = f.geometry_result().unwrap();
     assert_eq!(
         v["node_association"]["controls"][0]["render_diagnostic"]["reason"],
@@ -948,13 +948,13 @@ fn focus_geometry_instant_metadata_does_not_borrow_sprite_or_text_payload() {
     let mut f = Fake::new();
     f.focus_nodes();
     f.focus_geometry_fixture(0x232000, 0x234000, false);
-    f.word(0x244000, 0x4718a38);
-    f.word(0x4718a28, 0);
-    f.word(0x4718a30, 0x471c960);
-    f.region(0x471c960, 16);
-    f.word(0x471c968, 0x3847600);
-    f.region(0x3847600, 128);
-    f.put(0x3847600, b"14CInstantSprite");
+    f.word(0x244000, 0x505cc70);
+    f.word(0x505cc60, 0);
+    f.word(0x505cc68, 0x501c960);
+    f.region(0x501c960, 16);
+    f.word(0x501c968, 0x527ac0);
+    f.region(0x527ac0, 128);
+    f.put(0x527ac0, b"14CInstantSprite");
     let v = f.geometry_result().unwrap();
     assert_eq!(
         v["node_association"]["controls"][0]["render_diagnostic"]["reason"],
@@ -968,17 +968,12 @@ fn focus_geometry_instant_metadata_does_not_borrow_sprite_or_text_payload() {
 impl Fake {
     fn focus_frame_fixture(&mut self, window: u64, button: u64) {
         self.focus_geometry_fixture(window, button, false);
-        self.word(0x244000, 0x4717800);
+        self.word(0x244000, 0x505b2b0);
         self.word(0x2441b0, 0x245000);
-        self.word(0x245000, 0x4717b00);
+        self.word(0x245000, 0x505b5b0);
         for (table, ti, name, strp) in [
-            (0x4717800, 0x471c960, "20CFrameAnimatedSprite", 0x3847500),
-            (
-                0x4717b00,
-                0x471ca60,
-                "24CFrameAnimatedSpriteType",
-                0x3847600,
-            ),
+            (0x505b2b0, 0x501c960, "20CFrameAnimatedSprite", 0x5279c0),
+            (0x505b5b0, 0x501ca60, "24CFrameAnimatedSpriteType", 0x527ac0),
         ] {
             self.word(table - 16, 0);
             self.word(table - 8, ti);
@@ -1135,34 +1130,34 @@ fn focus_geometry_default_list_and_node_keep_metadata_shape_and_reads() {
 impl Fake {
     fn command_context_fixture(&mut self) {
         self.focus_nodes();
-        self.word(0x4779d60, 0x251000);
-        self.word(0x47cf0c8, 0x252000);
+        self.word(0x50ef560, 0x251000);
+        self.word(0x50ef4a8, 0x252000);
         self.array(0x252000, 0x253000, &[0, 0]);
         self.string(0x253020, "GER");
         self.string(CO + 0x10, "Germany");
-        self.region(GS + 0x718, 32);
-        self.word(GS + 0x718, 0x250000);
-        self.word(GS + 0x720, 36);
+        self.region(GS + 0x6a8, 32);
+        self.word(GS + 0x6a8, 0x250000);
+        self.word(GS + 0x6b0, 36);
         self.region(0x250000, 64);
         self.put(0x250000, b"00000000-0000-0000-0000-000000000001");
-        self.int(GS + 0x460, 60759371);
-        self.int(GS + 0x4b4, 0);
+        self.int(GS + 0x414, 60759371);
+        self.int(GS + 0x448, 0);
         self.put(ID + 0x6d9, &[1]);
-        self.int(GS + 0x620, 1);
-        self.int(GS + 0x628, 1);
+        self.int(GS + 0x5b0, 1);
+        self.int(GS + 0x5b8, 1);
         self.region(0x254000, 0x100);
-        self.word(0x254000, 0x45cb298);
+        self.word(0x254000, 0x4f88b00);
         self.word(0x254008, CO);
-        self.word(CO + 0x1348, 0x254000);
+        self.word(CO + 0x1328, 0x254000);
         self.region(0x255000, 0x200);
-        self.word(0x255000, 0x45d9580);
+        self.word(0x255000, 0x4f9b7c0);
         self.word(0x255130, CO);
         self.int(0x255138, 1);
-        self.word(CO + 0xf38, 0x255000);
+        self.word(CO + 0xf18, 0x255000);
         for (table, ti, text, name) in [
-            (0x45cb298, 0x256000, 0x257000, "CNationalFocusProgress"),
-            (0x45d9580, 0x256020, 0x257100, "CTechnologyStatus"),
-            (0x45cb130, 0x256040, 0x257200, "CNationalFocus"),
+            (0x4f88b00, 0x256000, 0x257000, "CNationalFocusProgress"),
+            (0x4f9b7c0, 0x256020, 0x257100, "CTechnologyStatus"),
+            (0x4f88998, 0x256040, 0x257200, "CNationalFocus"),
         ] {
             self.word(table - 8, ti);
             self.region(ti, 16);
@@ -1186,8 +1181,8 @@ fn focus_command_same_reader_context_and_default_paths_unchanged() {
     assert!(f.untouched(0x232e70, 8));
     let f = Fake::new();
     assert!(f.result().unwrap().get("command_observation").is_none());
-    assert!(f.untouched(CO + 0x1348, 8));
-    assert!(f.untouched(GS + 0x718, 32));
+    assert!(f.untouched(CO + 0x1328, 8));
+    assert!(f.untouched(GS + 0x6a8, 32));
 }
 #[test]
 fn focus_command_active_focus_own_catalog_and_progress_owner_before_payload() {
@@ -1216,12 +1211,12 @@ fn focus_command_active_focus_own_catalog_and_progress_owner_before_payload() {
         "invalid_focus_owner"
     );
     assert!(f.untouched(0xdead0000, 8));
-    assert!(f.untouched(GS + 0x718, 32));
+    assert!(f.untouched(GS + 0x6a8, 32));
 }
 #[test]
 fn focus_command_late_progress_selection_type_registry_and_clock_witnesses() {
     for a in [
-        CO + 0x1348,
+        CO + 0x1328,
         0x254000,
         0x254008,
         0x254010,
@@ -1230,10 +1225,10 @@ fn focus_command_late_progress_selection_type_registry_and_clock_witnesses() {
         VIEW + 0x2f0,
         WIN + 0x98,
         BUTTON + 0x68,
-        GS + 0x718,
-        GS + 0x460,
-        GS + 0x628,
-        CO + 0x1338,
+        GS + 0x6a8,
+        GS + 0x414,
+        GS + 0x5b8,
+        CO + 0x1318,
     ] {
         let mut f = Fake::new();
         f.command_context_fixture();
@@ -1251,7 +1246,7 @@ fn focus_command_late_progress_selection_type_registry_and_clock_witnesses() {
 fn focus_command_positive_tag_scope_before_payload_and_wrong_progress_type() {
     let mut f = Fake::new();
     f.command_context_fixture();
-    f.int(GS + 0x518, 0);
+    f.int(GS + 0x4a8, 0);
     assert_eq!(
         own_focus::command_owned(&f, "GER_rhineland", false)
             .unwrap_err()
@@ -1259,10 +1254,10 @@ fn focus_command_positive_tag_scope_before_payload_and_wrong_progress_type() {
         "player_unavailable"
     );
     assert!(f.untouched(CO, 8));
-    assert!(f.untouched(CO + 0x1348, 8));
+    assert!(f.untouched(CO + 0x1328, 8));
     let mut f = Fake::new();
     f.command_context_fixture();
-    f.word(0x254000, 0x45cb130);
+    f.word(0x254000, 0x4f88998);
     assert_eq!(
         own_focus::command_owned(&f, "GER_rhineland", false)
             .unwrap_err()
@@ -1298,14 +1293,14 @@ fn focus_command_exact_key_before_progress_and_owned_slot_scope() {
             .code,
         "focus_unavailable"
     );
-    assert!(f.untouched(CO + 0x1348, 8));
+    assert!(f.untouched(CO + 0x1328, 8));
     let mut f = Fake::new();
     f.command_context_fixture();
     f.region(0x259000, 0x60);
-    f.word(0x259000, 0x45d9520);
+    f.word(0x259000, 0x4f9b760);
     f.word(0x259010, 0x255000);
     f.array(0x2550a0, 0x25a000, &[0x259000]);
-    f.word(0x45d9518, 0x256060);
+    f.word(0x4f9b758, 0x256060);
     f.region(0x256060, 16);
     f.word(0x256068, 0x257300);
     f.region(0x257300, 128);
@@ -1359,7 +1354,7 @@ fn focus_command_duplicate_slot_scope_refused_before_slot_payload() {
         "invalid_focus_context"
     );
     assert!(f.untouched(0x259000, 0x60));
-    assert!(f.untouched(GS + 0x718, 32));
+    assert!(f.untouched(GS + 0x6a8, 32));
 }
 #[test]
 fn focus_command_duplicate_panel_pointer_refused_before_selected_payload() {
@@ -1381,12 +1376,12 @@ impl Fake {
         self.command_context_fixture();
         self.int(MAN + 0x3d8, 13);
         self.region(0x260000, 0xf00);
-        self.word(0x260000, 0x47144c0);
+        self.word(0x260000, 0x5057d98);
         self.word(0x260098, GUI);
         self.put(0x2600a5, &[8]);
         self.word(VIEW + 0x2f8, 0x260000);
         self.region(0x261000, 0xe00);
-        self.word(0x261000, 0x4617b30);
+        self.word(0x261000, 0x4ffa7b8);
         self.word(0x2612f0, ID);
         self.int(0x261e20, 1);
         self.int(0x261e24, 6);
@@ -1400,12 +1395,12 @@ impl Fake {
     fn research_info_fixture(&mut self) {
         self.array(0x261dc0, 0x263000, &[0x262000]);
         self.region(0x262000, 0xb00);
-        self.word(0x262000, 0x46d7730);
+        self.word(0x262000, 0x4ffac68);
         self.word(0x262a78, ID);
         self.word(0x262a80, 0x261000);
         self.word(0x262a88, 0x264000);
         self.region(0x264000, 0xf00);
-        self.word(0x264000, 0x47144c0);
+        self.word(0x264000, 0x5057d98);
         self.word(0x264098, GUI);
         // Poison selected technology. GUI blocker reads must not touch it or payload.
         self.word(0x262a98, 0xdead0000);
@@ -1452,7 +1447,7 @@ fn focus_ui_complete_nonmatching_details_are_inspected_for_local_flags_only() {
     let mut f = Fake::new();
     f.own_focus_ui_fixture();
     f.region(0x265000, 0x1800);
-    f.word(0x265000, 0x45cb130);
+    f.word(0x265000, 0x4f88998);
     f.word(0x265160, TREE);
     f.string(0x265018, "GER_other");
     f.array(TREE + 0x30, 0x212000, &[F, 0x265000]);
@@ -1464,7 +1459,7 @@ fn focus_ui_complete_nonmatching_details_are_inspected_for_local_flags_only() {
     f.word(0x2667d0, 0x265000);
     f.word(0x2667c8, 0x267000);
     f.region(0x267000, 0xf00);
-    f.word(0x267000, 0x47144c0);
+    f.word(0x267000, 0x5057d98);
     f.word(0x267098, GUI);
     f.put(0x2670a5, &[8]);
     f.array(VIEW + 0x1180, 0x214000, &[PANEL, 0x266000]);
@@ -1875,7 +1870,7 @@ fn selected_detail_exposes_start_window_even_when_node_symbol_route_is_unavailab
     f.start_binding();
     f.start_listener_targets(&[PANEL + 0x2a8]);
     f.focus_nodes();
-    f.word(0x234000, 0x4713120); // Node symbol is not the detail Start button.
+    f.word(0x234000, 0x50569f8); // Node symbol is not the detail Start button.
     let original = f.node_result().unwrap();
     assert_eq!(
         original["node_association"]["controls"][0]["binding_verified"],
@@ -1952,7 +1947,7 @@ fn selected_detail_refuses_missing_selection_and_missing_window_explicitly() {
 fn selected_detail_refuses_wrong_key_or_multiple_selected_details_without_guessing() {
     let mut f = Fake::new();
     f.region(0x238000, 0x1800);
-    f.word(0x238000, 0x45cb130);
+    f.word(0x238000, 0x4f88998);
     f.word(0x238160, TREE);
     f.string(0x238018, "GER_other");
     f.array(TREE + 0x30, 0x212000, &[F, 0x238000]);
@@ -2033,8 +2028,8 @@ fn selected_detail_geometry_is_optional_and_preserves_only_existing_diagnostics(
 #[test]
 fn selected_detail_keeps_original_torn_and_process_refusals() {
     for at in [
-        GS + 0x518,
-        CO + 0x1338,
+        GS + 0x4a8,
+        CO + 0x1318,
         F + 0x18,
         VIEW + 0x1180,
         PANEL + 0x7d0,
@@ -2131,10 +2126,10 @@ fn selected_command_retains_full_context_without_node_payload() {
 #[test]
 fn selected_command_still_refuses_changed_context_start_and_geometry() {
     for at in [
-        GS + 0x460,
-        GS + 0x718,
-        CO + 0x1348,
-        CO + 0x1338,
+        GS + 0x414,
+        GS + 0x6a8,
+        CO + 0x1328,
+        CO + 0x1318,
         0x254008,
         0x254010,
         PANEL + 0x7b8,

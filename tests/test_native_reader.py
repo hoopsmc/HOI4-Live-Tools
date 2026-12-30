@@ -162,6 +162,23 @@ class NativeReaderTests(unittest.TestCase):
         with self.assertRaisesRegex(ToolError, "does not belong"):
             self.reader.read("hoi4_overview")
 
+    def test_startup_refusal_needs_a_fresh_observer_for_the_same_background_game(self):
+        self.session.window.is_foreground.return_value = False
+        self.client.call.return_value = True, {"error": {"code": "single_player_required", "message": "Loading"}}
+        loaded = Mock()
+        loaded.initialize.return_value = self.client.initialize.return_value
+        loaded.call.return_value = False, overview()
+        self.native.side_effect = [self.client, loaded]
+
+        with self.assertRaisesRegex(ToolError, "Loading"):
+            self.reader.read("hoi4_overview")
+        self.client.close.assert_called_once()
+        self.assertEqual(self.native.call_count, 1)
+        self.assertEqual(self.reader.read("hoi4_overview")["player"], "GER")
+        first, second = self.native.call_args_list
+        self.assertEqual(first.args[0], second.args[0])
+        self.session.grab.assert_not_called()
+
     def test_same_client_recovers_from_menu_and_changed_campaign(self):
         self.client.call.side_effect = [(True, {"error": {"code": "no_session", "message": "Menu"}}),
                                         (False, overview()),

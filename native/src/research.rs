@@ -27,17 +27,17 @@ pub(crate) struct Layout {
     pub(crate) status_vtable: u64,
     pub(crate) slot_vtable: u64,
 }
-/// Linux ELF a4971c9e (libstdc++).
+/// Linux 1.20.3.0 bb4c (libstdc++).
 const LINUX: Layout = Layout {
     template_key: 8,
-    database_vtable: 0x45d9df0,
-    template_vtable: 0x45d9d60,
+    database_vtable: 0x4f9c130,
+    template_vtable: 0x4f9c078,
     database_templates: 0x48,
     template_index: 0x30,
     template_threshold: 0x3cc,
-    technology_vtable: 0x45d9480,
-    status_vtable: 0x45d9580,
-    slot_vtable: 0x45d9520,
+    technology_vtable: 0x4f9b6c0,
+    status_vtable: 0x4f9b7c0,
+    slot_vtable: 0x4f9b760,
 };
 /// macOS Mach-O 089EA519 (libc++), mapped live on 18 October 2026: vtables by
 /// RTTI name, template index/array moved by the 24-byte key string, threshold
@@ -218,10 +218,12 @@ impl Model<'_, '_> {
             ));
         }
         // The serialized progress field (tag 0x2e5c) follows the technology's date.
-        let progress = if r.string_abi() == crate::memory::StringAbi::LibCxx {
-            crate::xlayout::mac_field(&crate::xlayout::Class::new("CTechnology", 0), 0x198)?
-        } else {
-            0x198
+        let progress = match r.string_abi() {
+            crate::memory::StringAbi::LibCxx => {
+                crate::xlayout::mac_field(&crate::xlayout::Class::new("CTechnology", 0), 0x198)?
+            }
+            crate::memory::StringAbi::LibStdCxx => 0x188,
+            crate::memory::StringAbi::Msvc => 0x198,
         };
         Ok(Head {
             id: id as usize,

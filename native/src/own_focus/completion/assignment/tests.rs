@@ -242,22 +242,8 @@ fn coherent_context_mismatch_and_regression_refuse_but_time_controls_may_advance
             match variant {
                 0 => f.set_playthrough("bbccddee-2233-4455-8677-8899aabbccdd"),
                 1 => f.int(GS + f.game_layout().date, DATE - 1),
-                2 => {
-                    let a = if abi == StringAbi::LibCxx {
-                        0x5d0
-                    } else {
-                        0x620
-                    };
-                    f.int(GS + a, 1);
-                }
-                3 => {
-                    let a = if abi == StringAbi::LibCxx {
-                        0x5d8
-                    } else {
-                        0x628
-                    };
-                    f.int(GS + a, 0);
-                }
+                2 => f.int(GS + f.game_layout().difficulty, 1),
+                3 => f.int(GS + f.game_layout().historical, 0),
                 4 => {
                     let tags = f.get_word(TAG_DATABASE);
                     f.string(tags + f.game_layout().tag_stride, "ENG");
@@ -274,13 +260,9 @@ fn coherent_context_mismatch_and_regression_refuse_but_time_controls_may_advance
         let mut f = Fixture::new(abi);
         let old = f.context();
         f.set_date(DATE + 1);
-        let (speed, paused) = if abi == StringAbi::LibCxx {
-            (0x47c, 0x679)
-        } else {
-            (0x4b4, 0x6d9)
-        };
-        f.int(GS + speed, 3);
-        f.put(IDLER + paused, &[0]);
+        let g = f.game_layout();
+        f.int(GS + g.speed, 3);
+        f.put(IDLER + g.paused, &[0]);
         let value = snapshot(&f, FIRST, &f.game(), &old, f.own()).unwrap();
         assert_eq!(value.context().date_raw, DATE + 1);
         assert_eq!((value.context().paused, value.context().speed), (false, 3));
@@ -295,11 +277,9 @@ fn final_witnesses_cover_full_scope_catalog_membership_and_clock() {
         let g = f.game_layout();
         let l = f.focus_layout();
         let counts = f.read_counts();
-        let (playthrough, speed, paused) = if abi == StringAbi::LibCxx {
-            (GS + 0x6c8, GS + 0x47c, IDLER + 0x679)
-        } else {
-            (GS + 0x718, GS + 0x4b4, IDLER + 0x6d9)
-        };
+        let playthrough = GS + g.playthrough;
+        let speed = GS + g.speed;
+        let paused = IDLER + g.paused;
         let string_size = if abi == StringAbi::LibCxx { 24 } else { 32 };
         let playthrough_data =
             f.get_word(playthrough + if abi == StringAbi::LibCxx { 16 } else { 0 });

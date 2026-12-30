@@ -118,7 +118,7 @@ impl Anchor {
         let idler = scope.anchors[1];
         let original = &self.original;
         let registry = link(&r, idler + 0x4f8, Some(original.registry))?;
-        exact(&r, registry, base + 0x463df08)?;
+        exact(&r, registry, base + 0x504d208)?;
         if r.u64(base + 0x47166f8)? != registry {
             return Err(changed("Original animation input registry changed"));
         }
@@ -134,8 +134,8 @@ impl Anchor {
         }
         let view = link(&r, manager + 0xf0, Some(original.view))?;
         let tree = link(&r, manager + 0xf8, Some(original.tree))?;
-        exact(&r, view, base + 0x4617920)?;
-        exact(&r, tree, base + 0x4617b30)?;
+        exact(&r, view, base + 0x4ff9b68)?;
+        exact(&r, tree, base + 0x4ffa7b8)?;
         if r.u64(view + 0x2f0)? != idler
             || r.u64(tree + 0x2f0)? != idler
             || r.i32(view + 0x300)? != 0
@@ -148,7 +148,7 @@ impl Anchor {
             return Err(changed("Foreign displayed animation country"));
         }
         let root = link(&r, view + 0x2f8, Some(original.roots[0]))?;
-        exact(&r, root, base + 0x47144c0)?;
+        exact(&r, root, base + 0x5057d98)?;
         if r.u64(root + 0x98)? != registry {
             return Err(changed("Original animation root registry changed"));
         }

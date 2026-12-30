@@ -130,6 +130,37 @@ class Sandbox(unittest.TestCase):
 
 
 class ReleaseTests(Sandbox):
+    def test_linux_addition_checks_the_active_reader_and_the_game_digest(self):
+        layout = dict(system="linux", game_version="1.20.3.0", build_id="ab" * 8, sha256="cd" * 32)
+        report = dict(runtime=VERSION, system="linux", reader_build=layout["build_id"],
+                      builds=[{"system": "windows"}, dict(layout, label="Linux")])
+        release_targets.verify_linux_reader(VERSION, layout, report)
+        for change in (dict(reader_build="ef" * 8), dict(builds=[dict(layout, sha256="ef" * 32)]),
+                       dict(builds=[]), dict(builds=[layout, layout])):
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, "Installed Linux reader"):
+                release_targets.verify_linux_reader(VERSION, layout, dict(report, **change))
+
+    def test_linux_install_requires_all_reads_and_refuses_without_a_session(self):
+        layout = dict(system="linux", game_version="1.20.3.0", build_id="ab" * 8, sha256="cd" * 32)
+        report = dict(runtime=VERSION, system="linux", reader_build=layout["build_id"], builds=[layout])
+        names = ["hoi4_overview", "hoi4_army", "hoi4_economy", "hoi4_flags", "hoi4_factories",
+                 "hoi4_focus_completed", "hoi4_research", "hoi4_events"]
+        with mock.patch.object(subprocess, "check_output", return_value=json.dumps(report)), \
+                mock.patch.object(install, "McpProbe") as client:
+            probe = client.return_value
+            idle = {"isError": True, "structuredContent": {
+                "error": {"code": "no_session", "message": "Start a game first."}}}
+            mixed = dict(idle, structuredContent=dict(idle["structuredContent"], player="GER"))
+            for listed, replies, error in [(names[:-1], [], "hoi4_events"),
+                                           (names, [idle] * 7 + [mixed], "hoi4_research.*no_session")]:
+                with self.subTest(error=error):
+                    probe.reset_mock()
+                    probe.request.side_effect = [{"serverInfo": {"version": VERSION}},
+                                                 {"tools": [{"name": n} for n in listed]}, *replies]
+                    with self.assertRaisesRegex(ValueError, error):
+                        release_targets.check_linux_install(VERSION, layout, "reader")
+                    probe.close.assert_called_once()
+
     def test_later_reader_keeps_the_published_files_and_detects_replacement(self):
         release = Path(self.release)
         addition = Path(self.tmp) / "addition"
@@ -140,6 +171,7 @@ class ReleaseTests(Sandbox):
         new = f"hoi4-live-native-{VERSION}-{platform}.tar.gz"
         (addition / new).write_bytes(b"linux")
         assets = [f"hoi4-live-tools-{VERSION}.zip", f"hoi4-live-native-{VERSION}-windows-x86_64.tar.gz",
+                  f"hoi4-live-native-{VERSION}-macos-arm64.tar.gz",
                   "install.py", "install.ps1", "install.sh"]
         previous = ""
         for name in assets:

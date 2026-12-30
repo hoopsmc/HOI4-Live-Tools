@@ -8,15 +8,15 @@ const PROVINCE_STATUS: u64 = PROVINCE + 0x1b0;
 
 pub(super) fn located() -> Fixture {
     let mut f = fixture();
-    f.array(0x302c8, 0xf0000, 3);
+    f.array(0x30288, 0xf0000, 3);
     f.word(0xf0008, STATE);
-    f.array(0x302b0, 0xf1000, 3);
+    f.array(0x30270, 0xf1000, 3);
     f.word(0xf1010, PROVINCE);
-    f.word(STATE, BASE + 0x45c4678);
+    f.word(STATE, BASE + 0x4f80828);
     f.number(STATE + 0x48, 1);
     f.number(STATE + 0xc8, 1);
     f.number(STATE + 0xcc, 1);
-    f.word(PROVINCE, BASE + 0x45c4308);
+    f.word(PROVINCE, BASE + 0x4f80520);
     f.number(PROVINCE + 0xa4, 2);
     f.number(PROVINCE + 0x1a8, 1);
     f.word(PROVINCE + 0xe0, STATE);
@@ -24,7 +24,7 @@ pub(super) fn located() -> Fixture {
         (STATE_STATUS, 2, 1, 0xd0000, TEMPLATE, 1, 0xf2000, 0xf4000),
         (PROVINCE_STATUS, 1, 2, 0xd1000, OTHER, 2, 0xf3000, 0xf5000),
     ] {
-        f.word(status, BASE + 0x457c7c8);
+        f.word(status, BASE + 0x4f37140);
         f.number(status + 0x68, flags);
         f.number(status + 0x6c, id);
         f.number(status + 0x70, 0);
@@ -179,15 +179,15 @@ fn runtime_status_bits_keep_bit_zero_kind_and_require_the_full_embedded_proof() 
 #[test]
 fn bad_ids_types_catalogs_and_reciprocal_links_refuse() {
     for (address, bytes) in [
-        (STATE_STATUS, (BASE + 0x457ca28).to_le_bytes().to_vec()),
-        (STATE, (BASE + 0x45c4308).to_le_bytes().to_vec()),
-        (PROVINCE, (BASE + 0x45c4678).to_le_bytes().to_vec()),
+        (STATE_STATUS, (BASE + 0x4f373a0).to_le_bytes().to_vec()),
+        (STATE, (BASE + 0x4f80520).to_le_bytes().to_vec()),
+        (PROVINCE, (BASE + 0x4f80828).to_le_bytes().to_vec()),
         (STATE_STATUS + 0x6c, 0i32.to_le_bytes().to_vec()),
         (PROVINCE_STATUS + 0x6c, (-1i32).to_le_bytes().to_vec()),
         (STATE + 0x48, 2i32.to_le_bytes().to_vec()),
         (PROVINCE + 0xa4, 1i32.to_le_bytes().to_vec()),
-        (0x302d0, 4097i32.to_le_bytes().to_vec()),
-        (0x302bc, 2i32.to_le_bytes().to_vec()),
+        (0x30290, 4097i32.to_le_bytes().to_vec()),
+        (0x3027c, 2i32.to_le_bytes().to_vec()),
         (STATE_STATUS + 0x28, 4097i32.to_le_bytes().to_vec()),
         (STATE_STATUS + 0x44, 1i32.to_le_bytes().to_vec()),
         (TEMPLATE + 0x2b8, (-1i32).to_le_bytes().to_vec()),
@@ -196,7 +196,7 @@ fn bad_ids_types_catalogs_and_reciprocal_links_refuse() {
         (0xf2004, 2i32.to_le_bytes().to_vec()),
         (0xf4008, 0xd1000u64.to_le_bytes().to_vec()),
         (0xf5008, 0xd0000u64.to_le_bytes().to_vec()),
-        (0x302c8, 0xf0001u64.to_le_bytes().to_vec()),
+        (0x30288, 0xf0001u64.to_le_bytes().to_vec()),
         (STATE_STATUS + 0x20, 0xf2001u64.to_le_bytes().to_vec()),
     ] {
         let mut f = located();
@@ -209,7 +209,7 @@ fn embedded_status_identity_is_required_before_building_map_read() {
     let mut f = located();
     let wrong = 0xe5000;
     f.word(0xd01b8, wrong);
-    f.word(wrong, BASE + 0x457c7c8);
+    f.word(wrong, BASE + 0x4f37140);
     f.number(wrong + 0x68, 2);
     f.number(wrong + 0x6c, 1);
     f.number(wrong + 0x70, 0);
@@ -241,8 +241,8 @@ fn all_location_identity_and_authorization_bytes_are_final_witnesses() {
         (PROVINCE_STATUS + 0x68, 4),
         (PROVINCE_STATUS + 0x6c, 4),
         (PROVINCE_STATUS + 0x70, 4),
-        (0x302c8, 16),
-        (0x302b0, 16),
+        (0x30288, 16),
+        (0x30270, 16),
         (0xf0008, 8),
         (0xf1010, 8),
         (STATE, 8),

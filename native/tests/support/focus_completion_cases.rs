@@ -7,10 +7,10 @@ const SECOND: u64 = 0x320000;
 
 fn fixture() -> Fake {
     let mut f = Fake::new();
-    f.int(GS + 0x460, 60_759_371);
-    f.word(CO + 0x1348, PROGRESS);
+    f.int(GS + 0x414, 60_759_371);
+    f.word(CO + 0x1328, PROGRESS);
     f.region(PROGRESS, 0x50);
-    f.word(PROGRESS, 0x45cb298);
+    f.word(PROGRESS, 0x4f88b00);
     f.word(PROGRESS + 8, CO);
     f.array(PROGRESS + 0x40, DATA, &[F]);
     // Poison an older table's field: this build's completion predicate uses +0x40.
@@ -22,7 +22,7 @@ fn read(f: &Fake, offset: usize, limit: usize) -> Result<serde_json::Value> {
 }
 fn add_second(f: &mut Fake) {
     f.region(SECOND, 0x168);
-    f.word(SECOND, 0x45cb130);
+    f.word(SECOND, 0x4f88998);
     f.word(SECOND + 0x160, TREE);
     f.string(SECOND + 0x18, "GER_alpha");
     f.array(TREE + 0x30, 0x212000, &[F, SECOND]);
@@ -113,10 +113,10 @@ fn validates_unreturned_members_and_duplicate_keys_before_pagination() {
 #[test]
 fn completion_membership_and_owner_witnesses_refuse_torn_reads() {
     for address in [
-        0x47e3ac0,
-        GS + 0x460,
-        GS + 0x518,
-        CO + 0x1348,
+        0x50dbf98,
+        GS + 0x414,
+        GS + 0x4a8,
+        CO + 0x1328,
         PROGRESS + 8,
         PROGRESS + 0x10,
         PROGRESS + 0x40,
@@ -134,9 +134,9 @@ fn completion_membership_and_owner_witnesses_refuse_torn_reads() {
 #[test]
 fn completion_requires_canonical_primary_types_and_tag() {
     for (address, bad, code) in [
-        (PROGRESS, 0x45cb299, "invalid_focus_type"),
-        (F, 0x45cb131, "invalid_focus_type"),
-        (TREE, 0x45cb071, "invalid_focus_type"),
+        (PROGRESS, 0x4f88b01, "invalid_focus_type"),
+        (F, 0x4f88999, "invalid_focus_type"),
+        (TREE, 0x4f888d9, "invalid_focus_type"),
         (CO + 8, 2, "invalid_focus_owner"),
     ] {
         let mut f = fixture();
@@ -182,7 +182,7 @@ fn coherent_progress_covers_more_than_one_public_page_in_one_observation() {
     for index in 0..105u64 {
         let pointer = 0x500000 + index * 0x200;
         f.region(pointer, 0x168);
-        f.word(pointer, 0x45cb130);
+        f.word(pointer, 0x4f88998);
         f.word(pointer + 0x160, TREE);
         f.string(pointer + 0x18, &format!("GER_f{index:03}"));
         members.push(pointer);

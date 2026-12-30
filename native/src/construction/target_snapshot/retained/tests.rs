@@ -154,19 +154,13 @@ fn advancing_date_is_allowed_but_regression_setup_or_playthrough_is_not() {
             "construction_queue_changed"
         );
         f.set_date(date);
-        // Same independent setup fields seeded by the reused ABI fixture;
-        // production code continues to use game::context_from_reader.
-        let (difficulty, historical) = match abi {
-            StringAbi::LibCxx => (0x5d0, 0x5d8),
-            StringAbi::LibStdCxx => (0x620, 0x628),
-            StringAbi::Msvc => unreachable!("the fixture models the macOS and Linux builds only"),
-        };
-        f.int(GS + difficulty, 1);
+        let g = f.game_layout();
+        f.int(GS + g.difficulty, 1);
         assert!(a.observe_unchanged(&f, until()).is_err());
-        f.int(GS + difficulty, 2);
-        f.int(GS + historical, 0);
+        f.int(GS + g.difficulty, 2);
+        f.int(GS + g.historical, 0);
         assert!(a.observe_unchanged(&f, until()).is_err());
-        f.int(GS + historical, 1);
+        f.int(GS + g.historical, 1);
         f.set_playthrough("new-campaign");
         assert!(a.observe_unchanged(&f, until()).is_err());
     }

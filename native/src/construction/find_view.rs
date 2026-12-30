@@ -8,13 +8,13 @@ use crate::{
 use serde_json::{json, Value};
 use std::time::Instant;
 
-const FIND_VIEW: u64 = 0x46e46b0;
-const RESULT_ROW: u64 = 0x46e4958;
-const CONTAINER: u64 = 0x47144c0;
+const FIND_VIEW: u64 = 0x5017508;
+const RESULT_ROW: u64 = 0x50177b0;
+const CONTAINER: u64 = 0x5057d98;
 /// CEditBox embedded text receiver, as in the live-verified Focus search box.
-const TEXT_RECEIVER: u64 = 0x4716330;
-const STATE: u64 = 0x45c4678;
-const STATE_TEMPLATE: u64 = 0x45c4c48;
+const TEXT_RECEIVER: u64 = 0x5059de0;
+const STATE: u64 = 0x4f80828;
+const STATE_TEMPLATE: u64 = 0x4f80d60;
 const STATE_KIND: i32 = 2;
 /// Reviewed camera setter writes this look-at height for every centring.
 const LOOK_AT_HEIGHT: f32 = 9.5;
@@ -66,7 +66,7 @@ fn floats(bytes: &[u8]) -> Vec<f32> {
 fn state_object(r: &Reader<'_>, base: u64, gs: u64, object: u64) -> Result<i32> {
     typed(r, base, object, STATE, "state")?;
     let id = r.i32(object + 0x48)?;
-    if location::catalog_pointer(r, gs + 0x2c8, id, 4096)? != object {
+    if location::catalog_pointer(r, gs + 0x288, id, 4096)? != object {
         return Err(invalid("Find result state must join its current catalog"));
     }
     Ok(id)
@@ -129,7 +129,7 @@ fn target(
     id: i32,
     look_at: &[f32],
 ) -> Result<(Value, u64, Option<u64>)> {
-    let state = location::catalog_pointer(r, gs + 0x2c8, id, 4096)?;
+    let state = location::catalog_pointer(r, gs + 0x288, id, 4096)?;
     if state_object(r, base, gs, state)? != id {
         return Err(invalid("Requested state ID/catalog mismatch"));
     }
@@ -276,7 +276,7 @@ pub fn snapshot_with_options(
     let [gs, idler, _] = campaign.anchors;
     witnesses.section("interface");
     let registry = r.u64(idler + 0x4f8)?;
-    typed(&r, base, registry, 0x463df08, "registry")?;
+    typed(&r, base, registry, 0x504d208, "registry")?;
     let manager = r.u64(idler + 0x6b8)?;
     pointer(manager)?;
     if r.u64(manager + 0x180)? != idler {

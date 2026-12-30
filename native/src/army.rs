@@ -25,12 +25,12 @@ struct Layout {
 }
 /// Linux ELF a4971c9e (libstdc++).
 const LINUX: Layout = Layout {
-    country_divisions: 0x290,
-    owner: 0x1d8,
-    location: 0x1f0,
-    division_vtable: 0x46427c0,
-    strength: 0x420,
-    organisation: 0x428,
+    country_divisions: 0x268,
+    owner: 0x19c,
+    location: 0x1b0,
+    division_vtable: 0x4ebe568,
+    strength: 0x3e0,
+    organisation: 0x3e8,
     province_id: 0xa4,
 };
 /// macOS Mach-O 089EA519 (libc++), mapped live on 18 October 2026: the list of

@@ -172,8 +172,8 @@ impl<'a> Recorder<'a> {
         self.words.borrow_mut().insert(render, primary);
         self.node(render, 0);
         match primary.checked_sub(base) {
-            Some(0x4723440 | 0x4726080) => self.watch_offset(render, 0x168, Follow::Primary),
-            Some(0x4717800) => {
+            Some(0x50671f8 | 0x5069c80) => self.watch_offset(render, 0x168, Follow::Primary),
+            Some(0x505b2b0) => {
                 self.watch_offset(render, 0x168, Follow::Primary);
                 self.watch_offset(render, 0x1b0, Follow::Primary);
             }
@@ -248,17 +248,17 @@ impl Words {
     fn blockers(&self, base: u64, manager: u64, idler: u64) -> Result<Vec<OwnerRoot>> {
         let mut result = Vec::new();
         for (offset, primary) in [
-            (0x130, 0x46137b8),
-            (0x128, 0x461e4a0),
-            (0xf0, 0x4617920),
-            (0xf8, 0x4617b30),
+            (0x130, 0x4fea098),
+            (0x128, 0x50050e8),
+            (0xf0, 0x4ff9b68),
+            (0xf8, 0x4ffa7b8),
         ] {
             let owner = self.nonnull(manager + offset)?;
             if self.word(owner)? != base + primary || self.word(owner + 0x2f0)? != idler {
                 return Err(missing("Complete exact owned blocker roots required"));
             }
             let root = self.nonnull(owner + 0x2f8)?;
-            if self.word(root)? != base + 0x47144c0 {
+            if self.word(root)? != base + 0x5057d98 {
                 return Err(missing("Exact materialized blocker container required"));
             }
             result.push(OwnerRoot { owner, root });
@@ -269,23 +269,23 @@ impl Words {
         let renderer = self.nonnull(control.button + 0xe8)?;
         let primary = self.word(renderer)?;
         let resource = match primary.checked_sub(base) {
-            Some(0x4723440) => {
+            Some(0x50671f8) => {
                 let p = self.nonnull(renderer + 0x168)?;
-                if self.word(p)? != base + 0x4723d08 {
+                if self.word(p)? != base + 0x5067ac0 {
                     return Err(missing("Exact Sprite resource identity required"));
                 }
                 p
             }
-            Some(0x4726080) => {
+            Some(0x5069c80) => {
                 let p = self.nonnull(renderer + 0x168)?;
-                if self.word(p)? != base + 0x47263f0 {
+                if self.word(p)? != base + 0x5069ff0 {
                     return Err(missing("Exact Text resource identity required"));
                 }
                 p
             }
-            Some(0x4717800) => {
+            Some(0x505b2b0) => {
                 let p = self.nonnull(renderer + 0x1b0)?;
-                if self.word(renderer + 0x168)? != p || self.word(p)? != base + 0x4717b00 {
+                if self.word(renderer + 0x168)? != p || self.word(p)? != base + 0x505b5b0 {
                     return Err(missing("Exact aliased Frame resource identity required"));
                 }
                 p
@@ -293,7 +293,7 @@ impl Words {
             _ => return Err(missing("Exact supported renderer identity required")),
         };
         let graphics = self.nonnull(base + 0x47166a8)?;
-        if self.word(graphics)? != base + 0x460b1f8 {
+        if self.word(graphics)? != base + 0x4fcfaa8 {
             return Err(missing("Exact witnessed graphics identity required"));
         }
         let positions = [
@@ -309,7 +309,7 @@ impl Words {
             }
             let primary = self.word(object)?;
             if object != renderer
-                && ![0x4714c68, 0x4723440, 0x4717800, 0x4718a38]
+                && ![0x50587c8, 0x50671f8, 0x505b2b0, 0x505cc70]
                     .iter()
                     .any(|p| primary == base + p)
             {

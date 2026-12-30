@@ -14,13 +14,13 @@ pub(crate) fn observe(
     render: u64,
 ) -> Result<Value> {
     let base = reuse.base();
-    if primary == base + 0x4723440 {
+    if primary == base + 0x50671f8 {
         crate::node_detail::standard_sprite_diagnostic(r, reuse, container, button, registry)
-    } else if primary == base + 0x4726080 {
+    } else if primary == base + 0x5069c80 {
         let mut raw = crate::info_research_button::text_raw(r, reuse, render, container, registry)?;
         raw["render_type_encoding"] = json!("11CTextSprite");
         Ok(raw)
-    } else if primary == base + 0x4717800 {
+    } else if primary == base + 0x505b2b0 {
         frame::observe(r, reuse, container, button, registry, render)
     } else {
         Ok(

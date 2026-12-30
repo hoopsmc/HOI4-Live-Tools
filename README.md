@@ -177,7 +177,8 @@ Downloads and docs for all HOI4 Factory tools are on [hoi4factory.app](https://h
 
 You need Python 3.9 or newer and an MCP client. 1.6.0 for Windows and macOS reads the current open beta **1.20.3.0.bb4c (9926)**.
 The native reader refuses every other build with a message. On Windows, the clock and state tools then use their other sources.
-Keep your current installation on Linux. The 1.6.0 Linux reader is pending verification on build 9926.
+On Linux, keep your current installation until the 9926 download is available.
+The [Linux game check](docs/dev/PORTING_STATUS.md#linux-build-9926) covers eight reads, including open events and factory counts for every country that owns a state.
 
 macOS:
 

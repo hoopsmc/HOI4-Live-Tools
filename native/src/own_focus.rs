@@ -37,13 +37,13 @@ pub(crate) struct Layout {
     pub(crate) tree_focuses: u64,
     pub(crate) focus_tree: u64,
 }
-/// Linux ELF a4971c9e (libstdc++).
+/// Linux 1.20.3.0 bb4c (libstdc++).
 const LINUX: Layout = Layout {
-    progress_vtable: 0x45cb298,
-    tree_vtable: 0x45cb070,
-    database_global: 0x477a3e0,
-    database_vtable: 0x45cb1f0,
-    focus_vtable: 0x45cb130,
+    progress_vtable: 0x4f88b00,
+    tree_vtable: 0x4f888d8,
+    database_global: 0x50dbd30,
+    database_vtable: 0x4f88a58,
+    focus_vtable: 0x4f88998,
     tree_focuses: 0x30,
     focus_tree: 0x160,
 };
@@ -225,7 +225,7 @@ fn named_start(
                     "Duplicate start control",
                 ));
             }
-            exact(r, *child, base + 0x4713700)?;
+            exact(r, *child, base + 0x5056fd8)?;
             witnesses.region(*child, 0xb0, "start_control");
             if r.u64(child + 0x68)? != registry {
                 return Err(Error::new(
@@ -312,13 +312,13 @@ fn snapshot_model(
     };
     let r = Reader::new(&w);
     let base = process.image_base();
-    let gs = r.u64(base + 0x47e3ac0)?;
-    let idler = r.u64(base + 0x47e39c8)?;
-    exact(&r, gs, base + 0x4692a38)?;
-    exact(&r, idler, base + 0x4694a68)?;
+    let gs = r.u64(base + 0x50dbf98)?;
+    let idler = r.u64(base + 0x50ef830)?;
+    exact(&r, gs, base + 0x4ebc300)?;
+    exact(&r, idler, base + 0x4f05ad0)?;
     w.region(gs, 0x520, "game_state");
     w.region(idler, 0x6c0, "idler");
-    let tag = r.i32(gs + 0x518)?;
+    let tag = r.i32(gs + 0x4a8)?;
     if !(1..4096).contains(&tag) {
         return Err(Error::new(
             "player_unavailable",
@@ -326,7 +326,7 @@ fn snapshot_model(
         ));
     }
     let index = i32::from_le_bytes(
-        r.array_entry(gs + 0x340, tag as usize, 4)?
+        r.array_entry(gs + 0x300, tag as usize, 4)?
             .try_into()
             .unwrap(),
     );
@@ -334,7 +334,7 @@ fn snapshot_model(
         return Err(Error::new("player_unavailable", "Own country index absent"));
     }
     let country = u64::from_le_bytes(
-        r.array_entry(gs + 0x310, index as usize, 8)?
+        r.array_entry(gs + 0x2d0, index as usize, 8)?
             .try_into()
             .unwrap(),
     );
@@ -348,7 +348,7 @@ fn snapshot_model(
     }
     let registry = r.u64(idler + 0x4f8)?;
     // Match current native research reader's exact current-game GUI primary.
-    exact(&r, registry, base + 0x463df08)?;
+    exact(&r, registry, base + 0x504d208)?;
     let manager = r.u64(idler + 0x6b8)?;
     w.region(manager, 0x188, "manager");
     if r.u64(manager + 0x180)? != idler {
@@ -358,7 +358,7 @@ fn snapshot_model(
         ));
     }
     let view = r.u64(manager + 0x130)?;
-    exact(&r, view, base + 0x46137b8)?;
+    exact(&r, view, base + 0x4fea098)?;
     w.region(view, 0x11e0, "focus_view");
     let displayed = r.u64(view + 0x11d8)?;
     if r.u64(view + 0x2f0)? != idler || (displayed != 0 && displayed != country) {
@@ -367,11 +367,11 @@ fn snapshot_model(
             "Focus view must display own country before catalog payload",
         ));
     }
-    let tree = r.u64(country + 0x1338)?;
-    exact(&r, tree, base + 0x45cb070)?;
+    let tree = r.u64(country + 0x1318)?;
+    exact(&r, tree, base + 0x4f888d8)?;
     w.region(tree, 0x40, "own_tree");
-    let db = r.u64(base + 0x477a3e0)?;
-    exact(&r, db, base + 0x45cb1f0)?;
+    let db = r.u64(base + 0x50dbd30)?;
+    exact(&r, db, base + 0x4f88a58)?;
     w.region(db, 0x68, "catalog");
     w.section.set("catalog");
     let db_ptrs = pointers(&r, db + 0x58, 20000)?;
@@ -390,7 +390,7 @@ fn snapshot_model(
                 "Own focus absent from canonical database",
             ));
         }
-        exact(&r, focus, base + 0x45cb130)?;
+        exact(&r, focus, base + 0x4f88998)?;
         if r.u64(focus + 0x160)? != tree {
             return Err(Error::new(
                 "invalid_focus_owner",
@@ -454,8 +454,8 @@ fn snapshot_model(
     }
     let mut context = if command_context {
         w.section.set("own_context");
-        let progress = r.u64(country + 0x1348)?;
-        exact(&r, progress, base + 0x45cb298)?;
+        let progress = r.u64(country + 0x1328)?;
+        exact(&r, progress, base + 0x4f88b00)?;
         w.region(progress, 0x18, "own_progress");
         if r.u64(progress + 8)? != country {
             return Err(Error::new(
@@ -474,8 +474,8 @@ fn snapshot_model(
                 )
             })?)
         };
-        let status = r.u64(country + 0xf38)?;
-        exact(&r, status, base + 0x45d9580)?;
+        let status = r.u64(country + 0xf18)?;
+        exact(&r, status, base + 0x4f9b7c0)?;
         w.region(status, 0x13c, "own_status");
         if r.u64(status + 0x130)? != country || r.i32(status + 0x138)? != tag {
             return Err(Error::new(
@@ -493,7 +493,7 @@ fn snapshot_model(
             ));
         }
         for slot in &slots {
-            exact(&r, *slot, base + 0x45d9520)?;
+            exact(&r, *slot, base + 0x4f9b760)?;
             if r.u64(slot + 0x10)? != status {
                 return Err(Error::new(
                     "invalid_focus_owner",
@@ -572,7 +572,7 @@ fn snapshot_model(
         let observed = if window == 0 {
             json!({"materialized":false,"detail_visibility_flag":null,"conservative_container_visibility":null,"start":{"materialized":false}})
         } else {
-            exact(&r, window, base + 0x47144c0)?;
+            exact(&r, window, base + 0x5057d98)?;
             w.region(window, 0xefc, "detail_window");
             if r.u64(window + 0x98)? != registry {
                 return Err(Error::new(
@@ -624,7 +624,7 @@ fn snapshot_model(
         ));
     }
     if let Some(c) = context.as_ref() {
-        if r.u64(country + 0x1348)? != c.anchors[1]
+        if r.u64(country + 0x1328)? != c.anchors[1]
             || r.u64(c.anchors[1] + 8)? != country
             || r.u64(c.anchors[1] + 0x10)? != c.active_focus
         {

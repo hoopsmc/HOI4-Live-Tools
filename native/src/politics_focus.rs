@@ -55,7 +55,7 @@ fn local_window(r: &Reader<'_>, base: u64, window: u64, registry: u64) -> Result
         return Ok(json!({"materialized":false,"visible_predicate":null}));
     }
     pointer(window)?;
-    exact(r, window, at(base, 0x47144c0)?)?;
+    exact(r, window, at(base, 0x5057d98)?)?;
     if r.u64(at(window, 0x98)?)? != registry {
         return Err(fail(
             "invalid_gui_owner",
@@ -83,7 +83,7 @@ fn named(
     crate::gui_registry::lookup(r, at(container, names)?, &values, key, NAME_BYTES)
 }
 fn callback(r: &Reader<'_>, base: u64, view: u64, button: u64) -> Result<bool> {
-    if r.u64(at(button, 0x80)?)? != at(base, 0x4713ae0)? {
+    if r.u64(at(button, 0x80)?)? != at(base, 0x50573b8)? {
         return Ok(false);
     }
     let count = r.i32(at(button, 0x98)?)?;
@@ -123,7 +123,7 @@ fn callback(r: &Reader<'_>, base: u64, view: u64, button: u64) -> Result<bool> {
     if count != 1 || target != glue {
         return Ok(false);
     }
-    if r.u64(glue)? != at(base, 0x461e640)?
+    if r.u64(glue)? != at(base, 0x5005268)?
         || r.u64(at(glue, 0x18)?)? != at(base, 0x1693160)?
         || r.u64(at(glue, 0x20)?)? != at(base, 0x1693130)?
     {
@@ -194,7 +194,7 @@ fn diagnostics(
         Err(error) if error.code == "invalid_gui_type" => Value::Null,
         Err(error) => return Err(error),
     };
-    if r.u64(button)? != at(base, 0x4713700)? {
+    if r.u64(button)? != at(base, 0x5056fd8)? {
         out["reason"] = json!("standard_layout_unavailable");
         return Ok(out);
     }
@@ -221,7 +221,7 @@ fn diagnostics(
         let render = r.u64(at(button, 0xe8)?)?;
         out["renderer_type_encoding"] = reuse.nullable_type(r, render)?;
         let primary = if render == 0 { 0 } else { r.u64(render)? };
-        if [0x4723440, 0x4726080, 0x4717800]
+        if [0x50671f8, 0x5069c80, 0x505b2b0]
             .iter()
             .any(|p| primary == base + p)
         {
@@ -253,11 +253,11 @@ pub fn owned_snapshot(
     let w = Witnesses::new(process);
     let r = Reader::new(&w);
     let base = process.image_base();
-    let gs = pointer(r.u64(at(base, 0x47e3ac0)?)?)?;
-    let idler = pointer(r.u64(at(base, 0x47e39c8)?)?)?;
-    exact(&r, gs, at(base, 0x4692a38)?)?;
-    exact(&r, idler, at(base, 0x4694a68)?)?;
-    let tag = r.i32(at(gs, 0x518)?)?;
+    let gs = pointer(r.u64(at(base, 0x50dbf98)?)?)?;
+    let idler = pointer(r.u64(at(base, 0x50ef830)?)?)?;
+    exact(&r, gs, at(base, 0x4ebc300)?)?;
+    exact(&r, idler, at(base, 0x4f05ad0)?)?;
+    let tag = r.i32(at(gs, 0x4a8)?)?;
     if !(1..4096).contains(&tag) {
         return Err(fail(
             "player_unavailable",
@@ -266,14 +266,14 @@ pub fn owned_snapshot(
     }
     //20811a0 (idler virtualC0) returns GS518 exactly when positive. The active
     //goal updater16886b0 calls it then d77320 before any container payload.
-    if r.u64(at(base, 0x4694a68 + 0xc0)?)? != at(base, 0x20811a0)? {
+    if r.u64(at(base, 0x4f05ad0 + 0xc0)?)? != at(base, 0x1fdee90)? {
         return Err(fail(
             "invalid_gui_owner",
             "Exact own-country accessor required",
         ));
     }
     let index = i32::from_le_bytes(
-        r.array_entry(at(gs, 0x340)?, tag as usize, 4)?
+        r.array_entry(at(gs, 0x300)?, tag as usize, 4)?
             .try_into()
             .unwrap(),
     );
@@ -281,7 +281,7 @@ pub fn owned_snapshot(
         return Err(fail("player_unavailable", "Own country index unavailable"));
     }
     let country = pointer(u64::from_le_bytes(
-        r.array_entry(at(gs, 0x310)?, index as usize, 8)?
+        r.array_entry(at(gs, 0x2d0)?, index as usize, 8)?
             .try_into()
             .unwrap(),
     ))?;
@@ -293,7 +293,7 @@ pub fn owned_snapshot(
         ));
     }
     let registry = pointer(r.u64(at(idler, 0x4f8)?)?)?;
-    exact(&r, registry, at(base, 0x463df08)?)?;
+    exact(&r, registry, at(base, 0x504d208)?)?;
     let manager = pointer(r.u64(at(idler, 0x6b8)?)?)?;
     if r.u64(at(manager, 0x180)?)? != idler {
         return Err(fail(
@@ -302,7 +302,7 @@ pub fn owned_snapshot(
         ));
     }
     let view = pointer(r.u64(at(manager, 0x128)?)?)?;
-    exact(&r, view, at(base, 0x461e4a0)?)?;
+    exact(&r, view, at(base, 0x50050e8)?)?;
     if r.u64(at(view, 0x2f0)?)? != idler || r.u64(at(view, 0x38)?)? != manager {
         return Err(fail(
             "invalid_gui_owner",
@@ -310,7 +310,7 @@ pub fn owned_snapshot(
         ));
     }
     let focus = pointer(r.u64(at(manager, 0x130)?)?)?;
-    exact(&r, focus, at(base, 0x46137b8)?)?;
+    exact(&r, focus, at(base, 0x4fea098)?)?;
     let displayed = r.u64(at(focus, 0x11d8)?)?;
     if r.u64(at(focus, 0x2f0)?)? != idler || (displayed != 0 && displayed != country) {
         return Err(fail(

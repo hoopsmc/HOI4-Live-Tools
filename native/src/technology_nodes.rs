@@ -61,8 +61,8 @@ fn current_nodes_impl(
     registry: u64,
     requested: Option<&str>,
 ) -> Result<Value> {
-    exact(r, tree, base + 0x4617b30)?;
-    exact(r, own_status, base + 0x45d9580)?;
+    exact(r, tree, base + 0x4ffa7b8)?;
+    exact(r, own_status, base + 0x4f9b7c0)?;
     let mut records = Vec::new();
     // Current inline records, NOT the embedded callback objects at 5e0/868.
     // The factory item is saved then reloaded into +0x10. +0x20 stores
@@ -97,7 +97,7 @@ fn current_nodes_impl(
         if !items.insert(item) {
             continue;
         }
-        stage_type(r, base, item, 0x4617fe0, "node_item_type_unavailable")?;
+        stage_type(r, base, item, 0x4ffaf70, "node_item_type_unavailable")?;
         if r.u64(item + 0x30)? != tree {
             return Err(Error::new(
                 "invalid_gui_owner",
@@ -109,7 +109,7 @@ fn current_nodes_impl(
             r,
             base,
             technology,
-            0x45d9480,
+            0x4f9b6c0,
             "node_technology_type_unavailable",
         )?;
         // Foreign ownership refused before reading template or GUI payload.
@@ -120,8 +120,8 @@ fn current_nodes_impl(
             ));
         }
         if catalog.is_none() {
-            let db = r.u64(base + 0x4779d60)?;
-            exact(r, db, base + 0x45d9df0)?;
+            let db = r.u64(base + 0x50ef560)?;
+            exact(r, db, base + 0x4f9c130)?;
             let templates = array(r, db + 0x48, 8192)?;
             let own = array(r, own_status + 0x88, 8192)?;
             if templates.is_empty() || own.len() != templates.len() - 1 {
@@ -137,7 +137,7 @@ fn current_nodes_impl(
             r,
             base,
             template,
-            0x45d9d60,
+            0x4f9c078,
             "node_template_type_unavailable",
         )?;
         let id = r.i32(template + 0x30)?;

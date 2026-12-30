@@ -25,6 +25,7 @@ env:
   # The macOS game build the released macOS runtime reads (see docs/GAME_VERSIONS.md): the runtime is generated from
   # the canonical sources and this migration map.
   MACOS_MAP: native/layouts/migrations/macos-DFA875A5-to-159A46AC.json
+  LINUX_LAYOUT: native/layouts/linux-abb73a872f21c853.json
 jobs:
   python:
     runs-on: ubuntu-latest
@@ -150,6 +151,9 @@ jobs:
           HOI4_LIVE_RELEASE_BASE="$PWD/trial" sh trial/install.sh --prefix "$RUNNER_TEMP/prefix" --home "$RUNNER_TEMP/home" \
             --register none --skip-selftest
           "$RUNNER_TEMP/prefix/hoi4-live" status
+          if [ "$PLATFORM" = linux-x86_64 ]; then
+            python -m scripts.release_targets --verify-linux-reader "${TAG#v}" "$LINUX_LAYOUT" "$RUNNER_TEMP/prefix/native/hoi4-live-native"
+          fi
           "$RUNNER_TEMP/prefix/hoi4-live" uninstall --home "$RUNNER_TEMP/home"
       - uses: actions/attest-build-provenance@v2
         with:
@@ -197,6 +201,7 @@ jobs:
           HOI4_LIVE_RELEASE_BASE="$PWD/dist" sh dist/install.sh --prefix "$RUNNER_TEMP/prefix" --home "$RUNNER_TEMP/home" \
             --register none --skip-selftest
           "$RUNNER_TEMP/prefix/hoi4-live" status
+          python -m scripts.release_targets --verify-linux-reader "${TAG#v}" "$LINUX_LAYOUT" "$RUNNER_TEMP/prefix/native/hoi4-live-native"
           "$RUNNER_TEMP/prefix/native/hoi4-live-native" --doctor || true
           "$RUNNER_TEMP/prefix/hoi4-live" uninstall --home "$RUNNER_TEMP/home"
       - uses: actions/attest-build-provenance@v2

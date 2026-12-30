@@ -17,7 +17,9 @@ main menu.
 | macOS | Mach-O UUID `159A46AC-9085-3693-BBFF-51198B03538C` | Generated from `macos-DFA875A5-to-159A46AC.json`. A field without a known location is rejected with `unsupported_field` ([limits](STATUS.md#limits-on-macos)). |
 | Windows | CodeView `C60CAB4693164102A5BD8CA6E25017611` | [Single-player reader](STATUS.md#platforms). The desktop server controls the window. |
 
-Keep your current installation on Linux. The 1.6.0 Linux reader is pending verification on build 9926.
+The Linux game check used the x86_64 executable with GNU build ID `abb73a872f21c853`.
+See [the results for build 9926](dev/PORTING_STATUS.md#linux-build-9926). Keep your current installation
+until the Linux download is available.
 
 ### Earlier builds
 
@@ -310,6 +312,13 @@ The installed Python server starts `hoi4-live-native --windows-read PID CREATION
 the game window it found. The observer does not edit launcher settings, start or close the game, send input
 or require Steam to exit. The separate developer launcher `--windows-serve` owns its game and still requires
 Steam to be closed.
+
+The game can stay in the background for reads. If you run the observer directly, start it after the
+single-player campaign loads. If the initial session check fails, the same observer keeps returning
+the refusal even if initialization and tool listing succeed. For a startup refusal of `no_session`
+or `single_player_required`, close just the observer, verify the game process identity again and
+start a fresh observer once the campaign is ready. The Python server does this on the next read.
+Check the player and clock in a successful `hoi4_overview` response.
 
 - The reader checks the user, elevation, exact process start time, executable, loaded image and single-player
   session. It requests query and synchronization rights, then read access for the supported image. It checks

@@ -1,8 +1,8 @@
 #[cfg(unix)]
 mod daily_producer_cases {
     use super::*;
-    use serde_json::Value;
     use hoi4_live_native::{actions::Epoch, daily_observation::Producer, platform::Identity};
+    use serde_json::Value;
     #[cfg(unix)]
     use std::os::unix::fs::PermissionsExt;
     use std::{
@@ -73,7 +73,7 @@ mod daily_producer_cases {
             if self.delay.get() {
                 std::thread::sleep(Duration::from_millis(20));
             }
-            if self.changed.get() && a == 0x30460 {
+            if self.changed.get() && a == 0x30414 {
                 return Ok(60759372i32.to_le_bytes().to_vec());
             }
             self.f.read(a, n)
@@ -171,7 +171,7 @@ mod daily_producer_cases {
     #[cfg(unix)]
     fn context_clock_slot_and_owner_changes_refuse_without_publication() {
         for (address, bytes) in [
-            (0x30460, 60759370i32.to_le_bytes().to_vec()),
+            (0x30414, 60759370i32.to_le_bytes().to_vec()),
             (0x28130, 0x40008u64.to_le_bytes().to_vec()),
             (0x2c018, 0x81000u64.to_le_bytes().to_vec()),
         ] {
@@ -234,7 +234,7 @@ mod daily_producer_cases {
         );
         let mut b = Bound::new();
         let expected = game::clock_context(&b).unwrap();
-        b.f.number(0x30518, 0);
+        b.f.number(0x304a8, 0);
         assert_eq!(
             Producer::open(&b, b.epoch(), expected, &s.0.join("other.json"), until())
                 .err()
@@ -246,15 +246,54 @@ mod daily_producer_cases {
 
     #[test]
     fn unchanged_clock_probes_never_publish_sequences_or_rewrite_state() {
-        let b=Bound::new();let s=Scratch::new();let producer=Producer::open(&b,b.epoch(),game::clock_context(&b).unwrap(),&s.path(),until()).unwrap();let old=fs::read(s.path()).unwrap();
-        for _ in 0..3 {assert_eq!(producer.probe_clock(&b,until()).unwrap(),60759371);}
-        assert_eq!(fs::read(s.path()).unwrap(),old);b.changed.set(true);assert_eq!(producer.probe_clock(&b,until()).unwrap(),60759372);b.changed.set(false);
-        assert_eq!(producer.observe(&b,until()).err().unwrap().code,"ownership_changed");assert_eq!(fs::read(s.path()).unwrap(),old);
+        let b = Bound::new();
+        let s = Scratch::new();
+        let producer = Producer::open(
+            &b,
+            b.epoch(),
+            game::clock_context(&b).unwrap(),
+            &s.path(),
+            until(),
+        )
+        .unwrap();
+        let old = fs::read(s.path()).unwrap();
+        for _ in 0..3 {
+            assert_eq!(producer.probe_clock(&b, until()).unwrap(), 60759371);
+        }
+        assert_eq!(fs::read(s.path()).unwrap(), old);
+        b.changed.set(true);
+        assert_eq!(producer.probe_clock(&b, until()).unwrap(), 60759372);
+        b.changed.set(false);
+        assert_eq!(
+            producer.observe(&b, until()).err().unwrap().code,
+            "ownership_changed"
+        );
+        assert_eq!(fs::read(s.path()).unwrap(), old);
     }
     #[test]
     fn foreign_own_map_is_refused_before_country_payload() {
-        let mut b=Bound::new();let s=Scratch::new();let producer=Producer::open(&b,b.epoch(),game::clock_context(&b).unwrap(),&s.path(),until()).unwrap();b.f.word(0x3a010,0xdead0000);b.f.tracked_reads.borrow_mut().clear();
-        assert_eq!(producer.probe_clock(&b,until()).err().unwrap().code,"ownership_changed");assert!(!b.f.tracked_reads.borrow().keys().any(|a|*a>=0xdead0000&&*a<0xdead1000));
+        let mut b = Bound::new();
+        let s = Scratch::new();
+        let producer = Producer::open(
+            &b,
+            b.epoch(),
+            game::clock_context(&b).unwrap(),
+            &s.path(),
+            until(),
+        )
+        .unwrap();
+        b.f.word(0x3a010, 0xdead0000);
+        b.f.tracked_reads.borrow_mut().clear();
+        assert_eq!(
+            producer.probe_clock(&b, until()).err().unwrap().code,
+            "ownership_changed"
+        );
+        assert!(!b
+            .f
+            .tracked_reads
+            .borrow()
+            .keys()
+            .any(|a| *a >= 0xdead0000 && *a < 0xdead1000));
     }
     fn head(key: &str, slot: u32) -> hoi4_live_native::daily_governor::Entry {
         hoi4_live_native::daily_governor::Entry {
@@ -307,7 +346,7 @@ mod daily_producer_cases {
         for (address, bytes) in [
             (0x28130, 0x40008u64.to_le_bytes().to_vec()),
             (0x2c018, 0x81000u64.to_le_bytes().to_vec()),
-            (0x30460, 60759370i32.to_le_bytes().to_vec()),
+            (0x30414, 60759370i32.to_le_bytes().to_vec()),
         ] {
             let mut b = Bound::new();
             let s = Scratch::new();
@@ -407,7 +446,7 @@ mod daily_producer_cases {
         )
         .unwrap();
         let old = fs::read(s.path()).unwrap();
-        b.f.number(0x30460, 60759395);
+        b.f.number(0x30414, 60759395);
         let p = producer.probe_research(&b, until()).unwrap();
         assert_ne!(
             (i64::from(p.context().campaign.date_raw) - 43800000).div_euclid(24),
@@ -434,5 +473,4 @@ mod daily_producer_cases {
             .any(|a| *a >= 0xdead0000 && *a < 0xdead1000));
         assert_eq!(fs::read(s.path()).unwrap(), old);
     }
-
 }

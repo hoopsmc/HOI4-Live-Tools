@@ -36,7 +36,7 @@ running game. Some windows and fields are not available on this build yet:
 
 ### Linux
 
-Keep your current installation on Linux. The 1.6.0 Linux reader is pending verification on build 9926.
+The 27 December release covered Windows and macOS. The [Linux game check for build 9926](docs/dev/PORTING_STATUS.md#linux-build-9926) followed on 29 December.
 
 ## 1.5.2 - 2026-12-25
 
