@@ -6,6 +6,7 @@ Only saves named with the configured prefix (hoi4live_) are ever written; other 
 
 import os
 import re
+import sys
 import time
 
 from ..errors import ToolError
@@ -48,7 +49,16 @@ def prefixed(session, name):
     return name if name.startswith(prefix) else prefix + name
 
 
-def wait_written(path, t0, timeout=180, session=None, stable=2.5):
+def _observe_write(path, unexpected):
+    try:
+        return path, os.stat(path)
+    except FileNotFoundError:
+        if not unexpected:
+            raise
+        return unexpected, os.stat(unexpected)
+
+
+def wait_written(path, t0, timeout=180, session=None, stable=2.5, *, unexpected=None):
     """Wait until the file exists, is newer than t0 and its size is stable."""
     last = None
     stable_since = None
@@ -58,18 +68,24 @@ def wait_written(path, t0, timeout=180, session=None, stable=2.5):
             session.check_cancel()
             session.report(f"waiting for {os.path.basename(path)}")
         try:
-            st = os.stat(path)
+            observed, st = _observe_write(path, unexpected)
             if st.st_mtime >= t0 - 1:
-                sig = (st.st_size, st.st_mtime)
+                sig = (observed, st.st_size, st.st_mtime)
                 if sig == last:
                     stable_since = stable_since or time.time()
                     if time.time() - stable_since >= stable and st.st_size > 0:
+                        if observed != path:
+                            raise ToolError(
+                                f"Found {os.path.basename(observed)} instead of {os.path.basename(path)}. "
+                                "No save accepted. Use a fresh name.",
+                                {"error": "save_name_mismatch", "expected": os.path.basename(path),
+                                 "observed": os.path.basename(observed)})
                         return st
                 else:
                     stable_since = None
                 last = sig
         except OSError:
-            pass
+            last = stable_since = None
         time.sleep(0.5)
     raise ToolError(f"the save {os.path.basename(path)} was not written within {timeout} s")
 
@@ -79,6 +95,13 @@ def save(session, name, overwrite=True):
     path = save_path(session, name)
     if os.path.exists(path) and not overwrite:
         raise ToolError(f"{name}.hoi4 exists and overwrite is false")
+    # A Windows console save was seen with a trailing V. Only watch a
+    # previously absent sibling, and never load, rename or retry over it.
+    unexpected = None
+    if sys.platform == "win32" and session.mode == "test":
+        sibling = save_path(session, name + "v")
+        if not os.path.lexists(sibling):
+            unexpected = sibling
     t0 = time.time()
     if session.mode == "test":
         console.run(session, [f"save {name}"], read=False)
@@ -86,7 +109,7 @@ def save(session, name, overwrite=True):
     else:
         menu.save_via_dialog(session, name)
         method = "dialog"
-    st = wait_written(path, t0, session.cfg["timeouts"]["save_seconds"], session)
+    st = wait_written(path, t0, session.cfg["timeouts"]["save_seconds"], session, unexpected=unexpected)
     out = {"name": name, "path": path, "size_mb": round(st.st_size / 1048576, 1), "method": method}
     try:
         with SaveFile(path, use_cache=False) as sf:
