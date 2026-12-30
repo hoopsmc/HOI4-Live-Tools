@@ -175,12 +175,12 @@ Downloads and docs for all HOI4 Factory tools are on [hoi4factory.app](https://h
 
 ### From the command line
 
-You need Python 3.9 or newer and an MCP client. 1.6.0 for Windows and macOS reads the current open beta **1.20.3.0.bb4c (9926)**.
+You need Python 3.9 or newer and an MCP client. 1.6.0 for Windows, macOS and Linux x86_64 reads the current open beta **1.20.3.0.bb4c (9926)**.
 The native reader refuses every other build with a message. On Windows, the clock and state tools then use their other sources.
-On Linux, keep your current installation until the 9926 download is available.
-The [Linux game check](docs/dev/PORTING_STATUS.md#linux-build-9926) covers eight reads, including open events and factory counts for every country that owns a state.
+On Linux, [start the game with Live Tools](docs/OWNED_LINUX_LAUNCHER.md). Your agent can read the game while you play.
+Use `hoi4-live start --test` to check script flags, variables and factory counts across countries.
 
-macOS:
+macOS and [Linux x86_64](docs/INSTALL.md#linux) (Linux requires glibc 2.35 or newer):
 
 ```sh
 curl -fsSL https://github.com/hoopsmc/HOI4-Live-Tools/releases/download/v1.6.0/install.sh | sh
@@ -237,13 +237,13 @@ Every system and client, step by step: [Install](docs/INSTALL.md). Windows usage
 
 ### Platforms
 
-| | macOS (Apple silicon) | Windows |
-| --- | --- | --- |
-| Runtime | Native runtime, over 200 tools | Python server with native reads and screen controls |
-| Mod testing | yes | yes, including your launcher playset |
-| Campaigns (`hoi4-live play`) | yes | through the Python server |
-| Game version | 1.20.3.0.bb4c (9926) | 1.20.3.0.bb4c (9926) |
-| New in 1.6.0 | the current open beta | native reader, hotkeys for built-in controls |
+| | macOS (Apple silicon) | Windows | [Linux x86_64](docs/INSTALL.md#linux) |
+| --- | --- | --- | --- |
+| Runtime | Native runtime, over 200 tools | Python server with native reads and screen controls | Native reader |
+| Mod testing | yes | yes, including your launcher playset | flags, variables and factory counts with `hoi4-live start --test` |
+| Campaigns (`hoi4-live play`) | yes | through the Python server | no |
+| Game version | 1.20.3.0.bb4c (9926) | 1.20.3.0.bb4c (9926) | 1.20.3.0.bb4c (9926) |
+| New in 1.6.0 | the current open beta | native reader, hotkeys for built-in controls | eight game reads checked in a running game |
 
 On **Windows**, start a single-player game normally and ask the agent for the date or your factory counts.
 The server reads them directly from the game. It checks which keys work for built-in controls with your

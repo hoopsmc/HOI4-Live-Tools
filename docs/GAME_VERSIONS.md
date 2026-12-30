@@ -6,7 +6,7 @@ reading the game compare.
 
 ## Supported builds
 
-**1.6.0 supports one build of the game on Windows and macOS, the current open beta 1.20.3.0.bb4c (9926).**
+**1.6.0 supports one build of the game on Windows, macOS and Linux x86_64, the current open beta 1.20.3.0.bb4c (9926).**
 The native reader refuses every other build with a message: it answers `unsupported_build`
 before it attaches. On Windows, the clock and state tools then use their other sources.
 The four-part version alone does not identify the executable, so check the four characters in parentheses in the
@@ -16,10 +16,7 @@ main menu.
 |---|---|---|
 | macOS | Mach-O UUID `159A46AC-9085-3693-BBFF-51198B03538C` | Generated from `macos-DFA875A5-to-159A46AC.json`. A field without a known location is rejected with `unsupported_field` ([limits](STATUS.md#limits-on-macos)). |
 | Windows | CodeView `C60CAB4693164102A5BD8CA6E25017611` | [Single-player reader](STATUS.md#platforms). The desktop server controls the window. |
-
-The Linux game check used the x86_64 executable with GNU build ID `abb73a872f21c853`.
-See [the results for build 9926](dev/PORTING_STATUS.md#linux-build-9926). Keep your current installation
-until the Linux download is available.
+| Linux x86_64 | GNU build ID `abb73a872f21c853` | [Eight game reads](dev/PORTING_STATUS.md#linux-build-9926) in a game [started by Live Tools](OWNED_LINUX_LAUNCHER.md). |
 
 ### Earlier builds
 

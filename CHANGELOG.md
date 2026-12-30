@@ -2,7 +2,7 @@
 
 ## 1.6.0 - 2026-12-27
 
-HOI4 Live Tools 1.6.0 for Windows and macOS reads the current open beta **1.20.3.0.bb4c (9926)**. The native reader refuses every other build with a message. On Windows, the clock and state tools then use their other sources.
+HOI4 Live Tools 1.6.0 for Windows, macOS and Linux x86_64 reads the current open beta **1.20.3.0.bb4c (9926)**. The native reader refuses every other build with a message. On Windows, the clock and state tools then use their other sources.
 
 ### Windows: read the running game
 
@@ -36,7 +36,9 @@ running game. Some windows and fields are not available on this build yet:
 
 ### Linux
 
-The 27 December release covered Windows and macOS. The [Linux game check for build 9926](docs/dev/PORTING_STATUS.md#linux-build-9926) followed on 29 December.
+The [Linux x86_64 reader](docs/INSTALL.md#linux) joins the Windows and macOS downloads for 1.6.0.
+The [game check on 29 December](docs/dev/PORTING_STATUS.md#linux-build-9926) covered eight reads,
+including event choices and factory counts for all 91 countries that owned land. You control the game.
 
 ## 1.5.2 - 2026-12-25
 
