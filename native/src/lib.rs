@@ -75,6 +75,7 @@ pub mod technology;
 pub mod test_tools;
 pub mod testplan;
 pub mod tick_cadence;
+pub(crate) mod tool_hints;
 pub mod visibility;
 pub mod watch;
 pub(crate) mod xlayout;

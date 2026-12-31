@@ -392,7 +392,7 @@ def _finish(session, ns, report, t0, problems):
           "stop_on_error": {"type": "boolean", "default": False},
           "dry_run": {"type": "boolean", "default": False}},
        "required": ["namespace"]},
-      family="testmode", lock="acting", test_only=True,
+      family="testmode", destructive=True, lock="acting", test_only=True,
       examples=[{"args": {"namespace": "my_mod", "tag": "GER"}},
                 {"args": {"namespace": "my_mod", "what": "both", "decision_category": "my_mod_decisions"}},
                 {"args": {"namespace": "my_mod", "dry_run": True}}])

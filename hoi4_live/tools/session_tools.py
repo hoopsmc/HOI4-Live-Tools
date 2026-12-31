@@ -22,7 +22,7 @@ from .registry import PLANNED, ToolResult, all_tools, tool
       {"properties": {
           "look": {"type": "boolean", "default": True, "description": "read the screen (date, popups, screen class)"},
           "screenshot": {"type": "boolean", "default": False, "description": "attach a screenshot"}}},
-      family="session", lock="none",
+      family="session", read_only=True, lock="none",
       examples=[{"args": {}, "note": "full status"}, {"args": {"look": False}, "note": "process/lock only, instant"}])
 def hoi4_status(session, args):
     cfg = session.cfg
@@ -179,7 +179,7 @@ def _apply_dlc(session, source=None):
                     "description": "restore: also restore a file that changed after the copy (the changed file is kept "
                                    "next to the backup as <name>.after-run), and restore while a game still runs"}}},
       family="session", lock="none",
-      annotations={"readOnlyHint": False, "destructiveHint": False, "idempotentHint": True},
+      annotations={"idempotentHint": True},
       examples=[{"args": {}, "note": "copy the DLC files"},
                 {"args": {"action": "status"}, "note": "what each folder holds and whether a prepare is needed"},
                 {"args": {"action": "restore"}, "note": "after the game exited, if hoi4_shutdown was not used"}])
@@ -281,7 +281,7 @@ def _ui_profile(session):
                                        "key": {"type": "string"}}}},
           "timeout_s": {"type": "integer", "minimum": 30, "maximum": 1800, "default": 900},
           "mode": MODE}},
-      family="session", lock="acting",
+      family="session", destructive=True, lock="acting",
       examples=[{"args": {}, "note": "normal launch"}, {"args": {"debug": True}, "note": "debug build"},
                 {"args": {"debug": True, "prepare_dlc": True}, "note": "scratch user folder: keep the DLC without Steam"}])
 def hoi4_launch(session, args):
@@ -451,7 +451,7 @@ def _launch(session, args, shortcut_run=None):
                            "description": "resign the running game first (unsaved progress is lost)"},
           "tag": {"type": "string", "pattern": "^[A-Z][A-Z0-9]{2}$", "description": "switch to this tag (test mode)"},
           "mode": MODE}},
-      family="session", lock="acting",
+      family="session", destructive=True, lock="acting",
       examples=[{"args": {"country": "United States"}, "note": "1936 USA"},
                 {"args": {"country": "German Reich", "tag": "SWE"}, "note": "start, then tag-switch to Sweden (test mode)"},
                 {"args": {"bookmark": "1939", "country": "Soviet Union", "exit_to_menu": True}}])
@@ -499,7 +499,7 @@ def hoi4_new_game(session, args):
           "mode": MODE,
           "timeout_s": {"type": "integer", "minimum": 30, "maximum": 1800}},
        "required": ["save"]},
-      family="session", lock="acting",
+      family="session", destructive=True, lock="acting",
       examples=[{"args": {"save": "qa_001_fresh_head"}, "note": "fresh 1936 USA test save"}])
 def hoi4_load(session, args):
     apply_mode(session, args)
@@ -525,7 +525,7 @@ def hoi4_load(session, args):
           "name": {"type": "string", "minLength": 1, "maxLength": 80, "description": "letters, digits, _ and -"},
           "overwrite": {"type": "boolean", "default": True}},
        "required": ["name"]},
-      family="session", lock="acting",
+      family="session", destructive=True, lock="acting",
       examples=[{"args": {"name": "smoke"}, "note": "writes save games/hoi4live_smoke.hoi4"}])
 def hoi4_save(session, args):
     rep = saves.save(session, args["name"], args["overwrite"])
@@ -541,7 +541,7 @@ def hoi4_save(session, args):
           "confirm": {"type": "boolean", "description": "must be true"},
           "force": {"type": "boolean", "default": False}},
        "required": ["confirm"]},
-      family="session", lock="acting",
+      family="session", destructive=True, lock="acting",
       examples=[{"args": {"confirm": True}, "note": "graceful quit"}])
 def hoi4_shutdown(session, args):
     from ..platform import windows_shortcuts

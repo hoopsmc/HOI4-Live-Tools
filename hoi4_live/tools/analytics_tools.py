@@ -32,7 +32,7 @@ def _answer(name, session, args):
 def _register(name):
     spec = _BY_NAME[name]
 
-    @tool(name, spec["description"], schema=dict(spec["inputSchema"]), family="analytics", lock="none", phase=8)
+    @tool(name, spec["description"], schema=dict(spec["inputSchema"]), family="analytics", lock="none", read_only=True, phase=8)
     def handler(session, args):
         return _answer(name, session, args)
 

@@ -22,7 +22,7 @@ from .registry import ToolResult, tool
           "popups": {"type": "string", "enum": ["first", "choices", "stop", "ignore"], "default": "first"},
           "max_seconds": {"type": "integer", "minimum": 10, "maximum": 3600, "default": 600},
           "screenshot": {"type": "boolean", "default": True}}},
-      family="time", lock="acting",
+      family="time", destructive=True, lock="acting",
       examples=[{"args": {"action": "status"}}, {"args": {"action": "step", "days": 10}},
                 {"args": {"action": "step", "days": 30, "speed": 4, "popups": "stop"}},
                 {"args": {"action": "pause"}}])
@@ -87,7 +87,7 @@ def hoi4_time(session, args):
           "option": {"type": "integer", "minimum": 0, "default": 0},
           "option_text": {"type": "string"},
           "screenshot": {"type": "boolean", "default": False}}},
-      family="popups", lock="self",
+      family="popups", destructive=True, lock="self",
       examples=[{"args": {"action": "read"}}, {"args": {"action": "answer", "option": 1}},
                 {"args": {"action": "answer", "option_text": "near miss"}}, {"args": {"action": "answer_all"}}])
 def hoi4_popups(session, args):

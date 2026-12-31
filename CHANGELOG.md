@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Tool hints are accurate. Every tool that changes something (the clock, the playset, settings, the governor,
+  standing orders, the desktop lock, the journal, log marks, files) is now listed with `readOnlyHint` false, and
+  writers state `destructiveHint`. Each value comes from an explicit list, so clients that run read-only tools
+  without asking no longer run these.
+
 ### Repaired
 
 - **Starting from the lobby** (desktop server). START is pressed once it is lit, held like a person's click,

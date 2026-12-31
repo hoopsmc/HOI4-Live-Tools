@@ -103,7 +103,7 @@ def _brief(sit, armies_touch=4):
           "fresh": {"type": "boolean", "default": False, "description": "save first (the read is then current)"},
           "save": {"type": "string", "default": "latest"},
           "tag": TAG}},
-      family="military", lock="self", phase=7,
+      family="military", destructive=True, lock="self", phase=7,
       examples=[{"args": {"action": "situation", "fresh": True}},
                 {"args": {"action": "plan", "enemy": ["POL"]}},
                 {"args": {"action": "order", "orders": [{"army": "Heer Nord", "front_target": "63", "target": "98"}]}}])

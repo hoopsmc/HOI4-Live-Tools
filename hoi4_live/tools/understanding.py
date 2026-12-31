@@ -174,7 +174,7 @@ def classify_with_retry(session, screen_mod, retries=2, pause=0.6):
           "topbar": {"type": "boolean", "default": True},
           "popups": {"type": "boolean", "default": True, "description": "read popup titles and options (OCR)"},
           "screenshot": {"type": "boolean", "default": False}}},
-      family="understanding", lock="none", phase=2,
+      family="understanding", read_only=True, lock="none", phase=2,
       examples=[{"args": {}}, {"args": {"topbar": False, "screenshot": True}}])
 def hoi4_screen(session, args):
     from ..game import popups as game_popups

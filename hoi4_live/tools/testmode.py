@@ -33,7 +33,7 @@ def _errors_since(session, mark):
           "read_output": {"type": "boolean", "default": True},
           "keep_open": {"type": "boolean", "default": False}},
        "required": ["commands"]},
-      family="testmode", lock="acting", test_only=True,
+      family="testmode", destructive=True, lock="acting", test_only=True,
       examples=[{"args": {"commands": ["time"]}}, {"args": {"commands": ["observe", "fow"]}}])
 def hoi4_console(session, args):
     session.logs.mark("console")
@@ -50,7 +50,7 @@ def hoi4_console(session, args):
           "effect": {"type": "string", "minLength": 1, "description": "effect script, e.g. 'add_political_power = 50'"},
           "scope": {"type": "string", "description": "country tag or state id; omit for the player"}},
        "required": ["effect"]},
-      family="testmode", lock="acting", test_only=True,
+      family="testmode", destructive=True, lock="acting", test_only=True,
       examples=[{"args": {"effect": "add_political_power = 100", "scope": "USA"}},
                 {"args": {"effect": "set_country_flag = hoi4live_probe"}}])
 def hoi4_eval_effect(session, args):
@@ -72,7 +72,7 @@ def hoi4_eval_effect(session, args):
           "answer": {"type": "string", "enum": ["none", "first"], "default": "none"},
           "wait_s": {"type": "number", "minimum": 0, "maximum": 30, "default": 2.0}},
        "required": ["event"]},
-      family="testmode", lock="acting", test_only=True,
+      family="testmode", destructive=True, lock="acting", test_only=True,
       examples=[{"args": {"event": "my_mod.1", "tag": "USA"}},
                 {"args": {"event": "news.1", "answer": "first"}}])
 def hoi4_fire_event(session, args):
@@ -139,7 +139,7 @@ def hoi4_logs(session, args):
           "other": {"type": "string", "description": "second save for diff (the newer one)"},
           "limit": {"type": "integer", "minimum": 1, "maximum": 5000, "default": 200}},
        "required": ["save"]},
-      family="testmode", lock="none",
+      family="testmode", read_only=True, lock="none",
       examples=[{"args": {"save": "hoi4live_smoke", "query": "info"}},
                 {"args": {"save": "hoi4live_smoke", "query": "variables", "tag": "USA", "pattern": "my_flag"}},
                 {"args": {"save": "latest", "query": "find", "pattern": "last_fired_event_id"}},
@@ -198,7 +198,7 @@ def _save_query(session, args):
               "required": ["tool"]}},
           "stop_on_error": {"type": "boolean", "default": True}},
        "required": ["steps"]},
-      family="testmode", lock="acting",
+      family="testmode", destructive=True, lock="acting",
       examples=[{"args": {"name": "smoke", "steps": [
           {"tool": "hoi4_status"},
           {"tool": "hoi4_fire_event", "args": {"event": "my_mod.1", "tag": "USA", "answer": "first"}},

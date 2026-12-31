@@ -118,6 +118,7 @@ START_STEPS = {
 }
 EXTRA_TOOLS = [
     {"name": "hoi4_batch",
+     "annotations": {"readOnlyHint": False, "destructiveHint": True, "openWorldHint": False},
      "description": "Several tool calls in one turn, in order (at speed 3 every model turn costs game days). Each "
                     "item is [tool, {arguments}]; every call runs and each result is returned (bodies cut to about "
                     "1500 characters unless full is true). Lease tokens and request ids are added for you.",
@@ -126,6 +127,7 @@ EXTRA_TOOLS = [
                    "items": {"type": "array", "minItems": 1, "maxItems": 2}},
          "full": {"type": "boolean"}}, "required": ["calls"], "additionalProperties": False}},
     {"name": "hoi4_run",
+     "annotations": {"readOnlyHint": False, "destructiveHint": True, "openWorldHint": False},
      "description": "The campaign run. {\"op\":\"status\"}: run folder, game date, executor, idle pause. "
                     "{\"op\":\"stop\"}: end the run once when you are done: executor off, input released, "
                     "report.md written in the run folder; the game keeps running. {\"op\":\"planner\"}: the rolling "
