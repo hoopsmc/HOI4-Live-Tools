@@ -164,7 +164,7 @@ def _campaign_read_store(session):
                     "description": "read: record kinds (day, pol, fac, res, eq, war, watch, wc, we, wld, front, lost, ev)"},
           "raw": {"type": "boolean", "default": False, "description": "read: raw records instead of the snapshot"},
           "limit": {"type": "integer", "minimum": 1, "maximum": 500, "default": 40}}},
-      family="understanding", lock="none", phase=2,
+      family="understanding", destructive=True, lock="none", phase=2,
       examples=[{"args": {}, "note": "is telemetry installed, enabled and live?"},
                 {"args": {"action": "enable"}, "note": "generate and add to the playset (restart the game after)"},
                 {"args": {"action": "watch", "variables": ["my_mod_counter"], "flags": ["my_mod_started"]}},

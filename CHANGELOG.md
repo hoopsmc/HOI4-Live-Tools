@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Tool hints are accurate. Every tool that changes something (the clock, the playset, settings, the governor,
+  standing orders, the desktop lock, the journal, log marks, files) is now listed with `readOnlyHint` false, and
+  writers state `destructiveHint`. Each value comes from an explicit list, so clients that run read-only tools
+  without asking no longer run these.
+
 ## 1.6.0 - 2026-12-27
 
 HOI4 Live Tools 1.6.0 for Windows, macOS and Linux x86_64 reads the current open beta **1.20.3.0.bb4c (9926)**. The native reader refuses every other build with a message. On Windows, the clock and state tools then use their other sources.

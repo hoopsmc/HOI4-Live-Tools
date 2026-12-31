@@ -25,6 +25,7 @@ DATE = {"type": "string", "description": "game date YYYY.MM.DD.HH (or YYYY.M.D)"
 
 TOOLS = [
     {"name": "hoi4_metrics",
+     "annotations": {"readOnlyHint": True, "openWorldHint": False},
      "description": "Campaign analytics: the metric registry with what the store holds for each metric (points, "
                     "series, first/last game hour), at most 50 per page. Filter by domain, text, visibility or "
                     "status; page with offset. Read-only; never touches the game.",
@@ -35,6 +36,7 @@ TOOLS = [
          "limit": {"type": "integer", "minimum": 1, "maximum": METRIC_PAGE_MAX},
          "offset": {"type": "integer", "minimum": 0}}, "additionalProperties": False}},
     {"name": "hoi4_series",
+     "annotations": {"readOnlyHint": True, "openWorldHint": False},
      "description": "Campaign analytics: time series of 1 to 8 metrics from the store, at most 16 series per "
                     "metric and 2,000 points in all (coarsened raw > day > week > month with downsampled:true "
                     "before anything is cut). Missing samples stay missing; values to 4 significant digits; every "
@@ -48,6 +50,7 @@ TOOLS = [
          "max_points": {"type": "integer", "minimum": 1, "maximum": POINTS_MAX}},
          "required": ["metrics"], "additionalProperties": False}},
     {"name": "hoi4_events_query",
+     "annotations": {"readOnlyHint": True, "openWorldHint": False},
      "description": "Campaign analytics: recorded events (decisions, executor actions, issues, escalations, "
                     "outcomes) in game-time order, at most 100 per page with a cursor; kind is a prefix "
                     "(decision., action.Verified, issue.open). Returns id, hour, date, kind and a summary of at "

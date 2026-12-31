@@ -143,7 +143,7 @@ def _hours(date_text):
                      "description": "fast: telemetry-driven clock (no OCR in the loop); screen: the older "
                                     "chunked loop that reads the date by OCR (no telemetry needed); auto: fast "
                                     "when telemetry day records exist"}}},
-      family="campaign_loop", lock="acting", phase=5,
+      family="campaign_loop", destructive=True, lock="acting", phase=5,
       examples=[{"args": {"days": 30}, "note": "a month, stopping at the first decision point"},
                 {"args": {"days": 90, "stop_on": ["war_started", "losing"], "popups": "first"},
                  "note": "quiet period: only wars and a losing war interrupt"},
@@ -476,7 +476,7 @@ CALL = {"type": "object", "properties": {"tool": {"type": "string"}, "args": {"t
                       "description": "queue rules: stop the run on a failed call (default), or skip the entry "
                                      "(kept under failed) and try the next in the same firing"},
           "min_gap_days": {"type": "integer", "minimum": 0, "maximum": 365, "default": 0}}},
-      family="campaign_loop", lock="none", phase=7,
+      family="campaign_loop", destructive=True, lock="none", phase=7,
       examples=[{"args": {"action": "set", "name": "research", "when": ["research_idle"], "queue": [
           {"tool": "hoi4_research", "args": {"action": "start", "tech": "basic_machine_tools"}},
           {"tool": "hoi4_research", "args": {"action": "start", "tech": "construction1"}}]}},

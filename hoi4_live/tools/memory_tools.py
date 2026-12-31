@@ -57,7 +57,7 @@ def _membership(reader, query):
       "Read the current player, clock, economy, divisions, research, national focus or open events without "
       "moving the mouse. Only fields verified on this system are returned. The default is the player snapshot.",
       {"properties": {"query": {"type": "string", "enum": ["snapshot", *READS], "default": "snapshot"}}},
-      family="understanding", lock="none", phase=8,
+      family="understanding", read_only=True, lock="none", phase=8,
       examples=[{"args": {"query": "economy"}}, {"args": {"query": "divisions"}}])
 def hoi4_memory(session, args):
     query = args.get("query", "snapshot")
@@ -82,7 +82,7 @@ def hoi4_memory(session, args):
           "country": {"type": "string", "pattern": "^[A-Za-z0-9]{3}$"},
           "sort": {"type": "string", "enum": ["military", "civilian", "naval"], "default": "military"},
           "limit": {"type": "integer", "minimum": 1, "maximum": 4096}}},
-      family="understanding", lock="none", test_only=True, phase=8,
+      family="understanding", read_only=True, lock="none", test_only=True, phase=8,
       examples=[{"args": {"sort": "military", "limit": 5}}, {"args": {"country": "GER"}}])
 def hoi4_factories(session, args):
     data = session.native_reader.read("hoi4_factories")
@@ -110,7 +110,7 @@ def hoi4_factories(session, args):
                       "state": {"type": "integer", "minimum": 1}, "global": {"type": "boolean"},
                       "query": {"type": "string", "maxLength": 128},
                       "limit": {"type": "integer", "minimum": 1, "maximum": 5000}}},
-      family="understanding", lock="none", test_only=True, phase=8,
+      family="understanding", read_only=True, lock="none", test_only=True, phase=8,
       examples=[{"args": {"global": True}}, {"args": {"country": "GER"}}])
 def hoi4_flags(session, args):
     data = session.native_reader.read("hoi4_flags", args)
