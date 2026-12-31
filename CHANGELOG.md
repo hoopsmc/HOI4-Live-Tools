@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Repaired
+
+- **Console saves on Windows** (desktop server). A stray V from the paste chord no longer ends up in the save
+  name. A save written under a name one or two letters off now ends the wait with `save_name_mismatch` and is
+  left untouched, early enough for the answer to arrive before the client gives up.
+
 ## 1.6.0 - 2026-12-27
 
 HOI4 Live Tools 1.6.0 for Windows and macOS reads the current open beta **1.20.3.0.bb4c (9926)**. The native reader refuses every other build with a message. On Windows, the clock and state tools then use their other sources.
