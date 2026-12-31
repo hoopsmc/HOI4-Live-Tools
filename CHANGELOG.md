@@ -12,6 +12,9 @@
 - Tool replies are smaller: the JSON in a reply is written without indentation or spaces. A script or scenario
   `expect` pattern that matched the indented text needs updating. `hoi4_advance` now states its telemetry
   condition at the start of its description, and the game versions page describes the macOS in-game module correctly.
+- `hoi4-live modlog` turns the lines a mod writes with `log =` into series, milestones, CSV files and a report,
+  with `--help` and clear errors for a missing or empty log and a broken map. [Numbers from your mod's
+  log](docs/MODLOG.md) has a complete example. `python -m hoi4_live.analytics modlog` works as before.
 
 ### Repaired
 
