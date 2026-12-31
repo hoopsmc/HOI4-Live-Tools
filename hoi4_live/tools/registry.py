@@ -7,7 +7,12 @@ A tool declares:
                                campaign_loop (docs grouping)
     lock                       "acting": the dispatcher holds the desktop lock for the whole call
                                "self":   the tool takes the lock itself around the acting part only
-                               "none":   read-only, never touches the desktop
+                               "none":   takes no desktop lock (says nothing about read_only)
+    read_only                  the MCP readOnlyHint: True only for a tool that changes nothing (game, clock,
+                               playset, settings, standing orders, locks, journal, log marks, files it is asked
+                               for). Never derived from `lock`. tests/test_tool_hints.py lists every tool.
+    destructive                the MCP destructiveHint of a tool that is not read-only: True when it can
+                               overwrite, remove or irreversibly spend something
     test_only                  refused in campaign mode (console cheats and other test shortcuts)
     examples                   [{"args": {...}, "note": "..."}] for docs/tools.md and the README
     phase                      the plan phase that delivered it
@@ -31,7 +36,8 @@ PLANNED = {}
 
 
 class Tool:
-    def __init__(self, name, description, schema, handler, family, lock, test_only, examples, phase, annotations):
+    def __init__(self, name, description, schema, handler, family, lock, test_only, examples, phase, annotations,
+                 read_only=False, destructive=False):
         self.name = name
         self.description = description
         self.schema = schema
@@ -42,24 +48,31 @@ class Tool:
         self.examples = examples or []
         self.phase = phase
         self.annotations = annotations or {}
+        self.read_only = read_only
+        self.destructive = destructive
 
     def listing(self):
         entry = {"name": self.name, "description": self.description, "inputSchema": self.schema}
         ann = dict(self.annotations)
-        ann.setdefault("readOnlyHint", self.lock == "none")
+        ann["readOnlyHint"] = self.read_only
+        if not self.read_only:
+            # MCP assumes destructive when the hint is absent, so a writer states both cases.
+            ann["destructiveHint"] = self.destructive
         ann.setdefault("openWorldHint", False)
         entry["annotations"] = ann
         return entry
 
 
 def tool(name, description, schema=None, family="misc", lock="acting", test_only=False, examples=None, phase=1,
-         annotations=None):
+         annotations=None, read_only=False, destructive=False):
     schema = schema or {"type": "object", "properties": {}, "additionalProperties": False}
     schema.setdefault("type", "object")
     schema.setdefault("additionalProperties", False)
     check_schema(schema, name)
     if lock not in ("acting", "self", "none"):
         raise ValueError(f"{name}: bad lock mode {lock}")
+    if read_only and destructive:
+        raise ValueError(f"{name}: a read-only tool cannot be destructive")
 
     def deco(fn):
         if name in _TOOLS:
@@ -90,7 +103,8 @@ def tool(name, description, schema=None, family="misc", lock="acting", test_only
                     with session.ui_mutex:
                         return fn(session, args)
             return fn(session, args)
-        _TOOLS[name] = Tool(name, description, schema, guarded, family, lock, test_only, examples, phase, annotations)
+        _TOOLS[name] = Tool(name, description, schema, guarded, family, lock, test_only, examples, phase, annotations,
+                             read_only, destructive)
         return guarded
     return deco
 
@@ -119,7 +133,7 @@ class ToolResult:
     def to_mcp(self):
         text = self.summary or ""
         if self.data:
-            dumped = json.dumps(self.data, indent=1, ensure_ascii=False, default=str)
+            dumped = json.dumps(self.data, separators=(",", ":"), ensure_ascii=False, default=str)
             text = (text + "\n" + dumped) if text else dumped
         content = [{"type": "text", "text": text or "ok"}]
         for img, mime in self.images:

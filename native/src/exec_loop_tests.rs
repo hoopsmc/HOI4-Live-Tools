@@ -1030,6 +1030,13 @@ fn no_order_is_left_in_flight_without_an_outcome_at_a_stop_a_call_end_or_a_poste
         std::thread::scope(|sc| {
             let t = sc.spawn(|| run_core(&cores, &key, &game, &plan, &lease, &poll, &stop, true));
             std::thread::sleep(std::time::Duration::from_millis(wall));
+            // A slow machine may need longer for its first input order.
+            for _ in 0..1000 {
+                if game.inputs.load(Ordering::Relaxed) > 0 {
+                    break;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
             stop.store(true, Ordering::Relaxed);
             t.join().unwrap();
         });

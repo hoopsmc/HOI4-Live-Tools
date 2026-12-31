@@ -1,6 +1,6 @@
 # Tool reference
 
-Generated from the server's registry (`python -m hoi4_live docs`). Coordinates are game client pixels; `lock` says whether the tool takes the shared desktop lock (`acting`: for the whole call, `self`: only for its acting part, `none`: read-only). The default play mode refuses test tools. [Enable test mode](MOD_TESTING.md#switch-test-mode-on) before starting the server to use them. Campaigns refuse every test tool (`test_tool_not_in_campaign`).
+Generated from the server's registry (`python -m hoi4_live docs`). Coordinates are game client pixels; `lock` says whether the tool takes the shared desktop lock (`acting`: for the whole call, `self`: only for its acting part, `none`: takes no lock; this does not mean the tool changes nothing, see its `readOnlyHint`). The default play mode refuses test tools. [Enable test mode](MOD_TESTING.md#switch-test-mode-on) before starting the server to use them. Campaigns refuse every test tool (`test_tool_not_in_campaign`).
 
 ## Session and safety
 
@@ -989,7 +989,7 @@ _lock: acting_
 
 ### `hoi4_advance`
 
-Run game time until something needs a decision, then say what and what to do about it. Time runs in short chunks; after each the telemetry's daily numbers are compared with the start and the run stops on the first stop_on condition (a technology finished, a focus completed, free civilian or military factories, a war started or ended, states lost or gained, surrender progress, low stability, high political power, low fuel, a change at the front) or when `days` or the date `until` is reached. Popups are answered by the policy (popups: choices = news and one-option events are answered, an event with a real choice stops the run and is returned with its text and options for the agent to answer; rules can pre-decide events by title or text). Fast runs keep the simulation running when they return for routine events or deadlines. The result lists why it returned, what changed, the popups answered and still open, the attention items and the tool calls that answer them; each run is written to the journal. Without the telemetry mod only the date, popups and focus notices stop a run.
+Run game time until something needs a decision, then say what and what to do about it. The stop conditions need the telemetry mod: without it only the date, popups and focus notices stop a run, and campaign and background runs refuse to start. Time runs in short chunks; after each the telemetry's daily numbers are compared with the start and the run stops on the first stop_on condition (a technology finished, a focus completed, free civilian or military factories, a war started or ended, states lost or gained, surrender progress, low stability, high political power, low fuel, a change at the front) or when `days` or the date `until` is reached. Popups are answered by the policy (popups: choices = news and one-option events are answered, an event with a real choice stops the run and is returned with its text and options for the agent to answer; rules can pre-decide events by title or text). Fast runs keep the simulation running when they return for routine events or deadlines. The result lists why it returned, what changed, the popups answered and still open, the attention items and the tool calls that answer them; each run is written to the journal.
 
 _lock: acting_
 
@@ -1016,7 +1016,7 @@ _lock: acting_
 
 ### `hoi4_clock`
 
-The background advance. status: date, whether a background run goes on and its progress, from the telemetry (no screen). join: wait up to wait_s for a background hoi4_advance to stop and return its result (the same as a foreground hoi4_advance); while it still runs the call returns its status. stop: end the run now (the game is paused) and return its result. pause / resume: the game clock alone.
+The game clock and the background advance. status: the in-game date and date_source (the telemetry day record, else the memory reader, else the screen; unknown stays null), whether a background run goes on and its progress. Needs no telemetry mod. join: wait up to wait_s for a background hoi4_advance to stop and return its result (the same as a foreground hoi4_advance); while it still runs the call returns its status. stop: end the run now (the game is paused) and return its result. pause / resume: the game clock alone, also without the mod.
 
 _lock: none_
 

@@ -75,7 +75,7 @@ def hoi4_screenshot(session, args):
           "pattern": {"type": "string", "description": "regex filter (case-insensitive)"},
           "words": {"type": "boolean", "default": False},
           "preprocess": {"type": "string", "enum": ["none", "white_text", "invert"], "default": "none"}}},
-      family="lowlevel", lock="none",
+      family="lowlevel", read_only=True, lock="none",
       examples=[{"args": {"pattern": "Load Game"}}, {"args": {"region": [600, 250, 700, 450]}},
                 {"args": {"region": [1620, 6, 170, 28], "preprocess": "white_text"}, "note": "the date at 1080p"}])
 def hoi4_ocr(session, args):
@@ -109,7 +109,7 @@ def hoi4_ocr(session, args):
           "modifiers": {"type": "array", "items": {"type": "string", "enum": ["shift", "ctrl", "alt"]},
                         "description": "keys held during the click (shift or ctrl to add to a selection)"},
           "verify": VERIFY})},
-      family="lowlevel", lock="acting",
+      family="lowlevel", destructive=True, lock="acting",
       examples=[{"args": {"x": 960, "y": 540}}, {"args": {"text": "Load Game"}}, {"args": {"x": 100, "y": 200, "button": "right"}}])
 def hoi4_click(session, args):
     before = session.grab() if args["verify"] else None
@@ -155,7 +155,7 @@ def hoi4_click(session, args):
           "times": {"type": "integer", "minimum": 1, "maximum": 50, "default": 1},
           "verify": VERIFY},
        "required": ["keys"]},
-      family="lowlevel", lock="acting",
+      family="lowlevel", destructive=True, lock="acting",
       examples=[{"args": {"keys": "esc"}}, {"args": {"keys": "space"}, "note": "pause/unpause"}])
 def hoi4_key(session, args):
     before = session.grab() if args["verify"] else None
@@ -175,7 +175,7 @@ def hoi4_key(session, args):
           "visible": {"type": "string", "minLength": 1},
           "expect": {"type": "string", "minLength": 1},
           "region": REGION}},
-      family="lowlevel", lock="acting", test_only=True)
+      family="lowlevel", destructive=True, lock="acting", test_only=True)
 def hoi4_shortcuts(session, args):
     screen, action = args.get("screen"), args.get("action")
     if action and not screen:
@@ -233,7 +233,7 @@ def hoi4_shortcuts(session, args):
           "enter": {"type": "boolean", "default": False},
           "verify": VERIFY},
        "required": ["text"]},
-      family="lowlevel", lock="acting",
+      family="lowlevel", destructive=True, lock="acting",
       examples=[{"args": {"text": "hoi4live_campaign_1", "enter": True}}])
 def hoi4_type(session, args):
     before = session.grab() if args["verify"] else None
@@ -254,7 +254,7 @@ def hoi4_type(session, args):
       "Mouse wheel at client (x, y): positive notches scroll up / zoom the map in, negative down / out.",
       {"properties": dict(POINT, **{"notches": {"type": "integer", "minimum": -30, "maximum": 30}, "verify": VERIFY}),
        "required": ["x", "y", "notches"]},
-      family="lowlevel", lock="acting",
+      family="lowlevel", destructive=True, lock="acting",
       examples=[{"args": {"x": 960, "y": 540, "notches": -5}, "note": "zoom the map out"}])
 def hoi4_scroll(session, args):
     before = session.grab() if args["verify"] else None
@@ -274,7 +274,7 @@ def hoi4_scroll(session, args):
           "seconds": {"type": "number", "minimum": 0.05, "maximum": 10, "default": 0.6},
           "verify": VERIFY},
        "required": ["x0", "y0", "x1", "y1"]},
-      family="lowlevel", lock="acting",
+      family="lowlevel", destructive=True, lock="acting",
       examples=[{"args": {"x0": 900, "y0": 500, "x1": 700, "y1": 500, "button": "middle"}, "note": "pan the map"}])
 def hoi4_drag(session, args):
     before = session.grab() if args["verify"] else None

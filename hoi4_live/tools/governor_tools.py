@@ -17,7 +17,7 @@ from .registry import ToolResult, tool
           "days": {"type": "integer", "minimum": 1, "maximum": 730, "default": 90},
           "speed": {"type": "integer", "minimum": 1, "maximum": 5, "default": 5},
           "max_seconds": {"type": "integer", "minimum": 30, "maximum": 7200, "default": 900}}},
-      family="campaign_loop", lock="none", phase=8)
+      family="campaign_loop", destructive=True, lock="none", phase=8)
 def hoi4_governor(session, args):
     runtime = governor.get(session)
     action = args["action"]
@@ -44,7 +44,7 @@ def hoi4_governor(session, args):
       {"properties": {
           "predicates": {"type": "array", "minItems": 1, "maxItems": 64, "items": {"type": "object"}},
           "timeout_s": {"type": "number", "minimum": 0, "maximum": 60, "default": 60}},
-       "required": ["predicates"]}, family="campaign_loop", lock="none", phase=8)
+       "required": ["predicates"]}, family="campaign_loop", read_only=True, lock="none", phase=8)
 def hoi4_wait_for(session, args):
     cancel = getattr(getattr(session, "_call", None), "cancel", None)
     result = governor.get(session).wait_for(args["predicates"], args["timeout_s"], cancel)

@@ -208,8 +208,12 @@ def load_map(path_or_doc):
         if path not in shipped_maps():
             raise MapError("no map file %s; the shipped maps are: %s" % (path, ", ".join(shipped_maps())))
         path = os.path.join(MAPS_DIR, path + ".json")
-    with open(path, "r", encoding="utf-8") as f:
-        return compile_map(json.load(f))
+    try:
+        with open(path, "r", encoding="utf-8-sig") as f:
+            doc = json.load(f)
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+        raise MapError("the map %s is not valid UTF-8 JSON: %s" % (path, exc))
+    return compile_map(doc)
 
 
 def _problem(matched, undated, points):

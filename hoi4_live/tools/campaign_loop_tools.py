@@ -96,7 +96,9 @@ def _hours(date_text):
 
 
 @tool("hoi4_advance",
-      "Run game time until something needs a decision, then say what and what to do about it. Time runs in short "
+      "Run game time until something needs a decision, then say what and what to do about it. The stop conditions "
+      "need the telemetry mod: without it only the date, popups and focus notices stop a run, and campaign and "
+      "background runs refuse to start. Time runs in short "
       "chunks; after each the telemetry's daily numbers are compared with the start and the run stops on the first "
       "stop_on condition (a technology finished, a focus completed, free civilian or military factories, a war "
       "started or ended, states lost or gained, surrender progress, low stability, high political power, low fuel, "
@@ -104,8 +106,7 @@ def _hours(date_text):
       "(popups: choices = news and one-option events are answered, an event with a real choice stops the run and is "
       "returned with its text and options for the agent to answer; rules can pre-decide events by title or text). "
       "Fast runs keep the simulation running when they return for routine events or deadlines. The result lists why it returned, what changed, the popups answered and still open, the attention items and "
-      "the tool calls that answer them; each run is written to the journal. Without the telemetry mod only the date, "
-      "popups and focus notices stop a run.",
+      "the tool calls that answer them; each run is written to the journal.",
       {"properties": {
           "days": {"type": "integer", "minimum": 1, "maximum": 730,
                    "description": "run at most this many days (default 14, or up to `until`)"},
@@ -143,7 +144,7 @@ def _hours(date_text):
                      "description": "fast: telemetry-driven clock (no OCR in the loop); screen: the older "
                                     "chunked loop that reads the date by OCR (no telemetry needed); auto: fast "
                                     "when telemetry day records exist"}}},
-      family="campaign_loop", lock="acting", phase=5,
+      family="campaign_loop", destructive=True, lock="acting", phase=5,
       examples=[{"args": {"days": 30}, "note": "a month, stopping at the first decision point"},
                 {"args": {"days": 90, "stop_on": ["war_started", "losing"], "popups": "first"},
                  "note": "quiet period: only wars and a losing war interrupt"},
@@ -244,11 +245,40 @@ def _finish(session, args, res, run=None):
     return out
 
 
+def clock_date(session):
+    """(date, source, telemetry day record). The telemetry record comes first; without a usable one the memory
+    reader, then the date on the screen. Nothing is carried over or estimated: (None, None, None) is unknown."""
+    try:
+        store = session.telemetry                  # campaign mode raises when the mod is absent or not live
+        rec = store.day(store.player())
+    except ToolError:
+        rec = None
+    if rec and not getattr(session, "date_uncertain", False):
+        return rec["_date"], "telemetry", rec
+    try:
+        date = session.memory_snapshot(clock_only=True).get("date")
+        if date:
+            return date, "memory", None
+    except (ToolError, OSError, ValueError):
+        pass
+    try:
+        img = session.grab(focus=False)
+        # A desktop copy of a game that is not in front shows some other window.
+        if session.capturer.last_method != "ddagrab" or session.window.is_foreground():
+            read = topbar.read_date(img, session.ocr)
+            if "error" not in read and read.get("hoi4"):
+                return read["hoi4"], "screen", None
+    except (ToolError, OSError):
+        pass
+    return None, None, None
+
+
 @tool("hoi4_clock",
-      "The background advance. status: date, whether a background run goes on and its progress, from the telemetry "
-      "(no screen). join: wait up to wait_s for a background hoi4_advance to stop and return its result (the same "
+      "The game clock and the background advance. status: the in-game date and date_source (the telemetry day "
+      "record, else the memory reader, else the screen; unknown stays null), whether a background run goes on and "
+      "its progress. Needs no telemetry mod. join: wait up to wait_s for a background hoi4_advance to stop and return its result (the same "
       "as a foreground hoi4_advance); while it still runs the call returns its status. stop: end the run now (the "
-      "game is paused) and return its result. pause / resume: the game clock alone.",
+      "game is paused) and return its result. pause / resume: the game clock alone, also without the mod.",
       {"properties": {
           "action": {"type": "string", "enum": ["status", "join", "stop", "pause", "resume"], "default": "status"},
           "wait_s": {"type": "integer", "minimum": 0, "maximum": 3600, "default": 60}}},
@@ -257,28 +287,30 @@ def _finish(session, args, res, run=None):
 def hoi4_clock(session, args):
     run = getattr(session, "clock", None)
     a = args["action"]
-    store = session.telemetry
-    rec = store.day(store.player())
-    status = {"date": rec["_date"] if rec else None, "n": rec["n"] if rec else None,
+    changed = None
+    if a in ("pause", "resume"):                   # the key and the speed icon only: telemetry plays no part
+        with session.lock.hold("clock"), session.ui_mutex:
+            changed = clock_mod.set_running(session, a == "resume")
+    date, source, rec = clock_date(session)
+    status = {"date": date, "date_source": source, "n": rec["n"] if rec else None,
               "age_s": round(time.time() - rec["_wall"], 1) if rec else None,
               "running_in_background": bool(run and not run.done.is_set())}
+    said = f"{date} (from {source})" if date else "date unknown"
     if run and not run.done.is_set():
         status["progress"] = dict(run.progress)
     if a == "status":
-        return ToolResult(f"clock: {status['date']}" + ("; a background advance is running"
+        return ToolResult(f"clock: {said}" + ("; a background advance is running"
                                                          if status["running_in_background"] else ""), status)
-    if a in ("pause", "resume"):
-        with session.lock.hold("clock"), session.ui_mutex:
-            ok = clock_mod.set_running(session, a == "resume")
-        return ToolResult(f"clock {'running' if a == 'resume' else 'paused'}" if ok else "the clock did not change",
-                          dict(status, changed=ok))
+    if changed is not None:
+        done = f"clock {'running' if a == 'resume' else 'paused'}" if changed else "the clock did not change"
+        return ToolResult(f"{done}; {said}", dict(status, changed=changed))
     if not run:
         raise ToolError("no advance has been started in this session")
     if a == "stop":
         run.stop()
     run.join(args["wait_s"] if a == "join" else 60)
     if not run.done.is_set():
-        return ToolResult(f"the background advance is still running ({status['date']})", status)
+        return ToolResult(f"the background advance is still running ({said})", status)
     if run.error:
         err, run.error = run.error, None
         raise err
@@ -476,7 +508,7 @@ CALL = {"type": "object", "properties": {"tool": {"type": "string"}, "args": {"t
                       "description": "queue rules: stop the run on a failed call (default), or skip the entry "
                                      "(kept under failed) and try the next in the same firing"},
           "min_gap_days": {"type": "integer", "minimum": 0, "maximum": 365, "default": 0}}},
-      family="campaign_loop", lock="none", phase=7,
+      family="campaign_loop", destructive=True, lock="none", phase=7,
       examples=[{"args": {"action": "set", "name": "research", "when": ["research_idle"], "queue": [
           {"tool": "hoi4_research", "args": {"action": "start", "tech": "basic_machine_tools"}},
           {"tool": "hoi4_research", "args": {"action": "start", "tech": "construction1"}}]}},

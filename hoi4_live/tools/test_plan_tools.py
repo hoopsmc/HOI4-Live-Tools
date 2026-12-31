@@ -54,7 +54,7 @@ def _mod_dir(session, plan):
           "claim": {"type": "string"}, "check": {"type": "integer", "minimum": 0},
           "ok": {"type": "boolean"}, "note": {"type": "string", "maxLength": 400}},
        "required": ["op"]},
-      family="testmode", lock="acting", test_only=True,
+      family="testmode", destructive=True, lock="acting", test_only=True,
       examples=[{"args": {"op": "validate", "plan": {"format": "hoi4-test-plan/1", "id": "t1", "claims": [
           {"id": "C1", "says": "my_mod.1 fires", "act": [{"fire_event": "my_mod.1", "tag": "GER"}],
            "expect": [{"event_open": "my_mod.1"}]}]}}},

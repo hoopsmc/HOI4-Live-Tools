@@ -301,7 +301,7 @@ through the same per-build tables as the tool modules first.
 | Telemetry mod (`hoi4live_telemetry`) | what game script can see: political power, stability, war support, manpower, factories, divisions, ships, planes, resources, equipment, research, focus, wars, states, events | daily or weekly lines in `game.log` | stable: game script changes rarely | identical on all three | changes the game checksum (no ironman achievements; in multiplayer every player needs the mod); cannot see the interface, positions of units or orders |
 | Saves (`save_as_binary=no`) | the complete strategic state: countries, states, armies and divisions with templates and locations, air wings, ships, production, construction, research, focus, wars | parsing takes seconds to minutes; only as fresh as the last save | version-proof | identical on all three | text saves must be enabled; the binary format is not documented |
 | Screen and OCR | what is visible | slow (a capture and recognition per read) | survives most patches; interface changes break it | per-system capture and OCR | needs screen-recording permission; misreads are possible |
-| Code injected into the game | everything | fast | breaks every patch | per system | rejected: invasive, and the project never writes to the game's memory |
+| Code injected into the game (the [in-game module](IN_GAME_MODULE.md)) | reads, and player commands through the game's own checks | fast | needs proof on each build | macOS only | optional module, off by default: nothing loads it unless you start the game with it. It makes [one documented store](dev/BRIDGE_WRITE_EXCEPTION.md) into game memory |
 
 ## Windows
 

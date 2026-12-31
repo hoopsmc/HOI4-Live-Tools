@@ -12,6 +12,7 @@ start with [Testing a mod or scenario](MOD_TESTING.md).
 | [Play a campaign](CAMPAIGN_GUIDE.md) | the step-by-step guide for players: `hoi4-live play` from the first command to the report |
 | [Plans and the executor](PLAYING.md) | how the agent plays: the plan, the executor, the player, the strategist |
 | [Testing a mod or scenario](MOD_TESTING.md) | the agentic modding workflow: load, play to a date, read the state, report |
+| [Numbers from your mod's log](MODLOG.md) | `hoi4-live modlog`: series, milestones and a report from the lines your mod logs |
 | [Playing a mod the tools have never seen](LEARNING.md) | reading what a mod adds, learning its panels, saving skills |
 | [The in-game command module](IN_GAME_MODULE.md) | the experimental macOS module: what it does, how to use it |
 | [Tool reference](TOOL_REFERENCE.md) | every native tool with its arguments (generated from the runtime's schema) |

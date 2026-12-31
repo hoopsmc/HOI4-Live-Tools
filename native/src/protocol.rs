@@ -454,6 +454,7 @@ pub(crate) fn full_catalogue() -> Value {
         list.retain(|t| more.iter().all(|m| m["name"] != t["name"]));
         list.extend(more);
         list.extend(crate::test_tools::tools());
+        crate::tool_hints::apply(list);
     }
     value
 }
@@ -546,11 +547,17 @@ fn tools(commands: Option<&dyn Commands>) -> Value {
             .as_array_mut()
             .unwrap()
             .extend(commands.tools());
-        return value;
+        return hinted(value);
     }
     #[cfg(not(target_os = "macos"))]
     if let Some(list) = value["tools"].as_array_mut() {
         list.extend(crate::launch::macos::reads::tools());
+    }
+    hinted(value)
+}
+fn hinted(mut value: Value) -> Value {
+    if let Some(list) = value["tools"].as_array_mut() {
+        crate::tool_hints::apply(list);
     }
     value
 }
