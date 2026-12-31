@@ -171,10 +171,14 @@ def run(session, commands, keep_open=False, read=True):
             session.check_cancel()
             session.input.key("end")
             session.input.key("backspace", times=40, delay=0.008)   # clear any leftover input
-            clipboard.set_text(cmd)
+            # The V of the paste chord can also arrive as typed text ("save name" reached the game as "save namev").
+            # So paste one space more and press Backspace: it takes the space, or the stray V, and a space left at
+            # the end does not belong to any argument.
+            clipboard.set_text(cmd + " ")
             time.sleep(0.05)
             session.input.key("ctrl+v")
             time.sleep(0.25)
+            session.input.key("backspace")
             session.input.key("enter")
             time.sleep(0.7)
             entry = {"command": cmd}
