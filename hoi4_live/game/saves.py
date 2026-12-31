@@ -6,7 +6,6 @@ Only saves named with the configured prefix (hoi4live_) are ever written; other 
 
 import os
 import re
-import sys
 import time
 
 from ..errors import ToolError
@@ -49,17 +48,59 @@ def prefixed(session, name):
     return name if name.startswith(prefix) else prefix + name
 
 
-def _observe_write(path, unexpected):
+# hoi4_save must answer before an MCP client gives up on the call (usually after 180 s).
+SAVE_DEADLINE = 150
+
+
+def _edits(a, b):
+    """Letters added, lost or changed between two names."""
+    row = list(range(len(b) + 1))
+    for i, x in enumerate(a, 1):
+        prev, row[0] = row[0], i
+        for j, y in enumerate(b, 1):
+            prev, row[j] = row[j], min(row[j] + 1, row[j - 1] + 1, prev + (x != y))
+    return row[-1]
+
+
+def _near_saves(path):
+    """{path: (mtime, size)} of the saves whose names differ from the requested one by one or two letters."""
+    folder, want = os.path.split(path)
+    want = want.lower()
+    found = {}
     try:
-        return path, os.stat(path)
+        names = os.listdir(folder)
+    except OSError:
+        return found
+    for name in names:
+        low = name.lower()
+        if low.endswith(".hoi4") and abs(len(low) - len(want)) <= 2 and 0 < _edits(low, want) <= 2:
+            other = os.path.join(folder, name)
+            try:
+                st = os.stat(other)
+            except OSError:
+                continue
+            found[other] = (st.st_mtime, st.st_size)
+    return found
+
+
+def _observe_write(path, t0, known):
+    """(file, stat) of the requested save once it is new, else of a near name written since `known` was taken."""
+    try:
+        st = os.stat(path)
+        if st.st_mtime >= t0 - 1:
+            return path, st
     except FileNotFoundError:
-        if not unexpected:
-            raise
-        return unexpected, os.stat(unexpected)
+        pass
+    if known is not None:
+        for other, sig in _near_saves(path).items():
+            if sig[0] >= t0 - 1 and known.get(other) != sig:
+                return other, os.stat(other)
+    return None, None
 
 
-def wait_written(path, t0, timeout=180, session=None, stable=2.5, *, unexpected=None):
-    """Wait until the file exists, is newer than t0 and its size is stable."""
+def wait_written(path, t0, timeout=180, session=None, stable=2.5, *, known=None):
+    """Wait until the file exists, is newer than t0 and its size is stable. With `known` (_near_saves from before
+    the save), a near name that the game wrote instead ends the wait with save_name_mismatch."""
     last = None
     stable_since = None
     deadline = time.time() + timeout
@@ -68,8 +109,8 @@ def wait_written(path, t0, timeout=180, session=None, stable=2.5, *, unexpected=
             session.check_cancel()
             session.report(f"waiting for {os.path.basename(path)}")
         try:
-            observed, st = _observe_write(path, unexpected)
-            if st.st_mtime >= t0 - 1:
+            observed, st = _observe_write(path, t0, known)
+            if st:
                 sig = (observed, st.st_size, st.st_mtime)
                 if sig == last:
                     stable_since = stable_since or time.time()
@@ -77,7 +118,7 @@ def wait_written(path, t0, timeout=180, session=None, stable=2.5, *, unexpected=
                         if observed != path:
                             raise ToolError(
                                 f"Found {os.path.basename(observed)} instead of {os.path.basename(path)}. "
-                                "No save accepted. Use a fresh name.",
+                                "That file is left as it is and not used. Save again under a new name.",
                                 {"error": "save_name_mismatch", "expected": os.path.basename(path),
                                  "observed": os.path.basename(observed)})
                         return st
@@ -87,7 +128,8 @@ def wait_written(path, t0, timeout=180, session=None, stable=2.5, *, unexpected=
         except OSError:
             last = stable_since = None
         time.sleep(0.5)
-    raise ToolError(f"the save {os.path.basename(path)} was not written within {timeout} s")
+    raise ToolError(f"the save {os.path.basename(path)} was not written within {timeout:.0f} s",
+                    {"error": "save_not_written", "expected": os.path.basename(path)})
 
 
 def save(session, name, overwrite=True):
@@ -95,13 +137,7 @@ def save(session, name, overwrite=True):
     path = save_path(session, name)
     if os.path.exists(path) and not overwrite:
         raise ToolError(f"{name}.hoi4 exists and overwrite is false")
-    # A Windows console save was seen with a trailing V. Only watch a
-    # previously absent sibling, and never load, rename or retry over it.
-    unexpected = None
-    if sys.platform == "win32" and session.mode == "test":
-        sibling = save_path(session, name + "v")
-        if not os.path.lexists(sibling):
-            unexpected = sibling
+    known = _near_saves(path)
     t0 = time.time()
     if session.mode == "test":
         console.run(session, [f"save {name}"], read=False)
@@ -109,7 +145,8 @@ def save(session, name, overwrite=True):
     else:
         menu.save_via_dialog(session, name)
         method = "dialog"
-    st = wait_written(path, t0, session.cfg["timeouts"]["save_seconds"], session, unexpected=unexpected)
+    wait = min(session.cfg["timeouts"]["save_seconds"], max(5, SAVE_DEADLINE - (time.time() - t0)))
+    st = wait_written(path, t0, wait, session, known=known)
     out = {"name": name, "path": path, "size_mb": round(st.st_size / 1048576, 1), "method": method}
     try:
         with SaveFile(path, use_cache=False) as sf:
