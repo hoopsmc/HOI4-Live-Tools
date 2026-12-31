@@ -5,25 +5,16 @@
 </p>
 
 <p align="center">
-  <a href="https://hoi4factory.app"><img src="https://hoi4factory.app/img/workshop/cards/website.gif" width="100%" alt="HOI4 Factory website · Tools, downloads and tutorials"></a>
+  <a href="https://hoi4factory.app"><img src="https://hoi4factory.app/img/workshop/cards/website.gif" width="100%" alt="HOI4 Factory website"></a>
+  <a href="https://docs.hoi4factory.app/hoi4-live-tools/"><img src="https://hoi4factory.app/img/workshop/cards/docs.gif" width="100%" alt="Documentation"></a>
+  <a href="https://discord.gg/rAXesGcT2t"><img src="https://hoi4factory.app/img/workshop/cards/discord.gif" width="100%" alt="HOI4 Factory Discord"></a>
+  <a href="https://www.youtube.com/@ChaosRedux"><img src="https://hoi4factory.app/img/workshop/cards/youtube.gif" width="100%" alt="Chaos Redux on YouTube"></a>
 </p>
 
 <p align="center">
   <a href="https://github.com/hoopsmc/HOI4-Live-Tools/releases"><img alt="Download" src="https://img.shields.io/github/v/release/hoopsmc/HOI4-Live-Tools?include_prereleases&label=Download&logo=github&color=2ea44f"></a>
-  <a href="https://discord.gg/rAXesGcT2t"><img alt="Discord" src="https://img.shields.io/badge/Discord-Join%20Community-7289da?logo=discord&logoColor=white"></a>
-  <a href="https://www.youtube.com/@ChaosRedux"><img alt="YouTube" src="https://img.shields.io/badge/YouTube-Chaos%20Redux-ff0000?logo=youtube&logoColor=white"></a>
   <a href="https://ko-fi.com/hoopsmccann"><img alt="Ko-fi" src="https://img.shields.io/badge/Ko--fi-Support%20the%20Project-ff5e5b?logo=kofi&logoColor=white"></a>
   <a href="https://github.com/hoopsmc/HOI4-Live-Tools/issues"><img alt="Issues" src="https://img.shields.io/badge/Bugs%20%26%20Ideas-Issues-24292f?logo=github&logoColor=white"></a>
-</p>
-
-<p align="center">
-  <a href="#test-my-mod">Test my mod</a> ·
-  <a href="#what-it-can-do">What it can do</a> ·
-  <a href="#hoi4-factory-tools">Factory tools</a> ·
-  <a href="#install">Install</a> ·
-  <a href="#play-a-campaign">Campaigns</a> ·
-  <a href="docs/TOOL_REFERENCE.md">Tool reference</a> ·
-  <a href="#documentation">Documentation</a>
 </p>
 
 [![Front lines and army orders in a Hearts of Iron IV campaign](https://hoi4factory.app/img/workshop/live.gif)](https://hoi4factory.app/blog/hoi4-live-tools/loop-orders.mp4)
@@ -57,10 +48,6 @@ your modding agent fixes.
 > [switch test mode on](docs/MOD_TESTING.md#switch-test-mode-on) once: then every tool is open and no campaign rule
 > applies. On macOS, start the game with your mods first; the agent attaches to it.
 > [Testing a mod](docs/MOD_TESTING.md) has the details, test plans and the report format.
-
-<p align="center">
-  <a href="https://discord.gg/rAXesGcT2t"><img src="https://hoi4factory.app/img/workshop/cards/discord.gif" width="100%" alt="Join the HOI4 Factory Discord"></a>
-</p>
 
 ## What it can do
 
@@ -268,10 +255,6 @@ game's files or saves, and is off unless you start the game with it: [The in-gam
 The kit’s `hoi4-live-playtest` skill calls Live Tools to check your changes in the running game. See the [integration guide](docs/integration.md) for registration and configuration.
 
 ## Documentation
-
-<p align="center">
-  <a href="https://docs.hoi4factory.app/hoi4-live-tools/"><img src="https://hoi4factory.app/img/workshop/cards/docs.gif" width="100%" alt="Open the hoi4-live-tools documentation"></a>
-</p>
 
 | Page | For |
 | --- | --- |
