@@ -6,6 +6,11 @@
   `expect` pattern that matched the indented text needs updating. `hoi4_advance` now states its telemetry
   condition at the start of its description, and the game versions page describes the macOS in-game module correctly.
 
+### Repaired
+
+- **Starting from the lobby** (desktop server). START is pressed once it is lit, held like a person's click,
+  and pressed again while the lobby stays up, three times in all. Loading a save from the front end does the same.
+
 ## 1.6.0 - 2026-12-27
 
 HOI4 Live Tools 1.6.0 for Windows, macOS and Linux x86_64 reads the current open beta **1.20.3.0.bb4c (9926)**. The native reader refuses every other build with a message. On Windows, the clock and state tools then use their other sources.
