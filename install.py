@@ -11,6 +11,7 @@
     python install.py play --continue       the next segment of a campaign, from the save the last run wrote
     python install.py stop                  end the running campaign (report written, the game keeps running)
     python install.py report [RUN]          the run against the bar: audit from its files, gate from the game
+    python install.py modlog --log GAME_LOG --map MAP.json --out DIR    a mod's log lines into series and a report
     python install.py mcp                   the hoi4-live-play MCP server (what the clients start; stdio)
     python install.py game-dir FOLDER       record where the game is, when the Steam library search misses it
     python install.py status
@@ -32,7 +33,7 @@ What is installed where a build exists for the computer:
 Layout of an install (default prefix %LOCALAPPDATA%\\hoi4-live-tools on Windows,
 ~/Library/Application Support/hoi4-live-tools on macOS, ~/.local/share/hoi4-live-tools on Linux):
 
-    hoi4-live      the command: doctor, play, stop, report, mcp, update, uninstall, status, game-dir (hoi4-live.cmd on
+    hoi4-live      the command: doctor, play, stop, report, modlog, mcp, update, uninstall, status, game-dir (hoi4-live.cmd on
                    Windows)
     app\\            the program (hoi4-live-tools.cmd on Windows, hoi4-live-tools elsewhere: what clients start)
     native\\         hoi4-live-native (.exe on Windows) and platform files
@@ -1392,6 +1393,35 @@ def cmd_report(args, out):
     return run_app_module(prefix, argv, "report")
 
 
+def cmd_modlog(prefix, rest):
+    """A mod's log lines into series and a report: the analytics modlog of the installed program, run from the
+    user's own folder so that relative --log, --map and --out paths mean what they say."""
+    app = os.path.join(prefix, "app")
+    if not os.path.isfile(os.path.join(app, "hoi4_live", "analytics", "__main__.py")):
+        raise InstallError(f"no install with the modlog command at {prefix}; run: {COMMAND} update", EXIT_USAGE)
+    # -c puts the current folder first on the path: drop it, so a hoi4_live folder there cannot shadow the install.
+    code = ("import runpy, sys; del sys.path[0]; "
+            "runpy.run_module('hoi4_live.analytics', run_name='__main__', alter_sys=True)")
+    env = dict(os.environ, PYTHONPATH=app, PYTHONIOENCODING="utf-8", HOI4_LIVE_COMMAND="1")
+    return subprocess.run([sys.executable, "-c", code, "modlog", *rest], env=env).returncode
+
+
+def split_modlog(argv):
+    """(arguments before `modlog`, its own arguments), or None for every other command. The installed command
+    passes --prefix first; everything after `modlog` (--help too) belongs to it."""
+    i = 0
+    while i < len(argv):
+        if argv[i] == "modlog":
+            return argv[:i], argv[i + 1:]
+        if argv[i] in ("--prefix", "--home"):
+            i += 2
+        elif argv[i].startswith(("--prefix=", "--home=")) or argv[i] == "--quiet":
+            i += 1
+        else:
+            return None
+    return None
+
+
 def cmd_mcp(args, out):
     """The hoi4-live-play MCP server on this process's standard streams (what the clients start)."""
     prefix = os.path.abspath(args.prefix or default_prefix())
@@ -1561,8 +1591,8 @@ def cmd_status(args, out):
     return EXIT_OK if installed else EXIT_FAILED
 
 
-COMMANDS = ("install", "update", "doctor", "play", "start", "stop", "report", "mcp", "game-dir", "status", "register",
-            "unregister", "uninstall")
+COMMANDS = ("install", "update", "doctor", "play", "start", "stop", "report", "modlog", "mcp", "game-dir", "status",
+            "register", "unregister", "uninstall")
 
 
 def build_parser():
@@ -1618,7 +1648,11 @@ def build_parser():
 
 def main(argv=None):
     parser = build_parser()
-    args = parser.parse_args(argv)
+    argv = list(sys.argv[1:] if argv is None else argv)
+    modlog = split_modlog(argv)
+    args = parser.parse_args(argv if modlog is None else modlog[0])
+    if modlog is not None:
+        args.command = "modlog"
     if args.command is None:
         if os.environ.get("HOI4_LIVE_COMMAND"):
             # The installed command with no argument explains itself; it never reinstalls by accident.
@@ -1636,6 +1670,7 @@ def main(argv=None):
     out = Output(args.quiet)
     handlers = {"install": cmd_install, "update": cmd_update, "doctor": cmd_doctor, "play": cmd_play,
                 "stop": cmd_stop, "report": cmd_report, "mcp": cmd_mcp, "start": cmd_start,
+                "modlog": lambda args, out: cmd_modlog(args.prefix, modlog[1]),
                 "game-dir": cmd_game_dir,
                 "register": cmd_register,
                 "unregister": cmd_unregister, "uninstall": cmd_uninstall, "status": cmd_status}

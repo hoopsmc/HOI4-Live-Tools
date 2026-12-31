@@ -26,6 +26,7 @@ The role comes from HOI4_ANALYTICS_ROLE (default analyst); the role player may n
 
 import argparse
 import json
+import os
 import sys
 
 from . import anomalies, compare as compare_mod, experiment, gamehour, registry, report
@@ -109,15 +110,19 @@ def build_parser():
     m2 = sub.add_parser("manifest", help="validate an experiment manifest")
     m2.add_argument("file")
 
-    g = sub.add_parser("modlog", help="mod metric lines of a game.log: import, save evidence and report")
-    g.add_argument("--log", required=True)
+    g = sub.add_parser("modlog", help="mod metric lines of a game.log: import, save evidence and report",
+                       description="Turn the numbers a mod writes with log = into series, milestones, CSV files and "
+                                   "report.html. A JSON map says which lines to read. See docs/MODLOG.md.")
+    if os.environ.get("HOI4_LIVE_COMMAND"):          # started as `hoi4-live modlog`
+        g.prog = "hoi4-live modlog"
+    g.add_argument("--log", required=True, help="the game.log to read (in the logs folder of the game's user folder)")
     g.add_argument("--map", required=True, help="map file, or the name of a shipped map: "
                                                 + ", ".join(game_log.shipped_maps()))
-    g.add_argument("--out", required=True)
+    g.add_argument("--out", required=True, help="folder for report.html, the CSV files, summary.json and the store")
     g.add_argument("--saves", help="folder of save copies (*.hoi4): game date, size and sha256 of each")
     g.add_argument("--store", help="library store (default OUT/library.sqlite; OMNI maps use omni.sqlite beside)")
-    g.add_argument("--run-name")
-    g.add_argument("--label")
+    g.add_argument("--run-name", help="name of this run in the store")
+    g.add_argument("--label", help="free text stored with the run")
     g.add_argument("--harness", help="the run harness's JSON record of the run's exit (cause of a non-terminal log)")
 
     ig = sub.add_parser("icg-import", help="import an IC Graphs collector output file (every country's daily IC; "
@@ -154,9 +159,14 @@ def build_parser():
 
 
 def modlog(args):
-    import os
+    if not os.path.isfile(args.log):
+        raise ValueError("no log file at %s; the game writes game.log into the logs folder of its user folder"
+                         % os.path.abspath(args.log))
+    if not os.path.getsize(args.log):
+        raise ValueError("the log %s is empty; run the game with the mod until it has written its log lines"
+                         % os.path.abspath(args.log))
+    m = game_log.load_map(args.map)                  # before --out: a bad map leaves nothing behind
     os.makedirs(args.out, exist_ok=True)
-    m = game_log.load_map(args.map)
     lib = args.store or os.path.join(args.out, "library.sqlite")
     conn = game_log.open_target(lib, m)
     try:

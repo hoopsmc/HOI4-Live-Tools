@@ -277,6 +277,7 @@ The kit’s `hoi4-live-playtest` skill calls Live Tools to check your changes in
 | --- | --- |
 | [Install](docs/INSTALL.md) and [Troubleshooting](docs/TROUBLESHOOTING.md) | installing on every system, MCP clients, common problems |
 | [Testing a mod or scenario](docs/MOD_TESTING.md) | the testing workflow, test plans and the report |
+| [Numbers from your mod's log](docs/MODLOG.md) | `hoi4-live modlog`: series, milestones and a report from the lines your mod logs |
 | [Playing a mod the tools have never seen](docs/LEARNING.md) | reading what a mod adds, learning its panels, saving skills |
 | [Play a campaign](docs/CAMPAIGN_GUIDE.md) and [Plans and the executor](docs/PLAYING.md) | `hoi4-live play` from the first command to the report |
 | [Campaign playbook](skills/hoi4-campaign-playbook/SKILL.md) | the strategy and the FAIR and META rules the agent plays by |

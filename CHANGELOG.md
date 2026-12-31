@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `hoi4-live modlog` turns the lines a mod writes with `log =` into series, milestones, CSV files and a report,
+  with `--help` and clear errors for a missing or empty log and a broken map. [Numbers from your mod's
+  log](docs/MODLOG.md) has a complete example. `python -m hoi4_live.analytics modlog` works as before.
+
 ## 1.6.0 - 2026-12-27
 
 HOI4 Live Tools 1.6.0 for Windows, macOS and Linux x86_64 reads the current open beta **1.20.3.0.bb4c (9926)**. The native reader refuses every other build with a message. On Windows, the clock and state tools then use their other sources.
