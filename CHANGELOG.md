@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Tool replies are smaller: the JSON in a reply is written without indentation or spaces. A script or scenario
+  `expect` pattern that matched the indented text needs updating. `hoi4_advance` now states its telemetry
+  condition at the start of its description, and the game versions page describes the macOS in-game module correctly.
+
 ## 1.6.0 - 2026-12-27
 
 HOI4 Live Tools 1.6.0 for Windows, macOS and Linux x86_64 reads the current open beta **1.20.3.0.bb4c (9926)**. The native reader refuses every other build with a message. On Windows, the clock and state tools then use their other sources.

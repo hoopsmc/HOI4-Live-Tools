@@ -119,7 +119,7 @@ class ToolResult:
     def to_mcp(self):
         text = self.summary or ""
         if self.data:
-            dumped = json.dumps(self.data, indent=1, ensure_ascii=False, default=str)
+            dumped = json.dumps(self.data, separators=(",", ":"), ensure_ascii=False, default=str)
             text = (text + "\n" + dumped) if text else dumped
         content = [{"type": "text", "text": text or "ok"}]
         for img, mime in self.images:
