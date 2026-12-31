@@ -167,7 +167,7 @@ Full reference with every argument: [docs/tools.md](tools.md) (generated from th
 | military | `hoi4_army` | armies, army groups, templates and unassigned divisions (save) and the army cards; the template list; the division designer (duplicate, rename, add or remove battalions, save); recruit and deploy; create an army from the divisions in a state, assign divisions, put a general in command, rename, group armies |
 | | `hoi4_orders` | an army's battle plan: front line against the country holding a named state, offensive or spearhead line through a named state, execute, hold, delete; status from the toolbar, the execute button, telemetry, the map tooltip and the save (war score, captured provinces) |
 | | `hoi4_navy_air` | fleets and air wings (save); a fleet's mission in a named sea region; an air wing's mission over a state |
-| campaign loop | `hoi4_clock` | the background advance: status, join, stop, pause, resume (telemetry, no screen) |
+| campaign loop | `hoi4_clock` | the background advance: status (date and its source), join, stop; pause and resume need no telemetry |
 | | `hoi4_standing` | standing orders the clock executes (research, focus, construction, production queues on stop conditions) |
 | | `hoi4_peace` | the peace conference: status, take (all states or named), submit, exit |
 | | `hoi4_advance` | run time in short chunks until a decision point (technology done, focus completed, free factories, war started or ended, states lost, losing, low stability ...), answer events by policy (news and one-option events automatically, real choices returned to the agent, rules by title or text), then report what changed, the attention items and the tool calls that answer them |

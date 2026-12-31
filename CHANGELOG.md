@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `hoi4_clock` no longer needs the telemetry mod. Pause and resume work without it, also in a campaign. Without a
+  day record the date comes from the memory reader, then from the screen, and `date_source` names which one. A
+  date no source can tell stays null.
+
 ## 1.6.0 - 2026-12-27
 
 HOI4 Live Tools 1.6.0 for Windows, macOS and Linux x86_64 reads the current open beta **1.20.3.0.bb4c (9926)**. The native reader refuses every other build with a message. On Windows, the clock and state tools then use their other sources.

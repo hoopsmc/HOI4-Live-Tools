@@ -1016,7 +1016,7 @@ _lock: acting_
 
 ### `hoi4_clock`
 
-The background advance. status: date, whether a background run goes on and its progress, from the telemetry (no screen). join: wait up to wait_s for a background hoi4_advance to stop and return its result (the same as a foreground hoi4_advance); while it still runs the call returns its status. stop: end the run now (the game is paused) and return its result. pause / resume: the game clock alone.
+The game clock and the background advance. status: the in-game date and date_source (the telemetry day record, else the memory reader, else the screen; unknown stays null), whether a background run goes on and its progress. Needs no telemetry mod. join: wait up to wait_s for a background hoi4_advance to stop and return its result (the same as a foreground hoi4_advance); while it still runs the call returns its status. stop: end the run now (the game is paused) and return its result. pause / resume: the game clock alone, also without the mod.
 
 _lock: none_
 
