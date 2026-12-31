@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## 1.7.0 - 2026-12-31
+
+HOI4 Live Tools is a free MCP server that lets your coding agent use the running game Hearts of Iron IV: it
+launches the game, tests your mods, reads the campaign, gives orders like a player and plays whole campaigns.
+Windows and macOS have the desktop tools. Linux x86_64 has game reads. The native readers are for the open beta
+**1.20.3.0.bb4c (9926)**.
 
 - Tool hints are accurate. Every tool that changes something (the clock, the playset, settings, the governor,
   standing orders, the desktop lock, the journal, log marks, files) is now listed with `readOnlyHint` false, and
@@ -14,12 +19,17 @@
   condition at the start of its description, and the game versions page describes the macOS in-game module correctly.
 - `hoi4-live modlog` turns the lines a mod writes with `log =` into series, milestones, CSV files and a report,
   with `--help` and clear errors for a missing or empty log and a broken map. [Numbers from your mod's
-  log](docs/MODLOG.md) has a complete example. `python -m hoi4_live.analytics modlog` works as before.
+  log](https://github.com/hoopsmc/HOI4-Live-Tools/blob/master/docs/MODLOG.md) has a complete example. `python -m hoi4_live.analytics modlog` works as before.
 
 ### Repaired
 
 - **Starting from the lobby** (desktop server). START is pressed once it is lit, held like a person's click,
   and pressed again while the lobby stays up, three times in all. Loading a save from the front end does the same.
+
+### Known limit
+
+On Windows, a save made through the game console can still get a slightly wrong name, and the save call then
+fails.
 
 ## 1.6.0 - 2026-12-27
 

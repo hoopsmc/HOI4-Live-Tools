@@ -226,7 +226,7 @@ jobs:
             echo
             echo "### Install $version"
             echo
-            echo "Download and run the [Windows installer]($files/install.ps1). Use it again to upgrade from 1.5.2."
+            echo "Download and run the [Windows installer]($files/install.ps1). Use it again to upgrade an earlier install."
             case "$PLATFORMS" in
               *macos*linux*) echo "Use [install.sh]($files/install.sh) on macOS and Linux." ;;
               *macos*) echo "Use [install.sh]($files/install.sh) on macOS." ;;
