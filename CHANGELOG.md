@@ -7,6 +7,11 @@
   writers state `destructiveHint`. Each value comes from an explicit list, so clients that run read-only tools
   without asking no longer run these.
 
+### Repaired
+
+- **Starting from the lobby** (desktop server). START is pressed once it is lit, held like a person's click,
+  and pressed again while the lobby stays up, three times in all. Loading a save from the front end does the same.
+
 ## 1.6.0 - 2026-12-27
 
 HOI4 Live Tools 1.6.0 for Windows, macOS and Linux x86_64 reads the current open beta **1.20.3.0.bb4c (9926)**. The native reader refuses every other build with a message. On Windows, the clock and state tools then use their other sources.
