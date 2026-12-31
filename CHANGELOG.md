@@ -6,6 +6,9 @@
   standing orders, the desktop lock, the journal, log marks, files) is now listed with `readOnlyHint` false, and
   writers state `destructiveHint`. Each value comes from an explicit list, so clients that run read-only tools
   without asking no longer run these.
+- `hoi4_clock` no longer needs the telemetry mod. Pause and resume work without it, also in a campaign. Without a
+  day record the date comes from the memory reader, then from the screen, and `date_source` names which one. A
+  date no source can tell stays null.
 
 ### Repaired
 
