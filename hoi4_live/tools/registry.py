@@ -7,7 +7,7 @@ A tool declares:
                                campaign_loop (docs grouping)
     lock                       "acting": the dispatcher holds the desktop lock for the whole call
                                "self":   the tool takes the lock itself around the acting part only
-                               "none":   read-only, never touches the desktop
+                               "none":   takes no desktop lock (says nothing about read_only)
     read_only                  the MCP readOnlyHint: True only for a tool that changes nothing (game, clock,
                                playset, settings, standing orders, locks, journal, log marks, files it is asked
                                for). Never derived from `lock`. tests/test_tool_hints.py lists every tool.

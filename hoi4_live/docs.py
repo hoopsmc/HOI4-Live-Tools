@@ -34,7 +34,7 @@ def write_tools_md(path=None):
     out = ["# Tool reference", "",
            "Generated from the server's registry (`python -m hoi4_live docs`). Coordinates are game client pixels; "
            "`lock` says whether the tool takes the shared desktop lock (`acting`: for the whole call, `self`: only "
-           "for its acting part, `none`: read-only). The default play mode refuses test tools. "
+           "for its acting part, `none`: takes no lock; this does not mean the tool changes nothing, see its `readOnlyHint`). The default play mode refuses test tools. "
            "[Enable test mode](MOD_TESTING.md#switch-test-mode-on) before starting the server to use them. "
            "Campaigns refuse every test tool (`test_tool_not_in_campaign`).", ""]
     for fam, title in FAMILIES:
