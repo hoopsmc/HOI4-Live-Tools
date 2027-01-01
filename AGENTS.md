@@ -60,3 +60,9 @@ cargo test --manifest-path native/Cargo.toml --locked
 - Keep game files, saves, recordings, call logs, journals, dumps, credentials, private mod data and personal paths
   out of Git. Third-party code keeps its licence, NOTICE entry and file headers.
 - Releases: [docs/dev/RELEASING.md](docs/dev/RELEASING.md); the workflow only creates drafts.
+
+## Run and project state
+
+- Follow [installation](docs/INSTALL.md) for your platform. The installed server runs as `hoi4-live mcp`.
+- Read [project status](docs/STATUS.md) for platform evidence. Check [the tool reference](docs/TOOL_REFERENCE.md) for current capabilities and open GitHub issues and pull requests for planned changes.
+- Read the matching [development skill](.claude/skills/) and [helper profile](.claude/agents/). Campaign skills live separately under [skills](skills/).
