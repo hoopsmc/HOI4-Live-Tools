@@ -5,7 +5,8 @@
 //! of the install. Without enabled mods the install is used as before.
 //!
 //! Sources, all read-only: the user folder (`HOI4_USERDIR`, else the running game's
-//! `-userdir=` argument, else the platform default), its `dlc_load.json` `enabled_mods`, and
+//! `-userdir=` argument, else the platform default; on Windows `gameDataPath` in the game's
+//! `launcher-settings.json`, else Documents), its `dlc_load.json` `enabled_mods`, and
 //! each mod's `.mod` descriptor (`path`, `replace_path`).
 use std::{
     collections::{BTreeMap, HashMap},
@@ -83,6 +84,76 @@ pub(super) fn userdir(exe: &str) -> Option<PathBuf> {
     if let Some(d) = std::env::var_os("HOI4_USERDIR") {
         return Some(PathBuf::from(d));
     }
+    #[cfg(windows)]
+    return windows_userdir(Path::new(exe).parent()?);
+    #[cfg(not(windows))]
+    posix_userdir(exe)
+}
+
+/// The user folder named by `gameDataPath` in a `launcher-settings.json` text. The Windows game
+/// follows this setting and ignores `-userdir=`. `documents` stands for `%USER_DOCUMENTS%`; a
+/// relative path is taken from the game folder. None when the value holds another variable.
+#[cfg(any(windows, test))]
+pub(super) fn settings_userdir(text: &str, game: &Path, documents: &Path) -> Option<PathBuf> {
+    let settings: serde_json::Value =
+        serde_json::from_str(text.trim_start_matches('\u{feff}')).ok()?;
+    let raw = settings["gameDataPath"].as_str()?.trim();
+    let raw = raw.replace("%USER_DOCUMENTS%", &documents.to_string_lossy());
+    (!raw.is_empty() && !raw.contains('%')).then(|| game.join(raw))
+}
+
+#[cfg(windows)]
+fn windows_userdir(game: &Path) -> Option<PathBuf> {
+    let documents = documents_folder()?;
+    std::fs::read_to_string(game.join("launcher-settings.json"))
+        .ok()
+        .and_then(|text| settings_userdir(&text, game, &documents))
+        .or_else(|| Some(documents.join("Paradox Interactive/Hearts of Iron IV")))
+        .filter(|d| d.is_dir())
+}
+
+/// The Documents folder of this account, also where OneDrive or the user moved it.
+#[cfg(windows)]
+fn documents_folder() -> Option<PathBuf> {
+    use std::os::windows::ffi::OsStringExt;
+    #[repr(C)]
+    struct Guid(u32, u16, u16, [u8; 8]);
+    const DOCUMENTS: Guid = Guid(
+        0xFDD3_9AD0,
+        0x238F,
+        0x46AF,
+        [0xAD, 0xB4, 0x6C, 0x85, 0x48, 0x03, 0x69, 0xC7],
+    );
+    #[link(name = "shell32")]
+    extern "system" {
+        fn SHGetKnownFolderPath(
+            id: *const Guid,
+            flags: u32,
+            token: isize,
+            out: *mut *mut u16,
+        ) -> i32;
+    }
+    #[link(name = "ole32")]
+    extern "system" {
+        fn CoTaskMemFree(memory: *mut u16);
+    }
+    let mut out = std::ptr::null_mut();
+    // SAFETY: `out` receives a zero-ended string owned by this call, freed once below.
+    unsafe {
+        let code = SHGetKnownFolderPath(&DOCUMENTS, 0, 0, &mut out);
+        let path = (code == 0 && !out.is_null()).then(|| {
+            let length = (0..).take_while(|&i| *out.add(i) != 0).count();
+            PathBuf::from(std::ffi::OsString::from_wide(std::slice::from_raw_parts(
+                out, length,
+            )))
+        });
+        CoTaskMemFree(out);
+        path
+    }
+}
+
+#[cfg(not(windows))]
+fn posix_userdir(exe: &str) -> Option<PathBuf> {
     // The running game's own argument (the process list holds every user's command lines;
     // only lines starting with this executable are looked at).
     if let Ok(out) = std::process::Command::new("ps")
@@ -152,9 +223,16 @@ pub(super) fn disabled_dlcs(exe: &str) -> Option<Vec<String>> {
 /// Relative file path -> source file, for the layered folders: the install, then each mod in
 /// order (its replace_paths first remove what is below them).
 pub(super) fn merge(install: &Path, mods: &[ModDescriptor]) -> BTreeMap<String, PathBuf> {
+    merge_folders(install, mods, &LAYERED)
+}
+fn merge_folders(
+    install: &Path,
+    mods: &[ModDescriptor],
+    folders: &[&str],
+) -> BTreeMap<String, PathBuf> {
     let mut files: BTreeMap<String, PathBuf> = BTreeMap::new();
     let add_tree = |root: &Path, files: &mut BTreeMap<String, PathBuf>| {
-        for top in LAYERED {
+        for &top in folders {
             walk(&root.join(top), top, files);
         }
     };
@@ -205,29 +283,61 @@ fn materialise(files: &BTreeMap<String, PathBuf>, root: &Path) -> std::io::Resul
     Ok(())
 }
 
+/// The enabled mods of a user folder whose own folder exists, in load order.
+fn loaded_mods(user: &Path) -> Vec<ModDescriptor> {
+    let Ok(text) = std::fs::read_to_string(user.join("dlc_load.json")) else {
+        return Vec::new();
+    };
+    parse_enabled_mods(&text)
+        .iter()
+        .filter_map(|d| {
+            let text = std::fs::read_to_string(user.join(d)).ok()?;
+            parse_descriptor(&text, user)
+        })
+        .filter(|m| m.path.is_dir())
+        .collect()
+}
+
+/// The calendar of the running game: its defines and bookmarks as its enabled mods leave them.
+/// Reads only these files in place, so it needs no merged content folder.
+pub(crate) fn calendar(exe: &str) -> Option<crate::calendar::Window> {
+    let install = super::mapdata::install_dir(exe).ok()?;
+    let mods = userdir(exe).map_or_else(Vec::new, |user| loaded_mods(&user));
+    calendar_of(&install, &mods)
+}
+fn calendar_of(install: &Path, mods: &[ModDescriptor]) -> Option<crate::calendar::Window> {
+    let files = merge_folders(install, mods, &["common/defines", "common/bookmarks"]);
+    let read = |folder: &str, ending: &str| -> Vec<String> {
+        files
+            .iter()
+            .filter(|(name, _)| {
+                name.strip_prefix(folder)
+                    .is_some_and(|rest| !rest.contains('/') && rest.ends_with(ending))
+            })
+            .filter_map(|(_, path)| std::fs::read(path).ok())
+            .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
+            .collect()
+    };
+    crate::calendar::content_window_of(
+        &read("common/defines/", ".lua"),
+        &read("common/bookmarks/", ".txt"),
+    )
+}
+
 /// The merged content folder for the running game's enabled mods, or None without mods (the
-/// install is used) or when the mods cannot be read.
+/// install is used) or when the mods cannot be read. Windows has no links without extra rights,
+/// and a copy of the whole content is too large, so the install is used there.
 pub(super) fn content_dir(install: &Path, exe: &str) -> Option<PathBuf> {
+    if cfg!(windows) {
+        return None;
+    }
     static CACHE: OnceLock<Mutex<HashMap<PathBuf, Option<PathBuf>>>> = OnceLock::new();
     let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
     if let Some(found) = cache.lock().ok()?.get(install) {
         return found.clone();
     }
     let built = (|| {
-        let user = userdir(exe)?;
-        let enabled =
-            parse_enabled_mods(&std::fs::read_to_string(user.join("dlc_load.json")).ok()?);
-        if enabled.is_empty() {
-            return None;
-        }
-        let mods: Vec<ModDescriptor> = enabled
-            .iter()
-            .filter_map(|d| {
-                let text = std::fs::read_to_string(user.join(d)).ok()?;
-                parse_descriptor(&text, &user)
-            })
-            .filter(|m| m.path.is_dir())
-            .collect();
+        let mods = loaded_mods(&userdir(exe)?);
         if mods.is_empty() {
             return None;
         }
@@ -297,6 +407,60 @@ mod tests {
             Some(PathBuf::from("/Users/a/My Runs/w12/userdata"))
         );
         assert_eq!(userdir_argument("/x/hoi4"), None);
+    }
+    #[test]
+    fn the_windows_user_folder_comes_from_the_launcher_settings() {
+        let (game, documents) = (Path::new("/game"), Path::new("/me/Documents"));
+        let read = |value: &str| {
+            let text = format!("\u{feff}{{\"gameDataPath\": \"{value}\"}}");
+            settings_userdir(&text, game, documents)
+        };
+        assert_eq!(
+            read("%USER_DOCUMENTS%/Paradox Interactive/Hearts of Iron IV"),
+            Some(documents.join("Paradox Interactive/Hearts of Iron IV"))
+        );
+        assert_eq!(read("profile"), Some(game.join("profile")));
+        assert_eq!(read("%OTHER%/x"), None);
+        assert_eq!(read(""), None);
+        assert_eq!(settings_userdir("{}", game, documents), None);
+    }
+    #[test]
+    fn the_calendar_follows_the_defines_and_bookmarks_of_the_loaded_mods() {
+        let base = std::env::temp_dir().join(format!("modlayer-calendar-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        for (p, t) in [
+            (
+                "install/common/defines/00_defines.lua",
+                "NGame = { START_DATE = \"1936.1.1.12\", END_DATE = \"1949.1.1.1\" }",
+            ),
+            (
+                "install/common/bookmarks/a.txt",
+                "bookmarks = { bookmark = { date = 1936.1.1.12 } }",
+            ),
+            (
+                "mod/common/defines/zz_mod.lua",
+                "NDefines.NGame.START_DATE = \"1748.1.1.12\"\nNDefines.NGame.END_DATE = \"1800.1.1.1\"",
+            ),
+            (
+                "mod/common/bookmarks/b.txt",
+                "bookmarks = { bookmark = { date = 1748.1.1.12 } }",
+            ),
+            ("user/mod/test.mod", "path = \"../mod\"\nreplace_path = \"common/bookmarks\""),
+            ("user/dlc_load.json", "{\"enabled_mods\": [\"mod/test.mod\"]}"),
+        ] {
+            let f = base.join(p);
+            std::fs::create_dir_all(f.parent().unwrap()).unwrap();
+            std::fs::write(f, t).unwrap();
+        }
+        let years = |mods: &[ModDescriptor]| {
+            let w = calendar_of(&base.join("install"), mods).unwrap();
+            (w.first_year, w.last_year)
+        };
+        assert_eq!(years(&[]), (1936, 2000));
+        let mods = loaded_mods(&base.join("user"));
+        assert_eq!(mods.len(), 1);
+        assert_eq!(years(&mods), (1748, 1851));
+        let _ = std::fs::remove_dir_all(&base);
     }
     #[test]
     fn mods_override_files_and_replace_path_hides_a_folder() {

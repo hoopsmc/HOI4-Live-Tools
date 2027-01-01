@@ -406,8 +406,8 @@ fn testing_session(commands: Option<&dyn Commands>) -> bool {
     *seen = Some((path, len, modified, testing));
     testing
 }
-/// The loaded game's calendar window from its content files (the install, or the merged view of
-/// its enabled mods), cached per executable; None when the files cannot be read.
+/// The loaded game's calendar window from its defines and bookmarks (the install's, as its
+/// enabled mods leave them), cached per executable; None when the files cannot be read.
 fn game_calendar(exe: &str) -> Option<crate::calendar::Window> {
     type Seen = std::collections::HashMap<String, Option<crate::calendar::Window>>;
     static SEEN: std::sync::OnceLock<std::sync::Mutex<Seen>> = std::sync::OnceLock::new();
@@ -415,9 +415,7 @@ fn game_calendar(exe: &str) -> Option<crate::calendar::Window> {
     if let Some(w) = seen.lock().ok()?.get(exe) {
         return *w;
     }
-    let w = crate::launch::macos::game_content(exe)
-        .ok()
-        .and_then(|found| crate::calendar::content_window(&found.content));
+    let w = crate::launch::macos::modlayer::calendar(exe);
     if let Ok(mut s) = seen.lock() {
         s.insert(exe.to_string(), w);
     }

@@ -15,7 +15,6 @@
 // the game can start) always fails explicitly with `invalid_date`.
 use crate::error::{Error, Result};
 use serde::Serialize;
-use std::path::Path;
 const EPOCH: i64 = 43_800_000;
 const HOURS_PER_DAY: i64 = 24;
 const DAYS_PER_YEAR: i64 = 365;
@@ -257,29 +256,6 @@ pub fn content_window_of(defines: &[String], bookmarks: &[String]) -> Option<Win
         from_game: true,
     })
 }
-/// The calendar window of a content folder (the install, or the merged mod view).
-pub fn content_window(dir: &Path) -> Option<Window> {
-    let read = |sub: &str, ext: &str| -> Vec<String> {
-        let mut files: Vec<_> = std::fs::read_dir(dir.join(sub))
-            .map(|d| {
-                d.flatten()
-                    .map(|e| e.path())
-                    .filter(|p| p.extension().is_some_and(|x| x == ext))
-                    .collect()
-            })
-            .unwrap_or_default();
-        files.sort();
-        files
-            .iter()
-            .filter_map(|p| std::fs::read(p).ok())
-            .map(|b| String::from_utf8_lossy(&b).into_owned())
-            .collect()
-    };
-    content_window_of(
-        &read("common/defines", "lua"),
-        &read("common/bookmarks", "txt"),
-    )
-}
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -342,34 +318,6 @@ mod tests {
             (w.first_year, w.last_year),
             (CAMPAIGN.first_year, CAMPAIGN.last_year)
         );
-    }
-    #[test]
-    fn a_content_folder_is_read_in_file_name_order() {
-        let dir = std::env::temp_dir().join(format!("e244-calendar-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(dir.join("common/defines")).unwrap();
-        std::fs::create_dir_all(dir.join("common/bookmarks")).unwrap();
-        let w = |p: &str, t: &str| std::fs::write(dir.join(p), t).unwrap();
-        w(
-            "common/defines/00_defines.lua",
-            "NDefines = {\nNGame = {\n\tSTART_DATE = \"1936.1.1.12\",\n\tEND_DATE = \"1949.1.1.1\",\n",
-        );
-        w(
-            "common/defines/zz_e244_calendar.lua",
-            "NDefines.NGame.START_DATE = \"1748.1.1.12\"\n",
-        );
-        w("common/defines/notes.txt", "START_DATE = \"1000.1.1.1\"\n");
-        w(
-            "common/bookmarks/the_gathering_storm.txt",
-            "bookmarks = {\n\tbookmark = {\n\t\tdate = 1748.1.1.12\n\t}\n}\n",
-        );
-        let got = content_window(&dir).unwrap();
-        std::fs::remove_dir_all(&dir).unwrap();
-        assert_eq!(
-            (got.first_year, got.last_year, got.from_game),
-            (1748, 2000, true)
-        );
-        assert_eq!(content_window(&dir), None);
     }
     #[test]
     fn a_later_defines_file_overrides_the_start_date() {

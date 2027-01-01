@@ -155,7 +155,7 @@ mod menu_guard;
 mod mgmt;
 mod mio_act;
 mod mios;
-mod modlayer;
+pub(crate) mod modlayer;
 mod naval;
 mod navalact;
 mod navalui;
