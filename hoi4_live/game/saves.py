@@ -25,27 +25,29 @@ def save_path(session, name):
     return os.path.join(saves_dir(session), base + ".hoi4")
 
 
-def _save_folders(session):
-    """A hidden game can load its own saves, those of earlier hidden games and the person's."""
-    if not hidden.of(session):
-        return [saves_dir(session)]
-    from ..hidden import folder
-    own = hidden.own_cfg(session)
-    return [saves_dir(session), str(folder.root(own) / "saves"), own.saves_dir]
+def _save_files(session):
+    """A hidden game can load its own saves, those of earlier hidden games and the person's, by name the newest."""
+    game = hidden.of(session)
+    if game:
+        from ..hidden import folder
+        return [str(path) for path, _ in folder.saves_for(hidden.own_cfg(session), game.folder).values()]
+    d = saves_dir(session)
+    return [os.path.join(d, f) for f in os.listdir(d)] if os.path.isdir(d) else []
 
 
 def list_saves(session, pattern=None, limit=50):
     rx = re.compile(pattern, re.I) if pattern else None
-    rows, seen = [], set()
-    for d, f in ((d, f) for d in _save_folders(session) if os.path.isdir(d) for f in os.listdir(d)):
-        if not f.lower().endswith(".hoi4") or f in seen:
+    rows = []
+    for path in _save_files(session):
+        d, f = os.path.split(path)
+        if not f.lower().endswith(".hoi4"):
             continue
         if rx and not rx.search(f):
             continue
-        seen.add(f)
-        st = os.stat(os.path.join(d, f))
+        st = os.stat(path)
         rows.append({"name": f[:-5], "size_mb": round(st.st_size / 1048576, 1), "mtime": st.st_mtime,
-                     "modified": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(st.st_mtime))})
+                     "modified": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(st.st_mtime)),
+                     **({"folder": d} if hidden.of(session) else {})})
     rows.sort(key=lambda r: -r["mtime"])
     return rows[:limit]
 
@@ -196,7 +198,8 @@ def _load_hidden(session, game, name, timeout):
     rep = game.load(base, max(900, timeout or session.cfg["timeouts"]["load_seconds"]), session.report)
     return {"loaded": base, "date_on_screen": rep["clock"]["hoi4"], "save_date": rep["date"], "player": rep["player"],
             "player_in_game": rep["clock"]["player"], "date_matches": True, "seconds": rep["seconds"],
-            "load_seen_to_begin": rep["clock"]["load_began"]}
+            "load_seen_to_begin": rep["clock"]["load_began"], "save_folder": rep["folder"],
+            "save_written": rep["written"]}
 
 
 def _same_date(save_date, screen_date):

@@ -8,6 +8,7 @@ import contextlib
 import functools
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -136,6 +137,50 @@ class WholeWay(WithStandin):
         self.assertEqual(listing(self.game_dir), before)
         self.assertTrue((self.where / "hidden" / "saves" / "hoi4live_probe.hoi4").is_file())
         self.assertEqual(self.session.cfg.user_dir, str(self.user))
+
+
+class PersonalSaves(WithStandin):
+    def write(self, days):
+        """The person's own game writes its save, `days` after the start."""
+        mine, kept = self.user / "save games" / "mine.hoi4", self.where / "hidden" / "saves" / "hoi4live_probe.hoi4"
+        words = kept.read_text(encoding="utf-8")
+        hour = int(re.search(r"(?m)^standin=(\d+)", words).group(1))
+        words = words.replace(f"standin={hour}", f"standin={hour + 24 * days}")
+        mine.write_text(words.replace("1936.1.1.12", f"1936.1.{1 + days}.12"), encoding="utf-8")
+        return listing(mine.parent)
+
+    def load(self, save="mine"):
+        loaded = self.call("hoi4_load", save=save)
+        return loaded["date_on_screen"], loaded["save_folder"]
+
+    def test_the_newest_save_is_loaded_and_the_persons_files_stay(self):
+        own, kept = self.user / "save games", self.where / "hidden" / "saves"
+        self.call("hoi4_launch", mods=[], country="RED")
+        self.call("hoi4_save", name="probe")
+        self.call("hoi4_shutdown", confirm=True)
+        before = self.write(5)
+        self.call("hoi4_launch", mods=[])
+        self.assertEqual(self.load(), ("1936.1.6.12", str(own)))
+        self.assertEqual(listing(own), before)
+        before = self.write(10)                         # again, while the same hidden game runs
+        self.assertEqual(self.load(), ("1936.1.11.12", str(own)))
+        self.call("hoi4_shutdown", confirm=True)
+        self.assertEqual(listing(own), before)
+        self.assertEqual([p.name for p in kept.iterdir()], ["hoi4live_probe.hoi4"])     # a loaded copy is not kept
+        self.write(15)
+        os.utime(kept / "hoi4live_probe.hoi4", (1, 1))
+        (own / "hoi4live_probe.hoi4").write_bytes((own / "mine.hoi4").read_bytes())
+        before = listing(own)
+        self.call("hoi4_launch", mods=[])
+        self.assertEqual(self.load(), ("1936.1.16.12", str(own)))
+        self.assertEqual(self.load("hoi4live_probe"), ("1936.1.16.12", str(own)))        # newer than the kept one
+        rows = {row["name"]: row["folder"] for row in self.call("hoi4_status")["recent_saves"]}
+        self.assertEqual(rows, {"mine": str(own), "hoi4live_probe": str(own)})
+        self.call("hoi4_time", action="step", days=1)
+        self.call("hoi4_save", name="probe")                        # now this game wrote the copied name
+        self.call("hoi4_shutdown", confirm=True)
+        self.assertEqual(listing(own), before)
+        self.assertIn(b"1936.1.17.12", (kept / "hoi4live_probe.hoi4").read_bytes())
 
 
 class CampaignMode(WithStandin):

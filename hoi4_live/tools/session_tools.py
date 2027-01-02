@@ -580,6 +580,8 @@ def hoi4_load(session, args):
         rep["telemetry_days_dropped"] = session.telemetry_days_dropped
     img = session.grab()
     res = ToolResult(f"loaded {rep['loaded']}: map date {rep['date_on_screen']} (save {rep.get('save_date')})", rep)
+    if rep.get("save_folder"):
+        res.summary += f", from {rep['save_folder']}, written {rep['save_written']}"
     if rep.get("date_matches") is False:
         res.summary += " - WARNING: date differs from the save header"
     return attach(res, session, img, "after_load")

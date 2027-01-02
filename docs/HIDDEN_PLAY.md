@@ -89,6 +89,8 @@ A hidden game ends
 
 `hoi4-live status` lists the hidden games that run now. `hoi4-live stop` ends them. Saves are kept in
 `%LOCALAPPDATA%\hoi4-live-hidden\saves` and can be loaded again by name.
+Your own saves can be loaded too and are never changed. When a name exists in both places the newer save is used, and
+the answer names its folder and time.
 
 ## Watch the game instead
 

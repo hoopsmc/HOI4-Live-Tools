@@ -686,13 +686,12 @@ class HiddenGame(Hidden):
     def load(self, name, seconds=900, report=lambda text: None):
         """Load a save with the game's own window and prove it: a new session, the save's date and country."""
         from ..state.savefile import SaveFile
-        path = self.folder.saves / (name + ".hoi4")
-        if not path.is_file():
-            source = find_save(self.cfg, name)
-            if not source:
-                raise HiddenError(f"there is no save named {name}", "save_missing")
-            import shutil
-            shutil.copyfile(source, path)
+        source = find_save(self.cfg, name, self.folder)
+        if not source:
+            raise HiddenError(f"there is no save named {name}", "save_missing")
+        written = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(source.stat().st_mtime))
+        path = source if source.parent == self.folder.saves else self.folder.copy_save_in(source)
+        name = path.stem
         with SaveFile(str(path), use_cache=False) as file:
             header = file.header()
         want = (".".join(str(int(n)) for n in header["date"].split(".")[:4]), header["player"])
@@ -721,7 +720,8 @@ class HiddenGame(Hidden):
             if exc.code not in ("busy", "no_answer"):
                 raise
         seen = self.wait_loaded(seconds, report, before, want)
-        return {"clock": seen, "date": want[0], "player": want[1], "seconds": round(time.monotonic() - started, 1)}
+        return {"clock": seen, "date": want[0], "player": want[1], "seconds": round(time.monotonic() - started, 1),
+                "folder": str(source.parent), "written": written}
 
     def _pick_save(self, name, window):
         end = time.monotonic() + 20

@@ -184,14 +184,42 @@ class RunFolder:
 
     # ------------------------------------------------------------------ remove
     def keep_saves(self):
-        """Move the saves of this game to the shared folder of hidden saves."""
+        """Move the saves this game wrote to the shared folder of hidden saves. A copy that was only loaded stays out."""
         kept = []
         for save in self.saves.glob("*.hoi4") if self.saves.is_dir() else ():
+            if self.only_copied(save):
+                continue
             target = self.base / "saves" / save.name
             target.parent.mkdir(exist_ok=True)
             os.replace(save, target)
             kept.append(str(target))
         return kept
+
+    def only_copied(self, save):
+        """True when `save` was copied in to be loaded and the game has not written it since."""
+        return self.record.get("copied", {}).get(save.name.lower()) == mark_of(save)
+
+    def copy_save_in(self, source):
+        """Put the save where this game can load it. Noted in the record, so that it holds after a crash too."""
+        source, target = Path(source), self.saves / Path(source).name
+        if self.only_copied(target) and mark_of(target) == mark_of(source):
+            return target
+        part = target.with_suffix(".part")
+        for _ in range(20):
+            mark = mark_of(source)
+            shutil.copy2(source, part)
+            if mark_of(source) == mark == mark_of(part):
+                break
+            time.sleep(0.5)                         # somebody writes it right now
+        else:
+            part.unlink()
+            raise ToolError(f"{source} is being written. Load it again in a moment.", {"error": "save_busy"})
+        if target.is_file() and not self.only_copied(target):
+            (self.base / "saves").mkdir(exist_ok=True)
+            os.replace(target, self.base / "saves" / target.name)   # this game wrote it, so it is kept
+        self.note(copied=dict(self.record.get("copied", {}), **{target.name.lower(): mark}))
+        os.replace(part, target)
+        return target
 
     def remove(self, keep_logs_in=None):
         """Take the folder away. Returns the kept saves. Links go first, as links."""
@@ -230,12 +258,35 @@ def runs(base):
     return [RunFolder(base, path.name[4:]) for path in sorted(base.glob("run-*")) if path.is_dir()] if base.is_dir() else []
 
 
-def find_save(cfg, name):
-    """A save for a hidden game: kept from an earlier one, else from the person's own folder. Read only."""
-    for folder in (root(cfg) / "saves", Path(cfg.saves_dir)):
-        if (folder / (name + ".hoi4")).is_file():
-            return folder / (name + ".hoi4")
-    return None
+def mark_of(path):
+    """Size and time of a file. A list, because it is compared with what JSON gives back."""
+    try:
+        found = os.stat(path)
+    except OSError:
+        return None
+    return [found.st_size, found.st_mtime_ns]
+
+
+def saves_for(cfg, run=None):
+    """The saves a hidden game can load: its own, those of earlier hidden games and the person's. One for each name,
+    the newest. The copy of a save that was only loaded counts where no original is left. Reads only."""
+    newest, copies = {}, []
+    for folder in filter(None, (run and run.saves, root(cfg) / "saves", Path(cfg.saves_dir))):
+        for path in folder.glob("*.hoi4") if folder.is_dir() else ():
+            mark = mark_of(path)
+            if not mark:
+                continue
+            if run and folder == run.saves and run.only_copied(path):
+                copies.append((path, mark))
+            elif path.name.lower() not in newest or newest[path.name.lower()][1][1] < mark[1]:
+                newest[path.name.lower()] = (path, mark)
+    for path, mark in copies:
+        newest.setdefault(path.name.lower(), (path, mark))
+    return newest
+
+
+def find_save(cfg, name, run=None):
+    return saves_for(cfg, run).get(name.lower() + ".hoi4", (None,))[0]
 
 
 def playset_mods(user_dir, name):
