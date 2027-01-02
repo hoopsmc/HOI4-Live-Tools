@@ -324,7 +324,8 @@ class ToolLevel(Folders):
         session.window = mock.Mock()
         session.window.find.return_value = False
         session.platform = mock.Mock()
-        base = {"restart": False, "debug": False, "wait_menu": False, "timeout_s": 60, "prepare_dlc": False}
+        base = {"restart": False, "debug": False, "wait_menu": False, "timeout_s": 60, "prepare_dlc": False,
+                "visible": True, "attach": False}
         p1, p2 = self.patches()                # no running game on the machine that runs the tests
         with p1, p2, mock.patch.object(session_tools.process, "user_dir_check", return_value=mismatch),                 mock.patch.object(session_tools.process, "crash_dirs", return_value=set()),                 mock.patch.object(session_tools.process, "launch", side_effect=ToolError("no exe")) as launch:
             with self.assertRaises(ToolError) as cm:
@@ -342,7 +343,8 @@ class ToolLevel(Folders):
         session = self.make_session()
         session.window = mock.Mock()
         session.window.find.return_value = True
-        args = {"restart": True, "debug": False, "wait_menu": False, "timeout_s": 60, "prepare_dlc": False}
+        args = {"restart": True, "debug": False, "wait_menu": False, "timeout_s": 60, "prepare_dlc": False,
+                "visible": True, "attach": False}
         with mock.patch.object(session_tools.process, "user_dir_check", return_value=mismatch), \
                 mock.patch.object(session_tools.process, "running_pids", return_value=[7]), \
                 mock.patch.object(session_tools.menu, "quit_to_desktop") as quit_game:
@@ -357,7 +359,8 @@ class ToolLevel(Folders):
         session.window.find.return_value = False
         session.platform = mock.Mock()
         p1, p2 = self.patches()
-        args = {"restart": False, "debug": False, "wait_menu": False, "timeout_s": 60, "prepare_dlc": True}
+        args = {"restart": False, "debug": False, "wait_menu": False, "timeout_s": 60, "prepare_dlc": True,
+                "visible": True, "attach": False}
         with p1, p2, mock.patch.object(session_tools.process, "crash_dirs", return_value=set()), \
                 mock.patch.object(session_tools.process, "launch", side_effect=ToolError("no exe")):
             with self.assertRaises(ToolError):
@@ -376,7 +379,8 @@ class ToolLevel(Folders):
             seen["db"] = self.get(self.target, "launcher-v2.sqlite")
             raise ToolError("stop here")
         p1, p2 = self.patches()
-        args = {"restart": False, "debug": True, "wait_menu": False, "timeout_s": 60, "prepare_dlc": True}
+        args = {"restart": False, "debug": True, "wait_menu": False, "timeout_s": 60, "prepare_dlc": True,
+                "visible": True, "attach": False}
         with p1, p2, mock.patch.object(session_tools.process, "crash_dirs", return_value=set()), \
                 mock.patch.object(session_tools.process, "launch", side_effect=fake_launch):
             with self.assertRaises(ToolError):

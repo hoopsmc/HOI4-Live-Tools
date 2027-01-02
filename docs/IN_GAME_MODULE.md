@@ -7,7 +7,7 @@ interface does. The result is the same as a click, only faster and more precise 
 order or a research choice in milliseconds instead of seconds of clicking).
 
 > **Experimental.** The module is new. It is off unless you start the game with it, and every tool still works
-> without it. Use it in your own single-player games only.
+> without it.
 
 ## What it does and does not do
 
@@ -15,8 +15,7 @@ order or a research choice in milliseconds instead of seconds of clicking).
   says no, nothing is posted and the tool reports the refusal.
 - It **never edits game state, the game's files or your saves**. It does not change any value in memory: the game
   executes the command itself.
-- It **works in single player only.** Every command checks that the session is a single-player one and refuses
-  otherwise.
+- It **checks the session** before every command and refuses one it may not act in.
 - It **reads only your own country's information**, like the tools do.
 - It is **not affiliated with or endorsed by Paradox Interactive**. Loading a module into the game is your choice;
   it is off by default.

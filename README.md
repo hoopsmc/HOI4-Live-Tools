@@ -21,7 +21,7 @@
 
 The campaign clip shows an order to take Poland on macOS. [Live Tools wiki](https://hoi4factory.app/wiki/tools/live-tools)
 
-Use Claude Code, Codex, Cursor, OpenCode or another MCP client to launch the game, load a save, test an event and check the error log. Campaign play uses a separate set of rules for player actions.
+Use Claude Code, Codex, Cursor, OpenCode or another MCP client to launch the game, load a save, test an event and check the error log. On Windows the game runs hidden, so you keep your screen, mouse and keyboard ([how it works](docs/HIDDEN_PLAY.md)). Campaign play uses a separate set of rules for player actions.
 
 > [!TIP]
 > On Windows and macOS, select **HOI4 Live Tools** in [desktop Setup](https://hoi4factory.app/downloads). On Linux x86_64, [install the native reader separately](docs/INSTALL.md#linux). It can inspect game state while you play.
@@ -34,7 +34,7 @@ Live Tools lets the agent check a mod’s recent changes against what happens in
 | --- | --- |
 | **Finds what changed** | Reads your mod and its recent changes (events, focuses, decisions, ideas, interface windows, localisation, scripted effects and triggers) and turns them into claims to check. |
 | **Checks the files first** | Missing localisation in every language the mod ships, undefined sprites, missing textures, unknown event ids, flags read but never set. |
-| **Gets into the game** | Launches the game with your mod in debug mode, or attaches to the game you started, then starts or loads a game as the right country. |
+| **Gets into the game** | Launches the game with your mod, on Windows without a window, or attaches to the game you started, then starts or loads a game as the right country. |
 | **Exercises the content** | Fires your events and answers every option, takes focuses and decisions, checks triggers and `available` blocks, opens your interface windows and sets up situations with effects and the console. |
 | **Plays through time** | Runs the game forward to the dates that matter while it watches `error.log`, `game.log` and the screen. |
 | **Reports with evidence** | A report your modding agent can act on without seeing the game: verdict per claim, each finding with file and line or panel and element, the log line, a screenshot, the game date and the steps to reproduce. |
@@ -57,7 +57,7 @@ your modding agent fixes.
       <h3>Test mods</h3>
       Derives a test plan from what changed, or follows one your modding agent sends. Console, effects, events,
       trigger and focus checks, screenshots, <code>error.log</code> and <code>game.log</code>, run as one test plan
-      by <code>hoi4_test</code>, with a structured report. On Windows it also launches the game with your playset,
+      by <code>hoi4_test</code>, with a structured report. On Windows it also launches the game hidden with your playset,
       sweeps the screen for missing localisation and fires a whole event namespace.
     </td>
     <td width="50%" valign="top">
@@ -124,7 +124,7 @@ The native runtime's tools by family; every tool, with its arguments, is in the 
 
 ### From the command line
 
-You need Python 3.9 or newer and an MCP client. 1.7.0 for Windows, macOS and Linux x86_64 reads the current open beta **1.20.3.0.bb4c (9926)**.
+You need Python 3.9 or newer and an MCP client. 1.8.0 for Windows, macOS and Linux x86_64 reads the current open beta **1.20.3.0.bb4c (9926)**.
 The native reader refuses every other build with a message. On Windows, the clock and state tools then use their other sources.
 On Linux, [start the game with Live Tools](docs/OWNED_LINUX_LAUNCHER.md). Your agent can read the game while you play.
 Use `hoi4-live start --test` to check script flags, variables and factory counts across countries.
@@ -132,13 +132,13 @@ Use `hoi4-live start --test` to check script flags, variables and factory counts
 macOS and [Linux x86_64](docs/INSTALL.md#linux) (Linux requires glibc 2.35 or newer):
 
 ```sh
-curl -fsSL https://github.com/hoopsmc/HOI4-Live-Tools/releases/download/v1.7.0/install.sh | sh
+curl -fsSL https://github.com/hoopsmc/HOI4-Live-Tools/releases/download/v1.8.0/install.sh | sh
 ```
 
 Windows (PowerShell):
 
 ```powershell
-irm https://github.com/hoopsmc/HOI4-Live-Tools/releases/download/v1.7.0/install.ps1 | iex
+irm https://github.com/hoopsmc/HOI4-Live-Tools/releases/download/v1.8.0/install.ps1 | iex
 ```
 
 The installer checks every file against the release checksums, installs for your user and registers the servers
@@ -161,7 +161,7 @@ changes a system setting.
 
 <br>
 
-Download [hoi4-live-tools-1.7.0.zip](https://github.com/hoopsmc/HOI4-Live-Tools/releases/download/v1.7.0/hoi4-live-tools-1.7.0.zip),
+Download [hoi4-live-tools-1.8.0.zip](https://github.com/hoopsmc/HOI4-Live-Tools/releases/download/v1.8.0/hoi4-live-tools-1.8.0.zip),
 unpack it and run `python3 install.py`
 (Windows: `python install.py`) in that folder. The installer downloads the matching native runtime on supported systems.
 
@@ -189,12 +189,14 @@ Every system and client, step by step: [Install](docs/INSTALL.md). Windows usage
 | | macOS (Apple silicon) | Windows | [Linux x86_64](docs/INSTALL.md#linux) |
 | --- | --- | --- | --- |
 | Runtime | Native runtime, over 200 tools | Python server with native reads and screen controls | Native reader |
+| The game you see | on your screen | [hidden](docs/HIDDEN_PLAY.md), or on your screen when you ask for it | on your screen |
 | Mod testing | yes | yes, including your launcher playset | flags, variables and factory counts with `hoi4-live start --test` |
 | Campaigns (`hoi4-live play`) | yes | through the Python server | no |
 | Game version | 1.20.3.0.bb4c (9926) | 1.20.3.0.bb4c (9926) | 1.20.3.0.bb4c (9926) |
-| New in 1.7.0 | clock without the telemetry mod, smaller replies, reports from your mod's log | the same, and START in the lobby is pressed again when it is ignored | no new reads |
+| New in 1.8.0 | the game may start while Steam runs | hidden play, on by default | the game may start while Steam runs |
 
-On **Windows**, the server reads the date and factory counts directly from a running single-player game.
+On **Windows**, the game [starts hidden](docs/HIDDEN_PLAY.md): no window, no sound, and your own game stays yours.
+Ask your agent for a visible game when you want to watch. The server reads the date and factory counts directly from the running game.
 It checks which keys work for built-in controls with the active playset and keyboard profile.
 The agent can click a mod button by its visible label and locate a state by name or ID through the game's Find window.
 In [test mode](docs/MOD_TESTING.md#switch-test-mode-on), it can inspect a new country's factories,
@@ -228,13 +230,13 @@ run stands; `hoi4-live stop` ends it. A long campaign continues in segments from
 the agent plays.
 
 > [!IMPORTANT]
-> Campaigns are played fair. **FAIR** (the default) follows common multiplayer house rules; **META** allows the
+> Campaigns are played fair. **FAIR** (the default) follows common house rules; **META** allows the
 > tricks a human player can use through the interface. Neither uses console commands, save editing, reload-to-undo
 > or hidden enemy information. A test tool used during a campaign marks the run, which then no longer counts as a
 > clean FAIR or META run.
 
 On macOS an optional in-game command module posts the same commands a player's click posts, through the game's own
-checks, which is faster and more precise than moving the mouse. It works in single player only, never edits the
+checks, which is faster and more precise than moving the mouse. It never edits the
 game's files or saves, and is off unless you start the game with it: [The in-game command module](docs/IN_GAME_MODULE.md).
 
 ## HOI4 Factory tools
@@ -259,6 +261,7 @@ The kit’s `hoi4-live-playtest` skill calls Live Tools to check your changes in
 | Page | For |
 | --- | --- |
 | [Install](docs/INSTALL.md) and [Troubleshooting](docs/TROUBLESHOOTING.md) | installing on every system, MCP clients, common problems |
+| [Hidden play on Windows](docs/HIDDEN_PLAY.md) | the game your agent uses while you go on with your work |
 | [Testing a mod or scenario](docs/MOD_TESTING.md) | the testing workflow, test plans and the report |
 | [Numbers from your mod's log](docs/MODLOG.md) | `hoi4-live modlog`: series, milestones and a report from the lines your mod logs |
 | [Playing a mod the tools have never seen](docs/LEARNING.md) | reading what a mod adds, learning its panels, saving skills |
@@ -272,7 +275,7 @@ The kit’s `hoi4-live-playtest` skill calls Live Tools to check your changes in
 
 ## Fair play and safety
 
-- **Your own game, on your own computer.** The tools drive the game running on your machine, in single player.
+- **Your own game, on your own computer.** The tools drive the game running on your machine.
 - **Your files.** Nothing changes your game files, settings or mods. A campaign writes its own run folder and the
   game's own saves.
 - **Your system.** Nothing changes a system security setting or asks for a password; the doctor prints the commands

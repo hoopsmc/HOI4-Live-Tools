@@ -56,6 +56,11 @@ class Session:
         self.window = self.platform.make_window(w["process_name"], w["title_prefix"], w["pin_client_to_origin"])
         if getattr(self.platform, "name", None) == "macos":
             self.window.system_log = os.path.join(c.logs_dir, "system.log")
+        if getattr(self.platform, "name", None) == "windows":
+            # A game the person plays is theirs. Only hoi4_launch with visible=true or attach=true may take a window.
+            self.window.claimed, self.window.one_game = False, True
+        self.hidden = None                      # the hidden game (hoi4_live/hidden), when one runs
+        self.calls_running = 0
         cap = c["capture"]
         self.capturer = self.platform.make_capturer(self.window, cap["ffmpeg"], cap["method"], cap["output_idx"], cap["timeout_seconds"])
         i = c["input"]
@@ -378,6 +383,8 @@ class Session:
         brought to the foreground first; read-only callers get PrintWindow when it works, otherwise ddagrab of
         whatever is visible (flagged in self.capturer.last_method)."""
         self.require_game()
+        if self.hidden is not None:
+            return self.capturer.grab()
         if focus is None:
             focus = self.lock.held_by_us()
         if focus and not self.window.is_foreground():
@@ -420,6 +427,12 @@ class Session:
             if not run.done.is_set():
                 log.warning("session shutdown deferred: background clock still owns resources")
                 return False
+        if self.hidden is not None:
+            try:
+                from .hidden import backend
+                backend.close(self, force=True)
+            except Exception:
+                log.exception("could not close the hidden game during shutdown")
         # Release only input held by this adapter, while it still owns the
         # desktop lease. Never race a tool which is midway through an action.
         if not self.ui_mutex.acquire(timeout=1):

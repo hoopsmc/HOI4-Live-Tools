@@ -17,6 +17,8 @@ def attach(result, session, img, name=None, max_width=None, fmt=None, save=True,
     saving a full frame costs seconds on a busy machine. force=True always attaches (hoi4_screenshot)."""
     if not force and getattr(session, "image_mode", "all") != "all":
         return result
+    import numpy as np
+    img = np.asarray(img)                  # a hidden game takes its picture only here
     cfg = session.cfg["screenshot"]
     if save:
         path = session.artifact(img, name or "shot")

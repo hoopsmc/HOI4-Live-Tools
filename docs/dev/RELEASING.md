@@ -80,7 +80,8 @@ The draft contains the shared files and only the selected runtime archives.
   debugger entitlement, plus the experimental in-game command module (`libhoi4live_inproc.dylib`, x86_64 like the
   game under Rosetta) and its README (`MODULE.md`);
 - `hoi4-live-native-<version>-linux-x86_64.tar.gz` contains the Linux reader for supported builds.
-- `hoi4-live-native-<version>-windows-x86_64.tar.gz` contains the Windows reader, `hoi4-live-native.exe`.
+- `hoi4-live-native-<version>-windows-x86_64.tar.gz` contains the Windows reader, `hoi4-live-native.exe`, and the
+  module of hidden play, `hoi4-live-hidden.dll`.
 - `install.py`, `install.sh`, `install.ps1`: the one-line installers. The attached copies of `install.sh` and
   `install.ps1` are pinned to the release they came from (`scripts/pin_installer_version.py`), because a
   pre-release is never GitHub's "latest";
@@ -91,6 +92,17 @@ release from the assembled files with `install.sh`. It then creates the GitHub r
 **draft**. A version with a pre-release identifier (`1.5.0-beta.1`) is also flagged as a pre-release. Nothing is
 public until a maintainer reads the draft and presses Publish; a draft made by hand from a branch creates its tag
 only then. The version in `hoi4_live/__init__.py`, `pyproject.toml` and `native/Cargo.toml` must equal the tag.
+
+### After publishing
+
+Bring the release into the modding kit:
+
+```sh
+gh workflow run pin-release-tools.yml --repo hoopsmc/Agentic-HOI4-Modding --ref main
+```
+
+It compares the checksums, installs and starts the tool on every system and then moves the kit to the new version by
+itself. That takes about ten minutes.
 
 ### Adding a reader to the published version
 

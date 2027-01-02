@@ -12,7 +12,7 @@ import time
 
 import numpy as np
 
-from .. import hotkeys
+from .. import hidden, hotkeys
 from ..errors import ToolError
 from ..perception import screen as screen_mod
 from . import mapmodes_layout, menu
@@ -237,6 +237,10 @@ def find_dialog(session, img=None):
 
 def answer_dialog(session, accept=True, wait=1.0, attempts=3):
     """Click OK (accept) or Cancel on a confirmation dialog if one is open. Returns the dialog or None."""
+    game = hidden.of(session)
+    if game:
+        from ..hidden import popups
+        return popups.decide(game, accept)
     for _ in range(attempts):
         d = find_dialog(session)
         if d:
@@ -283,6 +287,10 @@ def find_notice(session, img=None):
 
 def dismiss_notices(session, max_count=4):
     """Click OK on notification windows until none is left. Returns their titles."""
+    game = hidden.of(session)
+    if game:
+        from ..hidden import popups
+        return popups.notices(game, max_count)
     out = []
     for _ in range(max_count):
         n = find_notice(session)

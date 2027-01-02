@@ -20,6 +20,7 @@ import time
 
 from ..desktop import images
 from ..errors import ToolError
+from .. import hidden
 from ..perception import popups as popups_mod
 
 
@@ -38,7 +39,17 @@ def describe(session, img, found=None, read=True):
 
 
 def _signature(p):
+    if getattr(p, "window", None):
+        return p.window
     return (p.kind, tuple(b.box[1] // 8 for b in p.buttons), p.box[0] // 8, p.box[1] // 8)
+
+
+def _press(session, button):
+    control = getattr(button, "control", None)
+    if control is not None:
+        hidden.of(session).controls.press_node(control)
+    else:
+        session.input.click(*button.center)
 
 
 def answer(session, popup_index=0, option=0, option_text=None, img=None, save_shot=True):
@@ -68,14 +79,14 @@ def answer(session, popup_index=0, option=0, option_text=None, img=None, save_sh
         raise ToolError(f"option {option} out of range; the popup has {len(p.buttons)} option(s)",
                         {"options": [b.text for b in p.buttons]})
     shot = None
-    if save_shot:
+    if save_shot and not hidden.of(session):
         x, y, w, h = p.box
         pad = 12
         crop = images.crop(img, [x - pad, y - pad, w + 2 * pad, h + 2 * pad])
         shot = session.artifact(crop, f"popup_{p.kind}_{_slug(p.title)}")
     before_sig = _signature(p)
     b = p.buttons[option]
-    session.input.click(*b.center)
+    _press(session, b)
     session.park_cursor()
     time.sleep(0.9)
     after = session.grab()
@@ -87,7 +98,7 @@ def answer(session, popup_index=0, option=0, option_text=None, img=None, save_sh
         rec["screenshot"] = shot
     if still:
         # one more try: some windows need the click to land after their open animation
-        session.input.click(*b.center)
+        _press(session, b)
         session.park_cursor()
         time.sleep(1.0)
         after = session.grab()

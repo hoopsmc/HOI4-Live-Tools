@@ -1,8 +1,9 @@
 # Windows: the Python server
 
 The Windows entry starts the Python desktop server. It uses the matching native reader automatically
-for supported observations on HOI4 1.20.3.0.bb4c (9926). You can start a single-player game through the usual
-launcher. The Python server still handles input, OCR, saves and logs.
+for supported observations on HOI4 1.20.3.0.bb4c (9926). The game
+[starts hidden](HIDDEN_PLAY.md), so the person keeps screen, mouse and keyboard. `visible=true` on `hoi4_launch` starts a
+game to watch. The Python server handles input, OCR, saves and logs for both.
 See the [project README](../README.md) for other platforms.
 
 An MCP server that lets AI agents drive a running Hearts of Iron IV on Windows: launch and load games, read the
@@ -18,13 +19,14 @@ going on: a structured state model and a one-page briefing of the player's count
   missions (phase 4); and the campaign loop (phase 5): run time until something needs a decision, answer events by
   policy, keep a journal, and follow the playbook in [skills/hoi4-live-campaign](../skills/hoi4-live-campaign/SKILL.md).
 
-It serves 60 tools ([reference](tools.md)), including [test shortcuts](MOD_TESTING.md#test-shortcuts).
+It serves 61 tools ([reference](tools.md)), including [test shortcuts](MOD_TESTING.md#test-shortcuts).
 On 23 December 2026 a mod test on Windows with HOI4 1.20.3.0 passed
 59 of 60 steps. Recorded campaign attempts with this server did not reach their goals. See [Status](STATUS.md).
 
 ## Requirements
 
-- Windows 10 or 11, Hearts of Iron IV (Steam), run borderless, or in a window smaller than the screen, with the UI scale at 1.
+- Windows 10 or 11, Hearts of Iron IV (Steam). For hidden play about 5 GB of free memory, 8 GB with mods. A visible game
+  runs borderless, or in a window smaller than the screen, with the UI scale at 1.
 - Python 3.9 or newer. The installer creates a private environment with `numpy`, `Pillow` and
   `opencv-python-headless` (downloaded from PyPI once, about 100 MB); the MCP protocol is implemented in the
   standard library.
@@ -113,6 +115,7 @@ tool_timeout_sec = 1800
 ```
 
 Codex's default tool timeout (60 s) is too short for `hoi4_load` and `hoi4_time step`; keep `tool_timeout_sec`.
+`hoi4_launch` answers within a minute and is called again while the game still starts.
 
 ### Command line
 
@@ -133,10 +136,11 @@ Full reference with every argument: [docs/tools.md](tools.md) (generated from th
 | family | tool | what it does |
 |---|---|---|
 | session | `hoi4_status` | read-only situation: process, window, playset, mode, lock holder, recent saves, screen class, date, popups |
-| | `hoi4_launch` | start the game (normal or `-debug`) with the current playset, wait for the main menu |
-| | `hoi4_new_game` | Single Player, bookmark, country by name, Play (test mode: `tag` to switch country) |
+| | `hoi4_launch` | start the game hidden, with the current playset, chosen mods or a launcher playset, and wait for the main menu. `visible=true` starts a game to watch, after asking the person. `attach=true` works in the game the person has open |
+| | `hoi4_new_game` | bookmark, country by name, Play (test mode: `tag` to switch country) |
 | | `hoi4_load` | load any save through the game's own load screen (front end or pause menu); verifies the date |
 | | `hoi4_save` | save as `hoi4live_<name>` (console in test mode, Save dialog in campaign mode) |
+| | `hoi4_ui_inspect` | the open windows, buttons and texts of a hidden game, by the names of the interface files |
 | | `hoi4_shutdown` | quit through the game menu (`confirm` required) |
 | | `hoi4_lock` | hold or release the shared desktop lock; enter campaign mode or confirm an existing test session |
 | screen and input | `hoi4_screenshot` | PNG or JPEG of the client or a region (full image kept under `artifacts/`) |
@@ -199,7 +203,7 @@ cover and the months without a save.
   states. The game and the `hoi4live_factories` log map can show a different number because of trade or subjects.
   For example, in one February 1936 save Germany owned 35 civilian factories and the game reported 37.
   The picture, CSV and tool response label `ic` as an uncalibrated estimate.
-- A save shows hidden information, so the tool is refused in play mode, in campaigns and in multiplayer games.
+- A save shows hidden information, so the tool is refused in play mode and in campaigns.
 - On 1.20.3.0 the graph read four plain-text saves from two 1936 games on Windows. On macOS it read
   three 1936 saves and two 1939 saves, with a separate count of every state in each save.
 
@@ -310,8 +314,8 @@ change none of these labels, the profile is vanilla and every tool keeps its van
 - button labels and window titles: the vanilla element that shows a label is found by its `name` in the game's
   `interface/*.gui` (for example `menu_quit_button` in `ingamemenu.gui`, `decisionview_title` in
   `countrydecisionview.gui`); when an enabled mod defines an element of that name in the same window, the mod's
-  `text` / `buttonText` key is used. Covered: the main menu (Single Player, Multiplayer, Credits, Quit, Continue,
-  New Game, Load, Tutorial), the pause menu (Load Game, Save Game, Game Options, Exit to Menu, Exit Game), the
+  `text` / `buttonText` key is used. Covered: the buttons of the main menu (Credits, Quit, Continue,
+  New Game, Load, Tutorial and the rest), the pause menu (Load Game, Save Game, Game Options, Exit to Menu, Exit Game), the
   pre-game screens (Select Scenario, Select Country, START, Back to Menu) and the titles of the politics,
   decisions, research, trade, construction, production, deployment, logistics, diplomacy, faction, division
   overview and officer corps panels;
@@ -398,6 +402,8 @@ summary every week as `HOI4LIVE` lines in `game.log`, which the server reads inc
 
 ## Safety
 
+- **Hidden game.** Input goes only into the game itself. Your mouse, keyboard, clipboard and windows are left alone, and
+  the desktop lock stays free. The next points on the lock, the window and the clipboard concern a visible game.
 - **Desktop lock.** Every acting tool holds `%TEMP%\hoi4_live_desktop.lock` (`{pid, purpose, time}`) only while it
   acts; a holder that died or has not refreshed it for 10 minutes is stale. Hold it across a multi-step run with
   `hoi4_lock action=acquire` and always release it. Other agents on the same desktop take turns through it.
@@ -413,7 +419,7 @@ summary every week as `HOI4LIVE` lines in `game.log`, which the server reads inc
 - **Shared machine.** The server starts nothing heavy until used: the OCR host (one PowerShell process) stops
   after 10 idle minutes, ffmpeg runs only for a fallback capture. The game is never quit or relaunched unless a
   tool is asked to; leave it paused on the map when you finish.
-- Clipboard: console commands are pasted and the previous clipboard text is restored.
+- **Clipboard of a visible game.** Console commands are pasted and the previous clipboard text is restored.
 
 ## Configuration
 

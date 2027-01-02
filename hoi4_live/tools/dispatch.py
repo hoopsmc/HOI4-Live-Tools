@@ -4,6 +4,7 @@ Used by the MCP server (tools/call) and by the command line (`python -m hoi4_liv
 paths behave identically.
 """
 
+import contextlib
 import logging
 import time
 import traceback
@@ -12,6 +13,7 @@ from ..errors import ModeRefused, ToolError, ValidationError
 from ..protocol.schema import validate
 from .. import perf
 from ..game import guard
+from ..hidden import backend as hidden_backend
 from . import registry
 
 log = logging.getLogger("hoi4_live.dispatch")
@@ -82,8 +84,29 @@ def _ui_profile(session):
         log.debug("interface profile not resolved: %s", e)
 
 
+def _steering(session, name, args):
+    """The lock of the shared desktop. A hidden start never touches that desktop, so it waits for nobody."""
+    if name == "hoi4_launch" and not (args.get("visible") or args.get("attach")) and (
+            hidden_backend.default_here(session)):
+        return contextlib.nullcontext()
+    return session.lock.hold(name)
+
+
 def call(session, name, arguments, progress=None, cancel=None):
-    """Returns an MCP CallToolResult dict. Never raises for tool failures."""
+    """Returns an MCP CallToolResult dict. Never raises for tool failures. A hidden game counts as used while it
+    runs."""
+    if isinstance(getattr(session, "calls_running", None), int):
+        hidden_backend.settle(session)
+        session.calls_running += 1
+        try:
+            return _call(session, name, arguments, progress, cancel)
+        finally:
+            session.calls_running -= 1
+            hidden_backend.touch(session)
+    return _call(session, name, arguments, progress, cancel)
+
+
+def _call(session, name, arguments, progress, cancel):
     t = registry.get(name)
     if t is None:
         raise KeyError(name)
@@ -94,6 +117,7 @@ def call(session, name, arguments, progress=None, cancel=None):
         args = validate(t.schema, arguments if arguments is not None else {}, "arguments")
         if hasattr(session, "authorize_tool"):
             session.authorize_tool(name, args, t.test_only)
+        hidden_backend.check_open(session, name)
         _campaign_visibility(session, name, args)
         if (getattr(session, "owned_process_only", False) and t.lock != "none"
                 and name not in ("hoi4_launch", "hoi4_telemetry")):
@@ -109,7 +133,7 @@ def call(session, name, arguments, progress=None, cancel=None):
         handler = getattr(t.handler, "__wrapped__", t.handler)
         try:
             if t.lock == "acting":
-                with session.ui_mutex, session.lock.hold(name):
+                with session.ui_mutex, _steering(session, name, args):
                     _guard(session, t)
                     before = _clock_state(session) if _watches_clock(t) else None
                     value = handler(session, args)

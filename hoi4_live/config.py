@@ -36,6 +36,11 @@ DEFAULTS = {
     "console": {"toggle_key": "grave", "slide_seconds": 1.2},
     "ocr": {"language": "en-US", "idle_shutdown_seconds": 600, "request_timeout_seconds": 30},
     "screenshot": {"max_width": 960, "format": "png"},
+    # Hidden play on Windows (docs/HIDDEN_PLAY.md). memory_to_start_gb "auto" is 5, with mods 8. cores "auto" is half of
+    # the computer's. idle_minutes 0 never ends a game that nobody uses. hoi4_launch answers after answer_seconds, also
+    # when the game still starts, because many clients stop listening after a minute.
+    "hidden": {"folder": "auto", "size": [1920, 1080], "cores": "auto", "memory_to_start_gb": "auto",
+               "memory_floor_gb": 2, "idle_minutes": 60, "answer_seconds": 50},
     "launch": {"args": [], "debug_args": ["-debug"], "timeout_seconds": 900},
     "timeouts": {"load_seconds": 420, "save_seconds": 180, "log_idle_seconds": 8},
     "time": {"poll_seconds": 0.8, "popup_policy": "first"},

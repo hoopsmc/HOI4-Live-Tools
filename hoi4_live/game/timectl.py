@@ -10,7 +10,7 @@ while time runs are handled by the popup policy (see game.popups).
 
 import time
 
-from .. import hotkeys
+from .. import hidden, hotkeys
 from ..errors import ToolError
 from ..perception import popups as popups_mod
 from ..perception import topbar
@@ -55,6 +55,9 @@ def probe_running(session, wait=0.9, tries=5):
 
 def toggle_clock(session, want_running, read_state, settle):
     """The caller observed the opposite state. Wait for a queued key before considering a date-button click."""
+    game = hidden.of(session)
+    if game:
+        return game.pause(not want_running)["paused"] != want_running
     want, opposite = ("running", "paused") if want_running else ("paused", "running")
     widget = "pause_button_date_paused" if want_running else "pause_button_date"
 
@@ -76,6 +79,9 @@ def toggle_clock(session, want_running, read_state, settle):
 
 def set_paused(session, paused=True, attempts=3, settle=6.0):
     """Set the desired state from a confirmed clock reading and return the final date."""
+    game = hidden.of(session)
+    if game:
+        return game.pause(paused)
     running, d, ev = probe_running(session, tries=attempts)
     if running is None:
         raise ToolError(topbar.month_error(ev) or "cannot read the in-game date; is a game loaded and the interface shown?", ev)
@@ -95,6 +101,9 @@ def set_speed(session, speed):
     speed = int(speed)
     if not 1 <= speed <= 5:
         raise ToolError("speed must be 1-5")
+    game = hidden.of(session)
+    if game:
+        return game.speed(speed)
     def level():
         return topbar.speed_level(session.grab())
 
@@ -124,7 +133,13 @@ def set_speed(session, speed):
 
 
 def _arm(session, hours, report):
-    """Console `pause_in_hours N`: runs the clock now and stops it after N hours. False when the console failed."""
+    """Console `pause_in_hours N`: runs the clock now and stops it after N hours. False when the console failed.
+    The module of a hidden game does the same with the game's own switch, without the console."""
+    game = hidden.of(session)
+    if game:
+        game.run(max(1, int(hours)))
+        report["armed"] = report.get("armed", 0) + 1
+        return True
     try:
         console.run(session, [f"pause_in_hours {max(1, int(hours))}"], read=False)
         report["armed"] = report.get("armed", 0) + 1
@@ -173,7 +188,7 @@ def _run_days(session, days, hours, popup_policy, speed, max_seconds, poll, use_
     armed = False
     if speed:
         set_speed(session, speed)
-    if use_console and session.mode == "test":
+    if hidden.of(session) or (use_console and session.mode == "test"):
         # pause_in_hours starts the clock itself and stops it N hours later (verified live on 1.19): pressing
         # Space afterwards would pause a short step that already ended, or restart one that the game stopped.
         armed = _arm(session, total_hours, report)

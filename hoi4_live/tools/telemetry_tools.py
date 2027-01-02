@@ -4,6 +4,7 @@ import os
 import re
 from pathlib import Path
 
+from .. import hidden
 from ..errors import ToolError
 from ..game import process
 from ..telemetry import modgen, playset
@@ -171,8 +172,9 @@ def _campaign_read_store(session):
                 {"args": {"action": "read", "kinds": ["day", "war"]}},
                 {"args": {"action": "disable"}}])
 def hoi4_telemetry(session, args):
-    cfg = session.cfg
     a = args["action"]
+    # files and playset are always the person's own, a hidden game only holds links to them
+    cfg = session.cfg if a in ("status", "read") else hidden.own_cfg(session)
     version, _ = process.game_version(cfg.game_dir) if cfg.game_dir else (None, None)
     raw_version = process.game_version(cfg.game_dir)[1] if cfg.game_dir else None
     running = bool(process.running_pids(cfg["window"]["process_name"]))

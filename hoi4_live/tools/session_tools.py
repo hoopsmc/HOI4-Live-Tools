@@ -6,8 +6,10 @@ import time
 import uuid
 
 from .. import __version__
+from .. import hidden
 from ..errors import CapabilityUnavailable, ModeRefused, ToolError
 from ..game import console, dlc_prepare, launch_errors, menu, process, saves, timectl, ui
+from ..hidden import backend as hidden_backend
 from ..perception import popups as popups_mod
 from ..perception import topbar
 from ..platform import display_fit
@@ -52,6 +54,17 @@ def hoi4_status(session, args):
     except Exception:
         pass
     data["logs_note"] = "seconds since last write"
+    game = hidden.of(session)
+    if game:
+        data["hidden_game"] = hidden_backend.describe(game)
+    elif hidden_backend.default_here(session):
+        ended = getattr(session, "hidden_ended", None)
+        if ended:
+            data["last_hidden_game"] = ended
+        if not hwnd and data["game"]["pids"]:
+            data["game"]["note"] = ("A game runs on this computer that this server did not start. It is left alone. "
+                                    "hoi4_launch starts a hidden one beside it. attach=true works in the open one, "
+                                    "only when the person asks for that.")
     identity = getattr(session, "launched_identity", None)
     data["owned_launch"] = ({"pid": identity.pid, "creation_time": identity.creation_time,
                               "executable_path": identity.executable_path} if identity else None)
@@ -102,7 +115,7 @@ def hoi4_status(session, args):
             found = popups_mod.detect(img)
             data["popups"] = [{"kind": p.kind, "options": len(p.buttons), "box": p.box} for p in found]
             if args["screenshot"]:
-                attach(res, session, img, "status")
+                attach(res, session, img, "status", force=bool(game))
     res.summary = (f"HOI4 {'running' if hwnd else 'not running'}; mode {session.mode}; "
                    f"screen {data.get('screen', '-')}" + (f" ({data['panel']} open)" if data.get("panel") else "")
                    + f"; date {data.get('date', '-')}; "
@@ -186,6 +199,9 @@ def _apply_dlc(session, source=None):
 def hoi4_prepare(session, args):
     cfg = session.cfg
     action = args["action"]
+    if hidden.of(session) and action != "status":
+        raise ToolError("A hidden game has a folder of its own with the DLC files in it. There is nothing to prepare.",
+                        {"error": "not_for_hidden_games"})
     if action == "status":
         data = dlc_prepare.status(cfg.user_dir, args.get("source_dir") or cfg.dlc_source_dir, session.dlc_backup_root)
         data["steam_running"] = sorted({n for n, _ in process.steam_processes()})
@@ -253,7 +269,13 @@ def _ui_profile(session):
 
 
 @tool("hoi4_launch",
-      "Start Hearts of Iron IV (normal, or -debug) with the current playset and wait for the main menu. If the game "
+      "Start Hearts of Iron IV (normal, or -debug) with the current playset and wait for the main menu. On Windows "
+      "the game starts hidden: no window, no sound, no mouse, keyboard or focus taken, and all tools work on it. "
+      "Choose its mods with `mods` or `playset`, and start at once as a country with `country`. visible=true starts "
+      "the ordinary visible game instead. It takes the person's screen, mouse and keyboard, so ask the person first, "
+      "also when a hidden start fails. A game the person has open is never touched, except with attach=true when the "
+      "person wants you to work in it. Tell the person that a hidden game runs. On macOS and Linux nothing changes. "
+      "If the game "
       "already runs it is left alone (restart=true quits it through its own menu first). The playset and settings "
       "are never changed. A -debug launch fails at once when the game reports a MAP_ERROR (it waits on an OK "
       "dialog), with the error lines and a screenshot; a normal launch lists them as map_errors. An overhaul mod's "
@@ -261,6 +283,18 @@ def _ui_profile(session):
       "hoi4_live_profile.json; a screen that settles without any main-menu anchor fails with "
       "main_menu_unrecognised and the anchors it looked for, instead of waiting for the timeout.",
       {"properties": {
+          "visible": {"type": "boolean", "default": False,
+                      "description": "Windows: start the ordinary visible game. Ask the person first, it takes their "
+                                     "screen, mouse and keyboard"},
+          "attach": {"type": "boolean", "default": False,
+                     "description": "Windows: start nothing and work in the game that is open on the desktop, with "
+                                    "mouse and keyboard. Only when the person asks for it"},
+          "mods": {"type": "array", "items": {"type": "string"},
+                   "description": "hidden start: the mod folders to play with, in load order. [] is the base game. "
+                                  "Default: the mods switched on in the launcher"},
+          "playset": {"type": "string", "description": "hidden start: a playset of the Paradox launcher by its name"},
+          "country": {"type": "string", "pattern": "^[A-Z][A-Z0-9]{2}$",
+                      "description": "hidden start: go straight into a new game as this country tag"},
           "debug": {"type": "boolean", "default": False, "description": "launch with -debug"},
           "wait_menu": {"type": "boolean", "default": True},
           "allow_user_dir_mismatch": {"type": "boolean", "default": False,
@@ -282,9 +316,33 @@ def _ui_profile(session):
           "timeout_s": {"type": "integer", "minimum": 30, "maximum": 1800, "default": 900},
           "mode": MODE}},
       family="session", destructive=True, lock="acting",
-      examples=[{"args": {}, "note": "normal launch"}, {"args": {"debug": True}, "note": "debug build"},
+      examples=[{"args": {}, "note": "normal launch, hidden on Windows"},
+                {"args": {"mods": ["D:/mods/my_mod"], "country": "SWE"}, "note": "hidden, one mod, as Sweden"},
+                {"args": {"visible": True}, "note": "Windows: a visible game, after the person agreed"},
+                {"args": {"debug": True}, "note": "debug build"},
                 {"args": {"debug": True, "prepare_dlc": True}, "note": "scratch user folder: keep the DLC without Steam"}])
 def hoi4_launch(session, args):
+    if hidden_backend.default_here(session):
+        if not args["visible"] and not args["attach"]:
+            apply_mode(session, args)
+            summary, data = hidden_backend.open_game(session, args)
+            return result(summary, **data)
+        if hidden.of(session):
+            raise ToolError("A hidden game of this server is running. Close it with hoi4_shutdown first.",
+                            {"error": "hidden_game_open"})
+        for name in ("mods", "playset", "country"):
+            if args.get(name) is not None:
+                raise ToolError(f"{name} works with a hidden start only. A visible game uses the launcher's playset.",
+                                {"field": name})
+        if args["attach"]:
+            return _attach_open_game(session, args)
+        if not session.window.find() and process.running_pids(session.cfg["window"]["process_name"]):
+            raise ToolError("A game is already open on this computer. It belongs to the person. Leave visible out to "
+                            "start a hidden game beside it, or use attach=true when the person wants you to work in "
+                            "the open one.", {"error": "existing_process"})
+        session.window.claimed = True
+    elif args.get("mods") is not None or args.get("playset") or args.get("country"):
+        raise ToolError("mods, playset and country belong to a hidden start, which needs Windows.", {"field": "mods"})
     from ..platform import windows_shortcuts
     if not windows_shortcuts.finish(session):
         raise ToolError("A private test is still using its shortcuts. Wait for that game to exit.")
@@ -299,6 +357,16 @@ def hoi4_launch(session, args):
         return _launch(session, args, run)
     finally:
         windows_shortcuts.finish(session)
+
+
+def _attach_open_game(session, args):
+    apply_mode(session, args)
+    session.window.claimed = True
+    if not session.window.find():
+        session.window.claimed = False
+        raise ToolError("No game is open on the desktop.", {"error": "no_game"})
+    return result("working in the open game, with mouse and keyboard", attached=True, hidden=False,
+                  pids=[session.window.pid])
 
 
 def _launch(session, args, shortcut_run=None):
@@ -436,7 +504,7 @@ def _launch(session, args, shortcut_run=None):
 
 
 @tool("hoi4_new_game",
-      "Start a new game from the main menu (or from a running game with exit_to_menu=true): Single Player, New "
+      "Start a new game from the main menu (or from a running game with exit_to_menu=true): New "
       "Game, the scenario (bookmark label, e.g. '1939'), a major country by its name on the Select Country screen, "
       "START. start=false stops at the ready screen for rules review. In test mode `tag` switches to any "
       "country afterwards with the console. Otherwise waits until the map is up.",
@@ -512,6 +580,8 @@ def hoi4_load(session, args):
         rep["telemetry_days_dropped"] = session.telemetry_days_dropped
     img = session.grab()
     res = ToolResult(f"loaded {rep['loaded']}: map date {rep['date_on_screen']} (save {rep.get('save_date')})", rep)
+    if rep.get("save_folder"):
+        res.summary += f", from {rep['save_folder']}, written {rep['save_written']}"
     if rep.get("date_matches") is False:
         res.summary += " - WARNING: date differs from the save header"
     return attach(res, session, img, "after_load")
@@ -536,7 +606,8 @@ def hoi4_save(session, args):
 
 @tool("hoi4_shutdown",
       "Quit Hearts of Iron IV through its own menu. Needs confirm=true. force=true terminates a frozen game, but only "
-      "the process this server launched. The game is shared: prefer leaving it running and paused.",
+      "the process this server launched. Close a hidden game when the work is done: its saves are kept, its private "
+      "folder is removed. A visible game is shared: prefer leaving it running and paused.",
       {"properties": {
           "confirm": {"type": "boolean", "description": "must be true"},
           "force": {"type": "boolean", "default": False}},
@@ -554,6 +625,9 @@ def hoi4_shutdown(session, args):
 def _shutdown(session, args):
     if not args["confirm"]:
         raise ToolError("confirm must be true to quit the game", {"field": "confirm"})
+    if hidden.of(session):
+        summary, data = hidden_backend.shut_down(session, args)
+        return result(summary, **data)
     if not session.window.find():
         restored = None
         if getattr(session, "config_session", None) is not None:

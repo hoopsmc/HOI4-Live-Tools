@@ -306,7 +306,12 @@ def try_action(session, screen, action, verify, *, fallback_key=None, press=None
     """Try one chord on the caller's confirmed screen. Only a fresh state check can verify it.
 
     An unconfirmed press never retires the key: a slow or covered game looks the same as a dead one. Its other
-    binding is tried first next time, and only a confirmation reaches the disk."""
+    binding is tried first next time, and only a confirmation reaches the disk. A hidden game presses the button
+    itself when it is on the screen."""
+    from . import hidden
+    game = hidden.of(session)
+    if game and screen != "@engine" and press is None and game.controls.try_press(action, screen):
+        return bool(verify())
     with _LOCK:
         active, row = _target(session, screen, action, fallback_key)
         combo = _combo(row)

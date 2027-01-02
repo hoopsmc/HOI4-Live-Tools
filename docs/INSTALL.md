@@ -1,17 +1,17 @@
 # Install
 
-## What changes in 1.7.0
+## What changes in 1.8.0
 
-On Windows, macOS and Linux x86_64, 1.7.0 reads the current open beta **1.20.3.0.bb4c (9926)**.
-Pausing and resuming work without the telemetry mod, START in the lobby is pressed again when ignored, tool replies are
-smaller, and `hoi4-live modlog` turns the lines your mod writes into series and a report.
+On Windows, macOS and Linux x86_64, 1.8.0 reads the current open beta **1.20.3.0.bb4c (9926)**.
+On Windows your agent starts the game hidden and plays or tests while you go on using your computer, see
+[Hidden play on Windows](HIDDEN_PLAY.md). Steam may keep running on every system when the game starts.
 If the Windows reader refuses a different build, the clock and state tools use their other sources.
 See the [changelog](../CHANGELOG.md) and [Game versions](GAME_VERSIONS.md).
 
 The installer downloads both packages, checks their contents and starts the reader before replacing either
 package. If a download is missing or damaged, your existing installation stays in place.
 
-## Install 1.7.0
+## Install 1.8.0
 
 HOI4 Live Tools installs per user, without administrator rights, into one folder. The same installer runs on every
 system; what it installs depends on the system (see [Status](STATUS.md)).
@@ -19,7 +19,7 @@ system; what it installs depends on the system (see [Status](STATUS.md)).
 | | Install folder | What is installed |
 | --- | --- | --- |
 | macOS | `~/Library/Application Support/hoi4-live-tools` | native runtime (Apple silicon) with the in-game command module, the Python server, the `hoi4-live` command |
-| Windows | `%LOCALAPPDATA%\hoi4-live-tools` | the Python server, the native reader on x86_64, the `hoi4-live` command |
+| Windows | `%LOCALAPPDATA%\hoi4-live-tools` | the Python server, the native reader and the [module of hidden play](HIDDEN_PLAY.md#what-it-puts-on-your-computer) on x86_64, the `hoi4-live` command |
 | Linux x86_64 | `~/.local/share/hoi4-live-tools` | the native reader, the `hoi4-live` command |
 
 Every system needs **Python 3.9 or newer** and an internet connection for the first install (the release from GitHub,
@@ -39,7 +39,7 @@ show a 1920x1080 window (an external monitor, or a "More Space" display setting 
 **Install:**
 
 ```sh
-curl -fsSL https://github.com/hoopsmc/HOI4-Live-Tools/releases/download/v1.7.0/install.sh | sh
+curl -fsSL https://github.com/hoopsmc/HOI4-Live-Tools/releases/download/v1.8.0/install.sh | sh
 ```
 
 Then, once:
@@ -63,13 +63,18 @@ If you downloaded an archive with a browser instead of the installer, remove the
 
 ### Windows
 
-**You need:** Windows 10 or 11, Hearts of Iron IV **1.20.3.0.bb4c (9926)** from Steam (borderless, or a window smaller than the screen, UI scale 1), Python 3.9+, and
+**You need:** Windows 10 or 11, Hearts of Iron IV **1.20.3.0.bb4c (9926)** from Steam, Python 3.9+, and
 the Windows OCR component for English (installed with an English display language). FFmpeg is optional.
+
+On Windows the game starts hidden: no window, no sound, and your mouse and keyboard stay free
+([Hidden play](HIDDEN_PLAY.md)). That needs about 5 GB of free memory, 8 GB with mods, and a local NTFS drive. To watch
+the game, ask your agent for a visible one. For a visible game use borderless, or a window smaller than the screen, and
+UI scale 1.
 
 **Install** (PowerShell):
 
 ```powershell
-irm https://github.com/hoopsmc/HOI4-Live-Tools/releases/download/v1.7.0/install.ps1 | iex
+irm https://github.com/hoopsmc/HOI4-Live-Tools/releases/download/v1.8.0/install.ps1 | iex
 ```
 
 The Python server starts in play mode. For mod testing, the main use on Windows, write this into
@@ -84,7 +89,7 @@ The other two ways, with the entries for Claude Code and Codex, are under
 [Switch test mode on](MOD_TESTING.md#switch-test-mode-on). `HOI4_LIVE_MODE=campaign` starts a campaign session.
 
 Then run `hoi4-live doctor`. On x86_64 the Python server automatically opens its matching native reader for the
-running single-player game. Start the game and your client as the same ordinary Windows user. No administrator
+running game. Ask your agent to launch the game, it needs no start from you. Your client runs as your ordinary Windows user. No administrator
 rights are needed. Ask for `hoi4_time` with `{"action":"status"}` and check `source`. A native query that cannot
 verify the game returns a reason. The ordinary state and clock tools can still use their other sources.
 See [Windows usage and configuration](LEGACY_WINDOWS_USAGE.md).
@@ -95,11 +100,11 @@ Use the native Linux x86_64 game from Steam, build **1.20.3.0.bb4c (9926)**. The
 or newer and a local X11 or Xwayland desktop with a private Xauthority file.
 
 ```sh
-curl -fsSL https://github.com/hoopsmc/HOI4-Live-Tools/releases/download/v1.7.0/install.sh | sh
+curl -fsSL https://github.com/hoopsmc/HOI4-Live-Tools/releases/download/v1.8.0/install.sh | sh
 ```
 
 Restart your coding client and run `hoi4-live doctor`. Run [`hoi4-live start`](OWNED_LINUX_LAUNCHER.md)
-in a terminal and leave it running. Load a single-player game and ask your agent for the date with `hoi4_overview`.
+in a terminal and leave it running. Load a game and ask your agent for the date with `hoi4_overview`.
 Use `hoi4-live start --test` for script flags, variables and other countries' factory counts.
 The reader only connects to a game it starts. You give the orders and answer events.
 
@@ -107,7 +112,7 @@ See [what the Linux reader returned in a running game](dev/PORTING_STATUS.md#lin
 
 ### Manual install from the release files
 
-Open [release 1.7.0](https://github.com/hoopsmc/HOI4-Live-Tools/releases/tag/v1.7.0) and use `1.7.0` for `<version>`.
+Open [release 1.8.0](https://github.com/hoopsmc/HOI4-Live-Tools/releases/tag/v1.8.0) and use `1.8.0` for `<version>`.
 
 - `hoi4-live-tools-<version>.zip` (all three systems), unpack it and run `python3 install.py` (Windows: `python
   install.py`) in that folder. It also downloads the native archive for your system.

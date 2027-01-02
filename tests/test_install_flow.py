@@ -50,6 +50,8 @@ def native_archive(version, target, files=None, extra=None):
     stub = version if binary.endswith(".exe") else script
     files = files if files is not None else {binary: stub.encode(),
                                              "debugger.entitlements": b"<plist/>", "LICENSE": b"licence"}
+    if binary.endswith(".exe"):
+        files.setdefault(install.HIDDEN_MODULE, b"module")  # every Windows archive since 1.8.0 has it
     raw = io.BytesIO()
     with tarfile.open(fileobj=raw, mode="w:gz") as tar:
         for name, data in files.items():
@@ -880,7 +882,8 @@ class InstalledCommandTests(Sandbox):
             self.run_main("play", "ITA", "conquer", "Ethiopia", "--launch", "--wait", "3", "--plan", self.tmp)
             self.run_main("stop")
             self.run_main("mcp")
-        play, stop, mcp = seen
+        # Windows asks for hidden games first.
+        play, stop, mcp = [call for call in seen if "hoi4_live.hidden.command" not in call[0]]
         self.assertEqual(play[0][1:3], ["-m", "hoi4_live.firstrun"])
         for flag in ("--launch", "--wait", "3", "--plan", os.path.abspath(self.tmp), "ITA", "conquer", "Ethiopia"):
             self.assertIn(flag, play[0])

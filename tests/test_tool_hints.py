@@ -27,7 +27,7 @@ def names(text):
 
 DESKTOP = {}
 for effect, group in (
-        (READ, "ocr status save_query screen memory factories flags wait_for metrics series events_query"),
+        (READ, "ocr ui_inspect status save_query screen memory factories flags wait_for metrics series events_query"),
         (WRITE, "screenshot hover prepare lock logs state briefing map clock journal check_trigger check_focus "
                 "sweep_loc economy_graph"),
         (DESTRUCTIVE, "click key shortcuts type scroll drag launch new_game load save shutdown console eval_effect "
