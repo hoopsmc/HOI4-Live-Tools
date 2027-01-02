@@ -3,7 +3,7 @@
 ## What changes in 1.7.0
 
 On Windows, macOS and Linux x86_64, 1.7.0 reads the current open beta **1.20.3.0.bb4c (9926)**.
-Pausing and resuming work without the telemetry mod, a campaign starts reliably from the lobby, tool replies are
+Pausing and resuming work without the telemetry mod, START in the lobby is pressed again when ignored, tool replies are
 smaller, and `hoi4-live modlog` turns the lines your mod writes into series and a report.
 If the Windows reader refuses a different build, the clock and state tools use their other sources.
 See the [changelog](../CHANGELOG.md) and [Game versions](GAME_VERSIONS.md).
