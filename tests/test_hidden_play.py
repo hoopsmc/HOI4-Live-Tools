@@ -4,6 +4,7 @@ Build it with `cargo build --manifest-path inproc/windows/Cargo.toml --features 
 skipped. The stand-in runs on a hidden desktop and ends with each test.
 """
 
+import contextlib
 import functools
 import json
 import os
@@ -157,6 +158,146 @@ class CampaignMode(WithStandin):
         self.assertEqual(saved["method"], "menu")
         self.assertTrue(saved["path"].endswith("hoi4live_menu_way.hoi4"))
         self.assertEqual(self.call("hoi4_load", save="hoi4live_menu_way")["date_on_screen"], "1936.1.11.12")
+
+
+class Refusals(WithStandin):
+    """What the module refuses by itself, asked on its pipe without the server's own checks."""
+    mode = "play"
+
+    def start(self, *arguments):
+        self.game_ = self.session_game(arguments)
+        return self.game_
+
+    def session_game(self, arguments):
+        game = backend.HiddenGame(self.session.cfg, False)
+        game.start(list(arguments), [], "BLU")
+        self.addCleanup(game._end)
+        game.ready(60)
+        end = time.monotonic() + 30
+        while game.info()["state"] in ("starting", "menu") and time.monotonic() < end:
+            time.sleep(0.2)
+        return game
+
+    def refused(self, game, line):
+        with self.assertRaises(HiddenError) as caught:
+            game.ask(line)
+        return caught.exception.code
+
+    def test_the_pipe_takes_named_commands_from_its_own_server_only(self):
+        game = self.start()
+        self.assertEqual(self.refused(game, "read 0x10000 8"), "unknown_command")
+        self.assertEqual(self.refused(game, "pause perhaps"), "bad_argument")
+        self.assertEqual(self.refused(game, "run 0"), "bad_argument")
+        self.assertEqual(self.refused(game, "console save x"), "test_mode_required")
+        self.assertEqual(game.ask("place 0x10000"), "-")             # no control, so it is never asked
+        game.pipe.close()
+        wrong = Pipe(game.pipe.path.rsplit("\\", 1)[1], "0" * 64, game.process)
+        with self.assertRaises((HiddenError, OSError)):
+            wrong.connect(5)
+        # Another process of the same user, with the right token.
+        code = ("import sys\nwith open(sys.argv[1], 'r+b', buffering=0) as p:\n"
+                " p.write(('1 hello ' + sys.argv[2] + '\\n').encode())\n print(p.read(200))")
+        other = subprocess.run([sys.executable, "-c", code, game.pipe.path, game.pipe.token], stdout=subprocess.PIPE,
+                               stderr=subprocess.DEVNULL, creationflags=0x08000000, timeout=30)
+        self.assertNotIn(b"ok", other.stdout)
+        self.assertEqual(game.info()["state"], "campaign")          # the real server is still served
+
+    def test_a_network_session_gets_no_command(self):
+        game = self.start("-network")
+        self.assertEqual(game.info()["state"], "refused")
+        for line in ("pause off", "run 24", "point 5 5", "button left down", "key a down", "hold 100"):
+            self.assertEqual(self.refused(game, line), "single_player_required", line)
+
+
+class Ends(WithStandin):
+    def test_a_killed_server_leaves_no_game_and_the_next_start_removes_its_folder(self):
+        code = (
+            "import sys, time, functools; sys.path[:0] = sys.argv[1:3]\n"
+            "import test_hidden_play as t\nfrom hoi4_live import config\nfrom hoi4_live.hidden import game\n"
+            "g = game.HiddenGame(config.load(), True, module=t.MODULE, layout=t.standin_layout(), program=t.PROGRAM)\n"
+            "g.start([], [])\ng.ready(60)\nprint(g.identity.pid, flush=True)\ntime.sleep(600)\n")
+        settings = self.where / "config.json"
+        settings.write_text(json.dumps({k: self.cfg.data[k] for k in ("game_dir", "user_dir", "artifacts_dir", "lock",
+                                                                     "hidden")}), encoding="utf-8")
+        server = subprocess.Popen([sys.executable, "-c", code, str(ROOT), str(ROOT / "tests")], stdout=subprocess.PIPE,
+                                  env=dict(os.environ, HOI4_LIVE_CONFIG=str(settings)), creationflags=0x08000000)
+        try:
+            pid = int(server.stdout.readline())
+            self.assertTrue(platform.current().pid_alive(pid))
+        finally:
+            server.kill()
+            server.wait()
+            server.stdout.close()
+        end = time.monotonic() + 15
+        while platform.current().pid_alive(pid) and time.monotonic() < end:
+            time.sleep(0.2)
+        self.assertFalse(platform.current().pid_alive(pid))
+        left = [p for p in (self.where / "hidden").glob("run-*")]
+        self.assertEqual(len(left), 1)
+        before = listing(self.game_dir)
+        game_module.clean_up(self.cfg)
+        self.assertFalse(left[0].exists())
+        self.assertEqual(listing(self.game_dir), before)            # the links went, what they point to stayed
+
+    def test_an_unused_game_ends_by_itself(self):
+        self.cfg.data["hidden"]["idle_minutes"] = 0.03
+        self.call("hoi4_launch", mods=[])
+        game = self.game
+        end = time.monotonic() + 30
+        while game.alive() and time.monotonic() < end:
+            time.sleep(0.2)
+        self.assertFalse(game.alive())
+        self.assertIn("without a tool call", self.call("hoi4_status", look=False)["last_hidden_game"])
+
+    def test_a_start_that_fails_says_why_and_opens_nothing_visible(self):
+        from hoi4_live.game import process
+        os.remove(self.game_dir / PROGRAM)
+        (self.game_dir / PROGRAM).write_bytes(b"MZ not a program")
+        with mock.patch.object(process, "launch", side_effect=AssertionError("a visible start")):
+            said = self.call("hoi4_launch", refused=True, mods=[])
+        self.assertTrue(said["nothing_visible_was_started"])
+        self.assertIn("Ask them first", said["_text"])
+        self.assertEqual(list((self.where / "hidden").glob("run-*")), [])
+
+
+class EveryTool(WithStandin):
+    def test_no_tool_reaches_the_real_mouse_keyboard_clipboard_or_screen(self):
+        from hoi4_live.platform import windows_capture, windows_clipboard, windows_input, windows_window
+        from hoi4_live.tools import registry
+        self.call("hoi4_launch", mods=[], country="BLU")
+        touched = []
+
+        def never(name):
+            def refuse(*args, **kwargs):
+                touched.append(name)
+                raise AssertionError(name + " was used for a hidden game")
+            return refuse
+        skip = {"hoi4_launch", "hoi4_shutdown", "hoi4_load", "hoi4_new_game"}       # the whole way has these
+        with contextlib.ExitStack() as stack:
+            for owner, names in ((windows_input, ("_send", "move_screen")),
+                                 (windows_clipboard, ("_open",)),
+                                 (windows_capture.Capturer, ("_grab",)),
+                                 (windows_window.GameWindow, ("ensure_foreground", "make_visible"))):
+                for name in names:
+                    stack.enter_context(mock.patch.object(owner, name, never(f"{owner.__name__}.{name}")))
+            stack.enter_context(mock.patch.object(self.session, "sleep", lambda seconds: time.sleep(min(seconds, .01))))
+            for tool in registry.all_tools():
+                if tool.name in skip:
+                    continue
+                for example in (tool.examples or [{"args": {}}])[:2]:
+                    dispatch.call(self.session, tool.name, dict(example["args"]), cancel=Limit(15))
+                    self.assertEqual(touched, [], tool.name)
+                    self.assertTrue(self.game and self.game.alive(), f"{tool.name} ended the game")
+
+
+class Limit:
+    """A cancel flag that sets itself after some seconds."""
+
+    def __init__(self, seconds):
+        self.end = time.monotonic() + seconds
+
+    def is_set(self):
+        return time.monotonic() > self.end
 
 
 if __name__ == "__main__":

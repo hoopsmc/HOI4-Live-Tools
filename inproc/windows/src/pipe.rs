@@ -187,7 +187,7 @@ fn answer(line: &str, picture: &Path) -> String {
             }
             _ => "err bad_argument 0 to 200 milliseconds".into(),
         },
-        "picture" => say(game().and_then(|_| picture::take(picture, Duration::from_secs(20)))),
+        "picture" => say(game().and_then(|_| picture::take(picture, Duration::from_secs(60)))),
         _ => {
             let (send, get) = channel();
             let state = Arc::new(AtomicU8::new(WAITING));

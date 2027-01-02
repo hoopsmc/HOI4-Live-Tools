@@ -38,9 +38,9 @@ requests, so a look queued behind a long post waits for that post.
 - **macOS only.** Builds covered by the field table in `core/caps.c`: 1.19.4.1 (f584), 1.20.0.0 (0c4f)
   and 1.20.1.0 (724a). On another build the scan refuses the capabilities it cannot prove, and the
   families that need them stay off.
-- **Windows and Linux:** there is no module. The server builds and runs on both. Its in-process
-  transport (a Unix socket, `native/src/launch/macos/inproc.rs`) never connects on Windows, and finds no
-  module on Linux, so every tool takes its mouse path. A call that only exists in process reports
+- **Windows:** hidden play has a module of its own in [windows](windows/README.md). The macOS module here is not used.
+- **Linux:** there is no module, so every tool takes its mouse path. The transport of this module (a Unix socket,
+  `native/src/launch/macos/inproc.rs`) belongs to macOS and never connects elsewhere. A call that only exists in process reports
   "in-process module not available on this OS yet".
 - **Single player only.** Every post checks that the session's server is the single-player one and
   refuses otherwise. Multiplayer stays closed until a two-client test has passed.

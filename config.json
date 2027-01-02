@@ -42,6 +42,18 @@
     "max_width": 960,
     "format": "png"
   },
+  "hidden": {
+    "folder": "auto",
+    "size": [
+      1920,
+      1080
+    ],
+    "cores": "auto",
+    "memory_to_start_gb": "auto",
+    "memory_floor_gb": 2,
+    "idle_minutes": 60,
+    "answer_seconds": 50
+  },
   "launch": {
     "args": [],
     "debug_args": ["-debug"],

@@ -10,7 +10,7 @@ import threading
 import time
 from pathlib import Path
 
-from .. import game_calendar
+from .. import config, game_calendar
 from ..errors import ToolError
 from . import Hidden
 from . import layout as layouts
@@ -20,8 +20,6 @@ from .host import ENDED, HiddenError, Pipe, Process, module_path
 
 log = logging.getLogger("hoi4_live.hidden")
 
-SETTINGS = {"folder": "auto", "size": [1920, 1080], "cores": "auto", "memory_to_start_gb": "auto", "memory_floor_gb": 2,
-            "idle_minutes": 60, "answer_seconds": 50}
 # A start or a load is given up after its time only when the game has not moved for this long.
 STILL_SECONDS = 180
 # What the game counts from: this many hours before the first hour of year 0.
@@ -32,7 +30,7 @@ MAIN_MENU = "single_player_button"
 
 
 def settings(cfg):
-    return dict(SETTINGS, **(cfg.data.get("hidden") or {}))
+    return dict(config.DEFAULTS["hidden"], **(cfg.data.get("hidden") or {}))
 
 
 def date_of(raw):
@@ -64,6 +62,20 @@ def identity_of(pid):
     return platform.current().capture_process_identity(pid)
 
 
+def remove(folder, logs=None, seconds=8):
+    """Take a private folder away. Windows lets go of a file only a moment after its program ended. Returns the
+    saves it kept, or None when the folder could not be removed."""
+    end = time.monotonic() + seconds
+    while True:
+        try:
+            return folder.remove(logs)
+        except OSError as exc:
+            if time.monotonic() > end:
+                log.warning("the folder %s could not be removed: %s", folder.path, exc)
+                return None
+            time.sleep(0.5)
+
+
 def clean_up(cfg, keep_logs_in=None):
     """Remove what a crashed server left: its game, if Windows did not end it already, and its folder."""
     from .. import platform
@@ -79,10 +91,11 @@ def clean_up(cfg, keep_logs_in=None):
             if game and same_process(game):
                 platform.current().terminate(game["pid"])
                 time.sleep(2)
-            folder.remove(keep_logs_in)
-            removed.append(folder.path.name)
         except OSError as exc:
-            log.warning("the leftover folder %s could not be removed: %s", folder.path, exc)
+            log.warning("the leftover game %s could not be ended: %s", game["pid"], exc)
+            continue
+        if remove(folder, keep_logs_in) is not None:
+            removed.append(folder.path.name)
     return removed
 
 
@@ -299,15 +312,7 @@ class HiddenGame(Hidden):
         kept = []
         if self.folder:
             logs = Path(self.cfg.artifacts_dir) / "hidden" / self.folder.path.name
-            for attempt in range(10):
-                try:
-                    kept += self.folder.remove(logs)
-                    break
-                except OSError as exc:
-                    # Windows lets go of a file a moment after its program ended.
-                    if attempt == 9:
-                        log.warning("the folder %s could not be removed: %s", self.folder.path, exc)
-                    time.sleep(0.5)
+            kept += remove(self.folder, logs) or []
         return kept
 
     def close(self, force=False):
@@ -320,9 +325,10 @@ class HiddenGame(Hidden):
                 if self.process.wait(60):
                     how = "menu"
             except ToolError as exc:
-                log.warning("the hidden game did not quit through its menu: %s", exc)
                 if exc.details.get("error") == "game_ended":
                     how = "menu"
+                else:
+                    log.warning("the hidden game did not quit through its menu: %s", exc)
         return {"exited": True, "by": how, "saves": self._end()}
 
     def _quit(self):

@@ -146,8 +146,9 @@ class Run:
             raise Failed(f"{tool}: {text}")
         return dict(answer.get("structuredContent") or {}, _text=text)
 
-    def step(self, name, work):
-        """One step. It passes when the work does and the desktop of the person was left alone."""
+    def step(self, name, work, needed=True):
+        """One step. It passes when the work does and the desktop of the person was left alone. After a step that
+        was needed and failed the run goes straight to its end."""
         began, entry = time.monotonic(), {"run": self.name, "step": name, "passed": False}
         self.steps.append(entry)
         print(f"{self.name}: {name} ...", file=sys.stderr, flush=True)
@@ -164,7 +165,7 @@ class Run:
             entry.update(passed=False, desktop_faults=faults)
         print(f"{self.name}: {name} {'passed' if entry['passed'] else 'FAILED ' + str(entry.get('problem') or faults)}",
               file=sys.stderr, flush=True)
-        if not entry["passed"] and "problem" in entry:
+        if needed and "problem" in entry:
             raise Failed(name)
         return entry.get("result")
 
@@ -217,12 +218,13 @@ def play(run, args, mode):
     def sound():
         text = settings_of(found["folder"])
         lines = [line.strip() for line in text.splitlines() if "volume" in line.lower()]
-        want(lines and all(line.split("=")[-1].strip().strip('"') in ("0", "0.000", "0.0") for line in lines),
+        want(lines and all(float(line.split("=")[-1]) == 0 for line in lines),
              f"a volume is not zero: {lines}")
         return lines
 
     def new_game():
-        said = run.call("hoi4_new_game", country=args.country, bookmark=args.bookmark)
+        chosen = {"country": args.country, "bookmark": args.bookmark}
+        said = run.call("hoi4_new_game", **{k: v for k, v in chosen.items() if v})
         want(said.get("date"), "no date after the start of the campaign")
         found["tag"] = run.call("hoi4_status")["hidden_game"].get("player")
         return {"date": said["date"], "player": found["tag"]}
@@ -295,17 +297,17 @@ def play(run, args, mode):
 
     try:
         run.step("start hidden, without any option", start)
-        run.step("no sound", sound)
+        run.step("no sound", sound, needed=False)
         run.step("new game", new_game)
-        run.step("read and press controls", controls)
+        run.step("read and press controls", controls, needed=False)
         if mode == "test":
-            run.step("event from the console", event)
+            run.step("event from the console", event, needed=False)
         run.step("ten days", ten_days)
         run.step("save", save)
         run.step("load, proven by date and country", load)
         run.step("ten days after the load", ten_days)
-        run.step("error log", log)
-        run.step("picture", picture)
+        run.step("error log", log, needed=False)
+        run.step("picture", picture, needed=False)
     finally:
         if found.get("pid"):
             run.step("close", close)
@@ -322,7 +324,7 @@ def alive(pid):
 
 def server_command(prefix):
     """The server of this installation, as the installer registers it with an agent."""
-    path = os.path.join(prefix, "app", "launch.cmd")
+    path = os.path.join(prefix, "app", "hoi4-live-tools.cmd")
     if os.path.isfile(path):
         return [path]
     raise SystemExit(f"{prefix} is no installation of Live Tools. Install first: python install.py --prefix {prefix}")
@@ -330,7 +332,7 @@ def server_command(prefix):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--prefix", default=os.path.join(os.path.expanduser("~"), ".hoi4-live"),
+    parser.add_argument("--prefix", default=os.path.join(os.environ.get("LOCALAPPDATA", ""), "hoi4-live-tools"),
                         help="the folder Live Tools is installed in")
     parser.add_argument("--mod", help="a mod folder for the run in test mode")
     parser.add_argument("--event", default="news.1", help="the event for the run in test mode")

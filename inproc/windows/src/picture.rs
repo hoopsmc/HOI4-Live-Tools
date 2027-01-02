@@ -248,6 +248,6 @@ pub fn take(path: &Path, wait: Duration) -> Result<String, String> {
         if let Ok(mut wanted) = WANTED.lock() {
             *wanted = None;
         }
-        Err("no_picture the game drew nothing in 20 seconds".into())
+        Err("no_picture the game finished no picture in time, the graphics card may be busy".into())
     })
 }

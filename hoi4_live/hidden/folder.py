@@ -74,6 +74,7 @@ class RunFolder:
         self.path = self.base / ("run-" + (number or uuid.uuid4().hex[:12]))
         self.game, self.profile, self.local = (self.path / name for name in ("game", "profile", "local"))
         self.saves = self.profile / "save games"
+        self.kept = []
 
     @property
     def record(self):
@@ -195,8 +196,8 @@ class RunFolder:
     def remove(self, keep_logs_in=None):
         """Take the folder away. Returns the kept saves. Links go first, as links."""
         if not self.path.is_dir():
-            return []
-        kept = self.keep_saves()
+            return self.kept
+        self.kept += self.keep_saves()
         for name in ("logs", "crashes"):
             source = self.profile / name
             if keep_logs_in and source.is_dir():
@@ -206,7 +207,7 @@ class RunFolder:
                 if is_link(path):
                     os.rmdir(path)
         self._delete(self.path)
-        return kept
+        return self.kept
 
     def _delete(self, folder):
         """Delete what is left. A link that should not be there any more stops it."""

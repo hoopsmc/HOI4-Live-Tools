@@ -20,7 +20,7 @@ def convert(raw, width, height, form):
 
 
 def take(game):
-    width, height, form = map(int, game.ask("picture", 30).split())
+    width, height, form = map(int, game.ask("picture", 75).split())
     path = game.folder.path / "picture.raw"
     raw = path.read_bytes()
     path.unlink()

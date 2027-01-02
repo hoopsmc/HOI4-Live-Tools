@@ -303,7 +303,7 @@ impl World {
         let words = format!(
             "HOI4txt\nplayer=\"{}\"\nideology=democratic\ndate=\"{year}.{month}.{}.{hour}\"\ndifficulty=\"normal\"\n\
              version=\"Standin v1.0\"\nstandin={}\ncountries={{\n}}\n{}",
-            self.country, day + 1, self.date(), "#".repeat(200)
+            self.country, day + 1, self.date(), "#".repeat(2000)
         );
         std::fs::write(self.user.join("save games").join(format!("{name}.hoi4")), words).unwrap();
     }
