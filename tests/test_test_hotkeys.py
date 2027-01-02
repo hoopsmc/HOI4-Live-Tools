@@ -94,8 +94,11 @@ class TestPrivateHotkeys(unittest.TestCase):
         return lease
 
     def child(self):
-        proc = subprocess.Popen([sys.executable, "-B", "-c", "import time; time.sleep(45)"], **SILENT)
+        proc = subprocess.Popen([sys.executable, "-B", "-c", "import time; print(1, flush=True); time.sleep(45)"],
+                                stdout=subprocess.PIPE, **SILENT)
         self.addCleanup(self.stop, proc)
+        # A framework Python on macOS replaces its own image a few milliseconds after the start, under the same PID.
+        self.assertEqual(b"1", proc.stdout.readline().strip())
         return proc
 
     @staticmethod
@@ -103,6 +106,8 @@ class TestPrivateHotkeys(unittest.TestCase):
         if proc.poll() is None:
             proc.terminate()
         proc.wait(timeout=10)
+        if proc.stdout:
+            proc.stdout.close()
 
     def test_inject_unique_unbound_buttons_and_cleanup_on_failed_start(self):
         original = json.dumps(self.catalogue)
