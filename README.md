@@ -192,7 +192,7 @@ Every system and client, step by step: [Install](docs/INSTALL.md). Windows usage
 | Mod testing | yes | yes, including your launcher playset | flags, variables and factory counts with `hoi4-live start --test` |
 | Campaigns (`hoi4-live play`) | yes | through the Python server | no |
 | Game version | 1.20.3.0.bb4c (9926) | 1.20.3.0.bb4c (9926) | 1.20.3.0.bb4c (9926) |
-| New in 1.7.0 | clock without the telemetry mod, smaller replies, reports from your mod's log | the same, and a campaign starts reliably from the lobby | no new reads |
+| New in 1.7.0 | clock without the telemetry mod, smaller replies, reports from your mod's log | the same, and START in the lobby is pressed again when it is ignored | no new reads |
 
 On **Windows**, the server reads the date and factory counts directly from a running single-player game.
 It checks which keys work for built-in controls with the active playset and keyboard profile.
