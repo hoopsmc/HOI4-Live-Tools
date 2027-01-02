@@ -9,13 +9,15 @@ reading the game compare.
 **1.7.0 supports one build of the game on Windows, macOS and Linux x86_64, the current open beta 1.20.3.0.bb4c (9926).**
 The native reader refuses every other build with a message: it answers `unsupported_build`
 before it attaches. On Windows, the clock and state tools then use their other sources.
+[Hidden play on Windows](HIDDEN_PLAY.md) refuses to start another build. Its addresses are in
+`hoi4_live/hidden/layouts`, one file for each exact `hoi4.exe`.
 The four-part version alone does not identify the executable, so check the four characters in parentheses in the
 main menu.
 
 | System | Build id | Native runtime (memory) |
 |---|---|---|
 | macOS | Mach-O UUID `159A46AC-9085-3693-BBFF-51198B03538C` | Generated from `macos-DFA875A5-to-159A46AC.json`. A field without a known location is rejected with `unsupported_field` ([limits](STATUS.md#limits-on-macos)). |
-| Windows | CodeView `C60CAB4693164102A5BD8CA6E25017611` | [Single-player reader](STATUS.md#platforms). The desktop server controls the window. |
+| Windows | CodeView `C60CAB4693164102A5BD8CA6E25017611` | [Reader](STATUS.md#platforms). Hidden play knows this build ([guide](HIDDEN_PLAY.md)). |
 | Linux x86_64 | GNU build ID `abb73a872f21c853` | [Eight game reads](dev/PORTING_STATUS.md#linux-build-9926) in a game [started by Live Tools](OWNED_LINUX_LAUNCHER.md). |
 
 ### Earlier builds
@@ -298,7 +300,7 @@ through the same per-build tables as the tool modules first.
 | Route | Coverage | Speed and freshness | Across patches | Across systems | Cost |
 |---|---|---|---|---|---|
 | Memory (native runtime) | everything the game holds, including the interface | microseconds, live | a table per build | one table per system and build | needs the system's permission: the task port on macOS (Developer Tools access), ptrace scope or same-user `process_vm_readv` on Linux, `OpenProcess` with read rights on Windows (no administrator rights for a process of the same user) |
-| Telemetry mod (`hoi4live_telemetry`) | what game script can see: political power, stability, war support, manpower, factories, divisions, ships, planes, resources, equipment, research, focus, wars, states, events | daily or weekly lines in `game.log` | stable: game script changes rarely | identical on all three | changes the game checksum (no ironman achievements; in multiplayer every player needs the mod); cannot see the interface, positions of units or orders |
+| Telemetry mod (`hoi4live_telemetry`) | what game script can see: political power, stability, war support, manpower, factories, divisions, ships, planes, resources, equipment, research, focus, wars, states, events | daily or weekly lines in `game.log` | stable: game script changes rarely | identical on all three | changes the game checksum (no ironman achievements); cannot see the interface, positions of units or orders |
 | Saves (`save_as_binary=no`) | the complete strategic state: countries, states, armies and divisions with templates and locations, air wings, ships, production, construction, research, focus, wars | parsing takes seconds to minutes; only as fresh as the last save | version-proof | identical on all three | text saves must be enabled; the binary format is not documented |
 | Screen and OCR | what is visible | slow (a capture and recognition per read) | survives most patches; interface changes break it | per-system capture and OCR | needs screen-recording permission; misreads are possible |
 | Code injected into the game (the [in-game module](IN_GAME_MODULE.md)) | reads, and player commands through the game's own checks | fast | needs proof on each build | macOS only | optional module, off by default: nothing loads it unless you start the game with it. It makes [one documented store](dev/BRIDGE_WRITE_EXCEPTION.md) into game memory |
@@ -311,15 +313,15 @@ or require Steam to exit. The separate developer launcher `--windows-serve` star
 Steam runs. It refuses only when a game already runs. Up to 1.7.0 it also refuses while Steam runs.
 
 The game can stay in the background for reads. If you run the observer directly, start it after the
-single-player campaign loads. If the initial session check fails, the same observer keeps returning
+campaign loads. If the initial session check fails, the same observer keeps returning
 the refusal even if initialization and tool listing succeed. For a startup refusal of `no_session`
-or `single_player_required`, close just the observer, verify the game process identity again and
+or another refused session, close just the observer, verify the game process identity again and
 start a fresh observer once the campaign is ready. The Python server does this on the next read.
 Check the player and clock in a successful `hoi4_overview` response.
 
-- The reader checks the user, elevation, exact process start time, executable, loaded image and single-player
+- The reader checks the user, elevation, exact process start time, executable, loaded image and the
   session. It requests query and synchronization rights, then read access for the supported image. It checks
-  the session again after reading. A missing, changed or multiplayer session yields no game data.
+  the session again after reading. A missing or changed session yields no game data.
 - Identification: the PE CodeView GUID and age (`game_migrate.py identify` prints it) and the SHA-256 of the
   whole file. Any other executable is refused before a read right is asked for.
 - For bb4c the Windows reader uses a new table of unique runtime types and reviewed fields.

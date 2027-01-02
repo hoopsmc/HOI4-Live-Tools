@@ -504,7 +504,7 @@ def _launch(session, args, shortcut_run=None):
 
 
 @tool("hoi4_new_game",
-      "Start a new game from the main menu (or from a running game with exit_to_menu=true): Single Player, New "
+      "Start a new game from the main menu (or from a running game with exit_to_menu=true): New "
       "Game, the scenario (bookmark label, e.g. '1939'), a major country by its name on the Select Country screen, "
       "START. start=false stops at the ready screen for rules review. In test mode `tag` switches to any "
       "country afterwards with the console. Otherwise waits until the map is up.",

@@ -19,7 +19,7 @@ system; what it installs depends on the system (see [Status](STATUS.md)).
 | | Install folder | What is installed |
 | --- | --- | --- |
 | macOS | `~/Library/Application Support/hoi4-live-tools` | native runtime (Apple silicon) with the in-game command module, the Python server, the `hoi4-live` command |
-| Windows | `%LOCALAPPDATA%\hoi4-live-tools` | the Python server, the native reader on x86_64, the `hoi4-live` command |
+| Windows | `%LOCALAPPDATA%\hoi4-live-tools` | the Python server, the native reader and the [module of hidden play](HIDDEN_PLAY.md#what-it-puts-on-your-computer) on x86_64, the `hoi4-live` command |
 | Linux x86_64 | `~/.local/share/hoi4-live-tools` | the native reader, the `hoi4-live` command |
 
 Every system needs **Python 3.9 or newer** and an internet connection for the first install (the release from GitHub,
@@ -63,8 +63,13 @@ If you downloaded an archive with a browser instead of the installer, remove the
 
 ### Windows
 
-**You need:** Windows 10 or 11, Hearts of Iron IV **1.20.3.0.bb4c (9926)** from Steam (borderless, or a window smaller than the screen, UI scale 1), Python 3.9+, and
+**You need:** Windows 10 or 11, Hearts of Iron IV **1.20.3.0.bb4c (9926)** from Steam, Python 3.9+, and
 the Windows OCR component for English (installed with an English display language). FFmpeg is optional.
+
+On Windows the game starts hidden: no window, no sound, and your mouse and keyboard stay free
+([Hidden play](HIDDEN_PLAY.md)). That needs about 5 GB of free memory, 8 GB with mods, and a local NTFS drive. To watch
+the game, ask your agent for a visible one. For a visible game use borderless, or a window smaller than the screen, and
+UI scale 1.
 
 **Install** (PowerShell):
 
@@ -84,7 +89,7 @@ The other two ways, with the entries for Claude Code and Codex, are under
 [Switch test mode on](MOD_TESTING.md#switch-test-mode-on). `HOI4_LIVE_MODE=campaign` starts a campaign session.
 
 Then run `hoi4-live doctor`. On x86_64 the Python server automatically opens its matching native reader for the
-running single-player game. Start the game and your client as the same ordinary Windows user. No administrator
+running game. Ask your agent to launch the game, it needs no start from you. Your client runs as your ordinary Windows user. No administrator
 rights are needed. Ask for `hoi4_time` with `{"action":"status"}` and check `source`. A native query that cannot
 verify the game returns a reason. The ordinary state and clock tools can still use their other sources.
 See [Windows usage and configuration](LEGACY_WINDOWS_USAGE.md).
@@ -99,7 +104,7 @@ curl -fsSL https://github.com/hoopsmc/HOI4-Live-Tools/releases/download/v1.7.0/i
 ```
 
 Restart your coding client and run `hoi4-live doctor`. Run [`hoi4-live start`](OWNED_LINUX_LAUNCHER.md)
-in a terminal and leave it running. Load a single-player game and ask your agent for the date with `hoi4_overview`.
+in a terminal and leave it running. Load a game and ask your agent for the date with `hoi4_overview`.
 Use `hoi4-live start --test` for script flags, variables and other countries' factory counts.
 The reader only connects to a game it starts. You give the orders and answer events.
 

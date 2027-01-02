@@ -6,12 +6,17 @@ Generated from the server's registry (`python -m hoi4_live docs`). Coordinates a
 
 ### `hoi4_launch`
 
-Start Hearts of Iron IV (normal, or -debug) with the current playset and wait for the main menu. If the game already runs it is left alone (restart=true quits it through its own menu first). The playset and settings are never changed. A -debug launch fails at once when the game reports a MAP_ERROR (it waits on an OK dialog), with the error lines and a screenshot; a normal launch lists them as map_errors. An overhaul mod's main menu, month names and window titles come from its own interface and localisation files, or from a hoi4_live_profile.json; a screen that settles without any main-menu anchor fails with main_menu_unrecognised and the anchors it looked for, instead of waiting for the timeout.
+Start Hearts of Iron IV (normal, or -debug) with the current playset and wait for the main menu. On Windows the game starts hidden: no window, no sound, no mouse, keyboard or focus taken, and all tools work on it. Choose its mods with `mods` or `playset`, and start at once as a country with `country`. visible=true starts the ordinary visible game instead. It takes the person's screen, mouse and keyboard, so ask the person first, also when a hidden start fails. A game the person has open is never touched, except with attach=true when the person wants you to work in it. Tell the person that a hidden game runs. On macOS and Linux nothing changes. If the game already runs it is left alone (restart=true quits it through its own menu first). The playset and settings are never changed. A -debug launch fails at once when the game reports a MAP_ERROR (it waits on an OK dialog), with the error lines and a screenshot; a normal launch lists them as map_errors. An overhaul mod's main menu, month names and window titles come from its own interface and localisation files, or from a hoi4_live_profile.json; a screen that settles without any main-menu anchor fails with main_menu_unrecognised and the anchors it looked for, instead of waiting for the timeout.
 
 _lock: acting_
 
 | argument | type | required | default | description |
 |---|---|---|---|---|
+| `visible` | boolean |  | false | Windows: start the ordinary visible game. Ask the person first, it takes their screen, mouse and keyboard |
+| `attach` | boolean |  | false | Windows: start nothing and work in the game that is open on the desktop, with mouse and keyboard. Only when the person asks for it |
+| `mods` | array of string |  |  | hidden start: the mod folders to play with, in load order. [] is the base game. Default: the mods switched on in the launcher |
+| `playset` | string |  |  | hidden start: a playset of the Paradox launcher by its name |
+| `country` | string |  |  | hidden start: go straight into a new game as this country tag |
 | `debug` | boolean |  | false | launch with -debug |
 | `wait_menu` | boolean |  | true |  |
 | `allow_user_dir_mismatch` | boolean |  | false | launch even when the game's user folder (gameDataPath in launcher-settings.json; on macOS and Linux a -userdir= argument comes first) is not the folder this server reads |
@@ -21,7 +26,9 @@ _lock: acting_
 | `timeout_s` | integer |  | 900 |  |
 | `mode` | test \| campaign |  |  | enter campaign mode or confirm an existing test session (enable test mode at startup) |
 
-- `hoi4_launch {}` (normal launch)
+- `hoi4_launch {}` (normal launch, hidden on Windows)
+- `hoi4_launch {"mods": ["D:/mods/my_mod"], "country": "SWE"}` (hidden, one mod, as Sweden)
+- `hoi4_launch {"visible": true}` (Windows: a visible game, after the person agreed)
 - `hoi4_launch {"debug": true}` (debug build)
 - `hoi4_launch {"debug": true, "prepare_dlc": true}` (scratch user folder: keep the DLC without Steam)
 
@@ -62,7 +69,7 @@ _lock: none_
 
 ### `hoi4_new_game`
 
-Start a new game from the main menu (or from a running game with exit_to_menu=true): Single Player, New Game, the scenario (bookmark label, e.g. '1939'), a major country by its name on the Select Country screen, START. start=false stops at the ready screen for rules review. In test mode `tag` switches to any country afterwards with the console. Otherwise waits until the map is up.
+Start a new game from the main menu (or from a running game with exit_to_menu=true): New Game, the scenario (bookmark label, e.g. '1939'), a major country by its name on the Select Country screen, START. start=false stops at the ready screen for rules review. In test mode `tag` switches to any country afterwards with the console. Otherwise waits until the map is up.
 
 _lock: acting_
 
@@ -111,7 +118,7 @@ _lock: acting_
 
 ### `hoi4_shutdown`
 
-Quit Hearts of Iron IV through its own menu. Needs confirm=true. force=true terminates a frozen game, but only the process this server launched. The game is shared: prefer leaving it running and paused.
+Quit Hearts of Iron IV through its own menu. Needs confirm=true. force=true terminates a frozen game, but only the process this server launched. Close a hidden game when the work is done: its saves are kept, its private folder is removed. A visible game is shared: prefer leaving it running and paused.
 
 _lock: acting_
 
@@ -291,6 +298,22 @@ _lock: acting_
 | `verify` | boolean |  | true | re-read the screen and attach a screenshot |
 
 - `hoi4_type {"text": "hoi4live_campaign_1", "enter": true}`
+
+### `hoi4_ui_inspect`
+
+Hidden game on Windows: list what is on the screen without a picture. Every button and text with its name, the windows around it (path), its text and its place. window keeps one window by name, pattern filters by text or path. Press a control with hoi4_click text=<its text or name>.
+
+_lock: none_
+
+| argument | type | required | default | description |
+|---|---|---|---|---|
+| `window` | string |  |  | only inside this window, for example topbar or ingamemenu |
+| `pattern` | string |  |  | regex on text or path |
+| `buttons_only` | boolean |  | false |  |
+| `limit` | integer |  | 120 |  |
+
+- `hoi4_ui_inspect {}`
+- `hoi4_ui_inspect {"window": "topbar", "buttons_only": true}`
 
 ## Test mode
 

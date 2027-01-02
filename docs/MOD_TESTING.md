@@ -4,7 +4,8 @@ The agentic modding workflow: your agent **loads** the mod, **plays** it to a da
 **reports** what happened, with nobody at the keyboard. Live testing is something you ask for; an agent should never
 start the game on its own initiative.
 
-On Windows, start the mod in the usual launcher. In a single-player game, `hoi4_memory {"query":"overview"}`
+On Windows the game [starts hidden](HIDDEN_PLAY.md): your agent calls `hoi4_launch` with your mod folder and you go on
+with your work. Ask for a visible game when you want to watch. In the running game, `hoi4_memory {"query":"overview"}`
 checks the player and clock without moving the mouse. [Enable test mode](#switch-test-mode-on) and
 restart your coding client to check your mod. For example, replace `ABC` with your own tag and
 `survey` with part of a flag name or a filename from your mod.
@@ -142,7 +143,7 @@ file and key), the evidence (the tool's answer, the `error.log` line, the game d
 
 | Step | Windows (Python server, `hoi4-live`) | macOS (native runtime) |
 | --- | --- | --- |
-| Load | `hoi4_launch` with your playset (and `debug: true`), `hoi4_new_game` or `hoi4_load` | you start the game with your mods and start or load the game; the runtime attaches to it, with or without a plan |
+| Load | `hoi4_launch` starts the game hidden, with your playset or with `mods` (and `debug: true`), then `hoi4_new_game` or `hoi4_load` | you start the game with your mods and start or load the game; the runtime attaches to it, with or without a plan |
 | Set up a state | `hoi4_console`, `hoi4_eval_effect`, `hoi4_fire_event` | `hoi4_console`, `hoi4_eval_effect`, `hoi4_fire_event` (proven in the game; see below) |
 | Play to a date | `hoi4_time`, `hoi4_advance` | `hoi4_time` sets the speed; `hoi4_wait_for` until a date; with a plan the executor plays |
 | Read | `hoi4_state`, `hoi4_briefing`, `hoi4_logs`, `hoi4_save_query`, `hoi4_screenshot` | the read tools (economy, research, focus, armies, wars, events, alerts, the interface tree), `hoi4_logs` and `hoi4_screenshot` |
@@ -163,7 +164,7 @@ file and key), the evidence (the tool's answer, the `error.log` line, the game d
   `<tag>_<n> TRUE|FALSE` to `game.log`, and the answer is read back from there. A false block is not explained by
   its children (the Python server does that). `hoi4_logs` also reads `system_debug.log`, where the game writes
   "illegal position" lines for clipped interface elements.
-- The console is not available in multiplayer or ironman games. The native tools do not read those flags, so the
+- The console is not available in ironman games. The native tools do not read that flag, so the
   refusal shows only in the reply image.
 - Not available on macOS: named panels other than the console, a false block's explanation in
   `hoi4_check_trigger`, `hoi4_check_focus`, `hoi4_smoke_namespace`, `hoi4_scenario`, `hoi4_sweep_loc`, the
@@ -263,10 +264,11 @@ To visit or revisit a state, use `hoi4_map {"action":"view","target":"55"}`. Eac
 
 ### Give a built-in button a temporary key
 
-With the game closed, pass `test_hotkeys` to `hoi4_launch`. This example requests a key for speed 5.
+A hidden game needs no keys: `hoi4_click` presses every button by its name. For a visible game, with the game closed,
+pass `test_hotkeys` and `visible` to `hoi4_launch`. This example requests a key for speed 5.
 
 ```json
-{"test_hotkeys":[{"screen":"topbar","action":"button_speedstep5"}]}
+{"visible":true,"test_hotkeys":[{"screen":"topbar","action":"button_speedstep5"}]}
 ```
 
 Omit `key` for an unused shortcut, or request a letter or chord such as `"key":"shift+j"`.
@@ -283,7 +285,7 @@ The Linux client reads game state and leaves the controls to you.
 1. **Test mode.** The server starts in play mode; [switch test mode on](#switch-test-mode-on) first.
    `HOI4_LIVE_MODE=campaign` (or `"mode": "campaign"` in `config.json`) starts a campaign session; a campaign session
    cannot go back to test mode, and a test tool is refused in it.
-2. **DLC in a scratch user folder.** If you test in a separate user folder (`HOI4_LIVE_USER_DIR`), call
+2. **DLC in a scratch user folder.** A hidden game gets these files by itself. If you test a visible game in a separate user folder (`HOI4_LIVE_USER_DIR`), call
    `hoi4_prepare` first (or `hoi4_launch {"prepare_dlc": true}`): it copies the two files the Paradox launcher keeps
    for DLC (`launcher-v2.sqlite`, `dlc_signature`) and backs up whatever it replaces. `hoi4_shutdown` puts the folder
    back. The game takes its user folder from `gameDataPath` in `launcher-settings.json` (in the game's folder), not from
@@ -293,7 +295,7 @@ The Linux client reads game state and leaves the controls to you.
    differ, unless `allow_user_dir_mismatch` is true.
 3. **Launch, set up, run, read.** A typical request to your agent:
 
-   > Launch the game in debug mode with my playset, start a new game as GER on 1 January 1936, fire event
+   > Launch the game with my playset, start a new game as GER on 1 January 1936, fire event
    > `my_mod.1`, run 60 days answering every pop-up with the first option, then report every new line in `error.log`
    > and the state of Germany.
 

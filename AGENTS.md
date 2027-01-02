@@ -18,6 +18,8 @@ state command, merge and test queues): `CLAUDE.local.md` when present; it is not
 ## Layout
 - `native/`: the Rust runtime (memory reads, input, executor, MCP server). macOS first; Linux via `native/layouts/`.
 - `inproc/`: the in-game command module (macOS, C); off unless the game is started with it.
+- `inproc/windows/` and `hoi4_live/hidden/`: hidden play on Windows, the default start there. Nothing in them may reach
+  the real mouse, keyboard, clipboard or a visible window. Ask the person before starting a visible game.
 - `hoi4_live/`: the Python package (`hoi4-live` install, doctor, play, report; the planner; the play proxy).
 - `skills/`: shipped agent skills: [playbook](skills/hoi4-campaign-playbook/SKILL.md) (with `plan.schema.json`),
   live campaign, [strategist](skills/hoi4-strategist/SKILL.md).

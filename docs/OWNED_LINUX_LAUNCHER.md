@@ -11,7 +11,7 @@ on the local X desktop, run the following command and leave it running while you
 hoi4-live start
 ```
 
-Load a single-player game and ask your agent to call `hoi4_overview`. It returns your country,
+Load a game and ask your agent to call `hoi4_overview`. It returns your country,
 the date, pause state, internal speed and research slots. The registered `hoi4-live` entry connects
 to the current game. If the client starts first, it can list the tools and retry after launch.
 
@@ -284,7 +284,7 @@ incidents remain unexplained.
 
 ## Ordinary clock input
 
-After recording ordinary singleplayer menu setup, bind one already focused game
+After recording the ordinary menu setup, bind one already focused game
 window using a private `0600` JSON file. Binding does not activate a window or
 send input. It requires the current owned game identity, exact `WM_CLASS` bytes,
 Normal difficulty, historical AI and the selected own-player tag.
@@ -296,7 +296,7 @@ Normal difficulty, historical AI and the selected own-player tag.
 | `player` | Own country tag, e.g. `GER` |
 | `window` | Verified owned X11 window ID |
 | `window_class` | Exact complete `WM_CLASS` property as a byte array |
-| `menu_evidence_ids` | IDs in the private recording/journal proving ordinary singleplayer setup |
+| `menu_evidence_ids` | IDs in the private recording/journal proving the ordinary menu setup |
 | `translated_input_profile` | FEX only: explicit 1080p validation opt-in described above; otherwise omit |
 | `research_profile` | Optional reviewed client profile below; enables ordinary Research controls |
 | `production_profile` | Optional matching client profile; enables ordinary production controls |
@@ -307,7 +307,7 @@ native/target/release/hoi4-live-native --bind-input /absolute/private/run /absol
 
 The binding is immutable for that owner. Stop all builder input before binding.
 Menu evidence is an operator responsibility; the reader does not prove every
-multiplayer flag. The private binding records this limitation.
+setup flag. The private binding records this limitation.
 
 Research, Focus, construction and production accept two exact builtin profiles:
 

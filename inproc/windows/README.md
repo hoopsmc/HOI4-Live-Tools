@@ -40,8 +40,8 @@ One line for each question, one for each answer: `<number> <command> <arguments>
 | `console <line>` | the game's own console, only when the start allowed test mode |
 
 There is no command that reads or writes an address the client names. Everything except the first group needs the main
-menu or a campaign for one player. The module looks at the kind of the session's server each time and refuses a
-multiplayer session, and also one it cannot tell.
+menu or a campaign. The module looks at the kind of the session's server each time and refuses one it may not act in,
+and also one it cannot tell.
 
 ## Addresses
 

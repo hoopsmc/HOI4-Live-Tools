@@ -120,7 +120,7 @@ PAYLOAD_DOCS = ("docs/README.md", "docs/INSTALL.md", "docs/STATUS.md", "docs/CAM
                 "docs/OWNED_LINUX_LAUNCHER.md", "docs/PLAY_FLOW.md", "docs/LEGACY_WINDOWS_USAGE.md", "docs/HIDDEN_PLAY.md")
 PAYLOAD_FILES = ("README.md", "CHANGELOG.md", "LICENSE", "NOTICE", "config.json", "requirements.txt",
                  "pyproject.toml", "hoi4-live-tools.cmd", "hoi4-live-tools", "install.py", "scripts/validate_plan.py",
-                 "scripts/hidden_check.py")
+                 "scripts/hidden_check.py", "scripts/mcp_client.py")
 SKIP_NAMES = {"__pycache__", ".pytest_cache"}
 SKIP_SUFFIXES = (".pyc", ".pyo")
 

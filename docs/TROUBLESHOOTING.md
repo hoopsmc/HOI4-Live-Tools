@@ -41,12 +41,12 @@ On Windows, macOS and Linux x86_64, 1.7.0 reads HOI4 1.20.3.0.bb4c (9926), the c
 On Linux, [install the 1.7.0 reader](INSTALL.md#linux) and use the native Linux executable with glibc 2.35 or newer.
 See [Game versions](GAME_VERSIONS.md) for how to check your build.
 
-**`no_session`** can appear before a single-player game has loaded. Once you reach the map,
+**`no_session`** can appear before a game has loaded. Once you reach the map,
 repeat the read. On Windows, run one game and the client under the same ordinary account. On
 Linux, use [`hoi4-live start`](OWNED_LINUX_LAUNCHER.md) on the local X display.
 The Linux reader connects only to the game started by that supervisor.
 
-**`single_player_required`** means the Windows reader could not confirm single player.
+**A session that cannot be confirmed** is refused by the Windows reader.
 Let the game finish loading and try again. Test mode keeps this check in place.
 
 **`capability_unavailable`** means this reader cannot verify the requested observation.
@@ -94,6 +94,13 @@ uses what the launcher enabled last time. Start the game once from the launcher 
 start it from the terminal again.
 
 ## Windows
+
+**I see no game.** That is how it works on Windows: the game [runs hidden](HIDDEN_PLAY.md). `hoi4-live status` lists it
+and `hoi4-live stop` ends it. Ask your agent for a visible game to watch.
+
+**The hidden start is refused.** The answer names the reason: another game version, too little free memory, a drive
+without NTFS, or a module that an antivirus program removed
+([what that file is](HIDDEN_PLAY.md#an-antivirus-program-objects)).
 
 **The console, events or `hoi4_prepare` are refused.** The server starts in play mode (no test tools, no hidden save
 reads) or campaign mode. For mod testing set `HOI4_TEST_MODE=1` or `HOI4_LIVE_MODE=test` (or `"mode": "test"` in

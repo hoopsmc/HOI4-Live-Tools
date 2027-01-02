@@ -11,6 +11,7 @@ start with [Testing a mod or scenario](MOD_TESTING.md).
 | [Status](STATUS.md) | what works on which platform and what has been tested live |
 | [Play a campaign](CAMPAIGN_GUIDE.md) | the step-by-step guide for players: `hoi4-live play` from the first command to the report |
 | [Plans and the executor](PLAYING.md) | how the agent plays: the plan, the executor, the player, the strategist |
+| [Hidden play on Windows](HIDDEN_PLAY.md) | start, settings, watching the game, stopping it |
 | [Testing a mod or scenario](MOD_TESTING.md) | the agentic modding workflow: load, play to a date, read the state, report |
 | [Numbers from your mod's log](MODLOG.md) | `hoi4-live modlog`: series, milestones and a report from the lines your mod logs |
 | [Playing a mod the tools have never seen](LEARNING.md) | reading what a mod adds, learning its panels, saving skills |

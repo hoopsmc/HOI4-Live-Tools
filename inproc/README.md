@@ -42,8 +42,7 @@ requests, so a look queued behind a long post waits for that post.
 - **Linux:** there is no module, so every tool takes its mouse path. The transport of this module (a Unix socket,
   `native/src/launch/macos/inproc.rs`) belongs to macOS and never connects elsewhere. A call that only exists in process reports
   "in-process module not available on this OS yet".
-- **Single player only.** Every post checks that the session's server is the single-player one and
-  refuses otherwise. Multiplayer stays closed until a two-client test has passed.
+- **Checked session.** Every post checks the kind of the session's server and refuses one it may not act in.
 - **Shipped, off by default.** The macOS release archive carries the built module (`libhoi4live_inproc.dylib`)
   and this file (`MODULE.md`); the installer puts both in `native/`. Nothing loads it unless you start the game with
   it: [docs/IN_GAME_MODULE.md](../docs/IN_GAME_MODULE.md) is the user guide. Experimental.

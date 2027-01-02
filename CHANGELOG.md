@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+### Changed: on Windows the game starts hidden
+
+- `hoi4_launch` now starts a game you do not see on Windows. It has no window and no sound and leaves your mouse,
+  keyboard, clipboard and the program you work in alone. Every Windows tool is used the same way as before. For a game
+  you can watch, pass `visible=true`. Agents are told to ask you first, because that game takes your screen, mouse and
+  keyboard. macOS and Linux start as before. The guide is [Hidden play on Windows](docs/HIDDEN_PLAY.md).
+- A game you started yourself is left alone on Windows. An agent works in it only when you ask for that. It then calls
+  `hoi4_launch` with `attach=true`.
+- A hidden start that fails says why and never opens a visible game instead.
+
+### New
+
+- `hoi4_launch` takes `mods` (mod folders), `playset` (a playset of the launcher by name) and `country` (straight into a
+  new game as this tag) for a hidden start. A long start answers within a minute, says how far it is and goes on when the
+  tool is called again.
+- `hoi4_ui_inspect` lists the buttons, texts and windows that are open in a hidden game, by the names of the interface
+  files. `hoi4_click` presses one by that name or by its text.
+- In a hidden game the date, the speed, the pause, open events and the country come from memory, a step of ten days
+  ends at the exact hour, and a load is proven by the country and date of the save.
+- `hoi4-live status` lists running hidden games and `hoi4-live stop` ends them. One that nobody uses ends after an hour.
+- `scripts/hidden_check.py` checks an installation from a hidden start to the end of the game and watches that nothing
+  changes on your desktop.
+
 ### Repaired
 
 - Steam may keep running on every system. The separate Windows launcher `--windows-serve` refused to start the game
