@@ -193,7 +193,7 @@ def _load_hidden(session, game, name, timeout):
     base = name[:-5] if name.lower().endswith(".hoi4") else name
     gamemode.begin_run(session)
     session.logs.mark("load", ("error", "game", "system"))
-    rep = game.load(base, timeout or session.cfg["timeouts"]["load_seconds"], session.report)
+    rep = game.load(base, max(900, timeout or session.cfg["timeouts"]["load_seconds"]), session.report)
     return {"loaded": base, "date_on_screen": rep["clock"]["hoi4"], "save_date": rep["date"], "player": rep["player"],
             "player_in_game": rep["clock"]["player"], "date_matches": True, "seconds": rep["seconds"],
             "load_seen_to_begin": rep["clock"]["load_began"]}

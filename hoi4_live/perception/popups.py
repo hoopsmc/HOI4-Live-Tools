@@ -28,9 +28,10 @@ import numpy as np
 
 
 class Button:
-    __slots__ = ("box", "text")
+    __slots__ = ("box", "text", "control")
 
     def __init__(self, box, text=None):
+        self.control = None                   # the game's own control, for a hidden game
         self.box = [int(v) for v in box]      # x, y, w, h in client pixels
         self.text = text
 

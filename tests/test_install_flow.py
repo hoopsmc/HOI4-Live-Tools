@@ -880,7 +880,8 @@ class InstalledCommandTests(Sandbox):
             self.run_main("play", "ITA", "conquer", "Ethiopia", "--launch", "--wait", "3", "--plan", self.tmp)
             self.run_main("stop")
             self.run_main("mcp")
-        play, stop, mcp = seen
+        # Windows asks for hidden games first.
+        play, stop, mcp = [call for call in seen if "hoi4_live.hidden.command" not in call[0]]
         self.assertEqual(play[0][1:3], ["-m", "hoi4_live.firstrun"])
         for flag in ("--launch", "--wait", "3", "--plan", os.path.abspath(self.tmp), "ITA", "conquer", "Ethiopia"):
             self.assertIn(flag, play[0])

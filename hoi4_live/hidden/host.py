@@ -25,6 +25,12 @@ class HiddenError(ToolError):
         super().__init__(message, dict(details, error=code))
 
     @property
+    def memory(self):
+        """Memory the game has asked for, in megabytes."""
+        found = win.PROCESSMEMORY(length=C.sizeof(win.PROCESSMEMORY))
+        win.GetProcessMemoryInfo(self.handle, C.byref(found), found.length)
+        return found.committed >> 20
+
     def code(self):
         return self.details["error"]
 
@@ -137,14 +143,15 @@ class Process:
 class Pipe:
     """Questions to the module. Each has a time limit. A late answer costs its connection, never the session."""
 
-    def __init__(self, name, token, process):
+    def __init__(self, name, token, process, module=None):
+        self.module = module
         self.path, self.token, self.process = "\\\\.\\pipe\\" + name, token, process
         self._lock = threading.Lock()
         self._stream, self._number = None, 0
         self.greeting = None
 
     def _open(self, seconds):
-        """The module opens its pipe once it has checked the game's file."""
+        """The module opens its pipe once it has checked the game's file. A file that is gone is told at once."""
         end = time.monotonic() + seconds
         while True:
             try:
@@ -153,7 +160,7 @@ class Pipe:
             except OSError as exc:
                 if not self.process.alive():
                     raise HiddenError(ENDED, "game_ended")
-                if time.monotonic() > end:
+                if time.monotonic() > end or (self.module and not os.path.exists(self.module)):
                     raise HiddenError(
                         "The module of hidden play did not answer. An antivirus program may have removed or blocked it. "
                         "See docs/HIDDEN_PLAY.md, \"An antivirus program objects\".", "module_silent") from exc

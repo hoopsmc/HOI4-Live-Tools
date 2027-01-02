@@ -1,0 +1,366 @@
+#!/usr/bin/env python3
+"""Prove hidden play on this computer, through the tools of an installed Live Tools.
+
+    python scripts/hidden_check.py --prefix <installed folder> [--mod <mod folder>] [--event <event id>]
+
+It talks to the installed server over MCP, as an agent does, and starts the game without any option. Two runs:
+
+1. the base game, without test mode: start, new game, controls, ten days, save, load, ten days, close
+2. test mode, with the mod when one is given: the same, with an event from the console
+
+After every step it compares the desktop of the person with its state before: the foreground window, the pointer, the
+windows that are visible, and the number Windows counts up with every change of the clipboard. A change counts as a
+fault only when a program of this check made it: a window of the game, of the server or of a child of either.
+Somebody may work on the computer meanwhile. Each moved pointer and each new window of others is listed in `seen`.
+
+The result is one JSON object on stdout, and the exit code is 0 only when every step passed.
+"""
+
+import argparse
+import ctypes
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from mcp_client import McpClient  # noqa: E402
+
+# ---------------------------------------------------------------------- the desktop of the person
+class Desktop:
+    """What is on the input desktop, read a few times a second, and who made it."""
+
+    def __init__(self, root_pid):
+        from ctypes import wintypes as W
+        self.W, self.root = W, root_pid
+        self.user, self.kernel = ctypes.WinDLL("user32"), ctypes.WinDLL("kernel32")
+        self.user.GetForegroundWindow.restype = W.HWND
+        self.user.GetWindowThreadProcessId.argtypes = [W.HWND, ctypes.POINTER(W.DWORD)]
+        self.user.IsWindowVisible.argtypes = [W.HWND]
+        self.user.GetWindowTextW.argtypes = [W.HWND, W.LPWSTR, ctypes.c_int]
+        self.each = ctypes.WINFUNCTYPE(W.BOOL, W.HWND, W.LPARAM)
+        self.user.EnumWindows.argtypes = [self.each, W.LPARAM]
+        self.kernel.CreateToolhelp32Snapshot.restype = W.HANDLE
+        self.ours, self.faults, self.seen = {root_pid}, [], []
+        self.last = self.state()
+        self._end = threading.Event()
+        self._lock = threading.Lock()
+        self._thread = threading.Thread(target=self._watch, daemon=True)
+        self._thread.start()
+
+    def _family(self):
+        """The processes of this check: the server and everything below it. A process stays in once it was seen."""
+        W = self.W
+
+        class Entry(ctypes.Structure):
+            _fields_ = [("size", W.DWORD), ("usage", W.DWORD), ("pid", W.DWORD), ("heap", ctypes.c_size_t),
+                        ("module", W.DWORD), ("threads", W.DWORD), ("parent", W.DWORD), ("priority", W.LONG),
+                        ("flags", W.DWORD), ("exe", W.WCHAR * 260)]
+        snapshot = self.kernel.CreateToolhelp32Snapshot(2, 0)
+        entry, parents = Entry(size=ctypes.sizeof(Entry)), {}
+        more = self.kernel.Process32FirstW(W.HANDLE(snapshot), ctypes.byref(entry))
+        while more:
+            parents[entry.pid] = entry.parent
+            more = self.kernel.Process32NextW(W.HANDLE(snapshot), ctypes.byref(entry))
+        self.kernel.CloseHandle(W.HANDLE(snapshot))
+        grown = True
+        while grown:
+            new = {pid for pid, parent in parents.items() if parent in self.ours} - self.ours
+            grown = bool(new)
+            self.ours |= new
+
+    def _owner(self, window):
+        pid = self.W.DWORD()
+        self.user.GetWindowThreadProcessId(window, ctypes.byref(pid))
+        return pid.value
+
+    def state(self):
+        point, windows = self.W.POINT(), {}
+        self.user.GetCursorPos(ctypes.byref(point))
+
+        @self.each
+        def one(window, _):
+            if self.user.IsWindowVisible(window):
+                windows[window] = self._owner(window)
+            return True
+        self.user.EnumWindows(one, 0)
+        front = self.user.GetForegroundWindow()
+        return {"foreground": front, "foreground_pid": self._owner(front) if front else 0,
+                "pointer": [point.x, point.y], "windows": windows,
+                "clipboard": self.user.GetClipboardSequenceNumber()}
+
+    def _look(self):
+        now, before = self.state(), self.last
+        self._family()
+        self.last = now
+        when = time.strftime("%H:%M:%S")
+        for window, pid in now["windows"].items():
+            if window not in before["windows"] and pid in self.ours:
+                self.faults.append(f"{when} a window of process {pid} became visible")
+        if now["foreground"] != before["foreground"]:
+            if now["foreground_pid"] in self.ours:
+                self.faults.append(f"{when} a window of process {now['foreground_pid']} came to the front")
+            else:
+                self.seen.append(f"{when} the person changed the foreground window")
+        if now["clipboard"] != before["clipboard"]:
+            owner = self._owner(self.user.GetClipboardOwner() or 0)
+            (self.faults if owner in self.ours else self.seen).append(f"{when} the clipboard changed, by process {owner}")
+        if now["pointer"] != before["pointer"] and (not self.seen or "pointer" not in self.seen[-1]):
+            self.seen.append(f"{when} the pointer moved")
+
+    def _watch(self):
+        while not self._end.wait(0.2):
+            with self._lock:
+                self._look()
+
+    def check(self):
+        """(faults since the last check, what else changed, the state now)"""
+        with self._lock:
+            self._look()
+            faults, self.faults = self.faults, []
+            seen, self.seen = self.seen, []
+            return faults, seen, {k: self.last[k] for k in ("foreground", "pointer", "clipboard")}
+
+    def close(self):
+        self._end.set()
+        self._thread.join(2)
+
+
+# ---------------------------------------------------------------------- one run
+class Failed(Exception):
+    pass
+
+
+class Run:
+    def __init__(self, name, client, desktop, steps):
+        self.name, self.client, self.desktop, self.steps = name, client, desktop, steps
+
+    def call(self, tool, **args):
+        answer = self.client.call(tool, args)
+        text = answer["content"][0]["text"] if answer.get("content") else ""
+        if answer.get("isError"):
+            raise Failed(f"{tool}: {text}")
+        return dict(answer.get("structuredContent") or {}, _text=text)
+
+    def step(self, name, work):
+        """One step. It passes when the work does and the desktop of the person was left alone."""
+        began, entry = time.monotonic(), {"run": self.name, "step": name, "passed": False}
+        self.steps.append(entry)
+        print(f"{self.name}: {name} ...", file=sys.stderr, flush=True)
+        try:
+            entry["result"] = work()
+            entry["passed"] = True
+        except Exception as exc:
+            entry["problem"] = f"{type(exc).__name__}: {exc}" if not isinstance(exc, Failed) else str(exc)
+        faults, seen, state = self.desktop.check()
+        entry.update(seconds=round(time.monotonic() - began, 1), desktop=state)
+        if seen:
+            entry["seen"] = seen
+        if faults:
+            entry.update(passed=False, desktop_faults=faults)
+        print(f"{self.name}: {name} {'passed' if entry['passed'] else 'FAILED ' + str(entry.get('problem') or faults)}",
+              file=sys.stderr, flush=True)
+        if not entry["passed"] and "problem" in entry:
+            raise Failed(name)
+        return entry.get("result")
+
+
+def want(condition, text):
+    if not condition:
+        raise Failed(text)
+
+
+def days_between(first, last):
+    """Game days between two dates as the game writes them. Its years have 365 days."""
+    def number(text):
+        year, month, day, *hour = [int(n) for n in text.split(".")]
+        return year * 365 + sum((31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)[:month - 1]) + day \
+            + (hour[0] if hour else 0) / 24
+    return round(number(last) - number(first), 2)
+
+
+def settings_of(folder):
+    """The sound settings in the private folder of the hidden game."""
+    for base, _, files in os.walk(folder):
+        if "settings.txt" in files:
+            with open(os.path.join(base, "settings.txt"), encoding="utf-8") as stream:
+                return stream.read()
+    raise Failed("the private folder has no settings.txt")
+
+
+def play(run, args, mode):
+    """Every step of one run. Returns the process id and the private folder of the game."""
+    found = {}
+
+    def start():
+        extra = {"mods": [args.mod]} if mode == "test" and args.mod else {"mods": []}
+        said = run.call("hoi4_launch", mode=mode, **extra)
+        want(said.get("hidden") is True, "the game did not start hidden")
+        found["pid"] = said["pid"]
+        found["folder"] = run.call("hoi4_status")["hidden"]["folder"]
+        return {k: said.get(k) for k in ("pid", "screen", "seconds", "game_version", "mods", "notes", "other_games")}
+
+    def sound():
+        text = settings_of(found["folder"])
+        lines = [line.strip() for line in text.splitlines() if "volume" in line.lower()]
+        want(lines and all(line.split("=")[-1].strip().strip('"') in ("0", "0.000", "0.0") for line in lines),
+             f"a volume is not zero: {lines}")
+        return lines
+
+    def new_game():
+        said = run.call("hoi4_new_game", country=args.country, bookmark=args.bookmark)
+        want(said.get("date"), "no date after the start of the campaign")
+        found["tag"] = run.call("hoi4_status").get("hidden", {}).get("player")
+        return {"date": said["date"], "player": found["tag"]}
+
+    def controls():
+        said = run.call("hoi4_ui_inspect", window="topbar")
+        names = [c["name"] for c in said["controls"]]
+        want("menu_button" in names, f"the top bar shows {names[:20]}")
+        run.call("hoi4_click", text="menu_button")
+        time.sleep(1)
+        opened = run.call("hoi4_ui_inspect", window="ingamemenu")["controls"]
+        want(any(c["name"] == "menu_save_button" for c in opened), "the pause menu did not open")
+        run.call("hoi4_click", text="menu_close_button")
+        time.sleep(1)
+        want(run.call("hoi4_status")["screen"] == "map", "the pause menu did not close")
+        return {"top_bar": len(names), "pause_menu": [c["name"] for c in opened][:12]}
+
+    def event():
+        said = run.call("hoi4_fire_event", event=args.event, wait_s=2)
+        want(said["popups"], f"no event window after {args.event}: {said.get('response')}")
+        answer = run.call("hoi4_popups", action="answer", option=0)
+        want(answer.get("closed"), "the event window stayed open")
+        return {"title": said["popups"][0].get("title"), "options": [o.get("text") for o in said["popups"][0]["options"]],
+                "chosen": answer.get("chosen_text")}
+
+    def ten_days():
+        said = run.call("hoi4_time", action="step", days=10, popups="first")
+        went = days_between(said["start"], said["end"])
+        want(went == 10, f"{went} days went by, from {said['start']} to {said['end']}")
+        found["date"] = said["end"]
+        return {k: said.get(k) for k in ("start", "end", "wall_seconds")}
+
+    def save():
+        said = run.call("hoi4_save", name="hidden_check")
+        want(os.path.isfile(said["path"]) and os.path.getsize(said["path"]) > 1000, "the save is not there")
+        want(said["date"] == found["date"], f"the save is of {said['date']}, the game stood at {found['date']}")
+        found["save"] = os.path.splitext(os.path.basename(said["path"]))[0]
+        found["saved"] = said["date"], said["player"]
+        return {k: said.get(k) for k in ("method", "date", "player")}
+
+    def load():
+        # The date must be another one before the load, or a load that never happened would look right.
+        run.call("hoi4_time", action="step", days=2, popups="first")
+        said = run.call("hoi4_load", save=found["save"])
+        want(said.get("load_seen_to_begin") is True, "nobody saw the load begin")
+        want((said["date_on_screen"], said["player_in_game"]) == found["saved"],
+             f"the game shows {said['date_on_screen']} {said['player_in_game']}, the save is {found['saved']}")
+        status = run.call("hoi4_status")
+        want(status["screen"] == "map", f"the screen is {status['screen']}")
+        return {k: said.get(k) for k in ("date_on_screen", "player_in_game", "seconds")}
+
+    def log():
+        said = run.call("hoi4_logs", tail=20)
+        return {"lines": said.get("total", said.get("lines")), "first": said["_text"][:200]}
+
+    def picture():
+        said = run.call("hoi4_screenshot")
+        want(said.get("client_size"), "no picture came")
+        return {"size": said["client_size"]}
+
+    def close():
+        said = run.call("hoi4_shutdown", confirm=True)
+        end = time.monotonic() + 30
+        while alive(found["pid"]) and time.monotonic() < end:
+            time.sleep(0.5)
+        want(not alive(found["pid"]), "the game still runs")
+        want(not os.path.exists(found["folder"]), "the private folder is still there")
+        return {"by": said.get("by"), "seconds": said.get("seconds")}
+
+    try:
+        run.step("start hidden, without any option", start)
+        run.step("no sound", sound)
+        run.step("new game", new_game)
+        run.step("read and press controls", controls)
+        if mode == "test":
+            run.step("event from the console", event)
+        run.step("ten days", ten_days)
+        run.step("save", save)
+        run.step("load, proven by date and country", load)
+        run.step("ten days after the load", ten_days)
+        run.step("error log", log)
+        run.step("picture", picture)
+    finally:
+        if found.get("pid"):
+            run.step("close", close)
+
+
+def alive(pid):
+    handle = ctypes.windll.kernel32.OpenProcess(0x100000, False, pid)
+    if not handle:
+        return False
+    running = ctypes.windll.kernel32.WaitForSingleObject(handle, 0) == 0x102
+    ctypes.windll.kernel32.CloseHandle(handle)
+    return running
+
+
+def server_command(prefix):
+    """The command an agent uses for this installation."""
+    for name in ("hoi4-live.cmd", "hoi4-live"):
+        path = os.path.join(prefix, name)
+        if os.path.isfile(path):
+            return [path, "mcp"]
+    raise SystemExit(f"{prefix} is no installation of Live Tools. Install first: python install.py --prefix {prefix}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--prefix", default=os.path.join(os.path.expanduser("~"), ".hoi4-live"),
+                        help="the folder Live Tools is installed in")
+    parser.add_argument("--mod", help="a mod folder for the run in test mode")
+    parser.add_argument("--event", default="news.1", help="the event for the run in test mode")
+    parser.add_argument("--country", help="a country of the start screen, by its name there")
+    parser.add_argument("--bookmark", help="a start date of the start screen, by its text there")
+    parser.add_argument("--only", choices=("campaign", "test"), help="one of the two runs")
+    parser.add_argument("--result", help="write the JSON here too")
+    args = parser.parse_args()
+    if sys.platform != "win32":
+        raise SystemExit("Hidden play needs Windows.")
+    args.mod = os.path.abspath(args.mod) if args.mod else None
+    steps, began = [], time.time()
+    for name, mode in (("campaign", "play"), ("test", "test")):
+        if args.only and args.only != name:
+            continue
+        with McpClient(server_command(args.prefix), image_dir=tempfile.gettempdir()) as client:
+            desktop = Desktop(client.proc.pid)
+            try:
+                client.initialize()
+                play(Run(name, client, desktop, steps), args, mode)
+            except Failed:
+                pass
+            finally:
+                desktop.close()
+    left = subprocess.run([server_command(args.prefix)[0], "status"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                          creationflags=0x08000000).stdout.decode("utf-8", "replace")
+    hidden = [line.strip() for line in left.splitlines() if "hidden" in line.lower()]
+    steps.append({"run": "after", "step": "nothing left behind", "passed": not any("pid" in line for line in hidden),
+                  "result": hidden})
+    report = {"passed": all(s["passed"] for s in steps), "failed": [f"{s['run']}: {s['step']}" for s in steps
+                                                                    if not s["passed"]],
+              "started": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(began)),
+              "minutes": round((time.time() - began) / 60, 1), "steps": steps}
+    text = json.dumps(report, indent=1, ensure_ascii=False)
+    if args.result:
+        with open(args.result, "w", encoding="utf-8") as stream:
+            stream.write(text + "\n")
+    print(text)
+    return 0 if report["passed"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

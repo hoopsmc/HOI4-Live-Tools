@@ -5,6 +5,7 @@ mouse, the keyboard and the windows of this computer cannot be reached through t
 """
 
 import copy
+import logging
 import os
 import threading
 import time
@@ -17,6 +18,8 @@ from . import of, picture
 from .game import HiddenGame, settings
 from .host import HiddenError
 from .layout import VISIBLE_HINT
+
+log = logging.getLogger("hoi4_live.hidden")
 
 SESSION_FIELDS = ("window", "capturer", "input", "cfg", "logs", "platform", "lock", "image_mode")
 NOT_HIDDEN = {
@@ -308,6 +311,8 @@ def settle(session):
         setattr(session, name, value)
     session.hidden = None
     session.hidden_ended = game.reason
+    if game.opening and not game.opening.told:
+        session.hidden_failed = game.opening.failure
     session.launched_pid = session.launched_identity = None
     session._telemetry = None
     if getattr(session, "native_reader", None):
@@ -346,6 +351,83 @@ def _chosen_mods(session, args):
     return mods
 
 
+class Opening:
+    """The wait for the main menu or the campaign, on its own thread. Agents often stop waiting for an answer after
+    a minute, and a start can take far longer. So a call answers after a while with how far the start is, and the
+    next call goes on waiting for the same start."""
+
+    def __init__(self, game, args):
+        self.args, self.began = args, time.monotonic()
+        self.done, self.told = threading.Event(), False
+        self.text, self.screen, self.failure = "the hidden game starts", None, None
+        self._game = game
+        threading.Thread(target=self._wait, daemon=True, name="hidden game start").start()
+
+    def _wait(self):
+        game, args = self._game, self.args
+        try:
+            if args["wait_menu"] or args.get("country"):
+                self.screen = game.wait_start(args["timeout_s"], args.get("country"), self._report)
+            else:
+                game.ready(args["timeout_s"], self._report)
+                self.screen = "loading"
+        except BaseException as exc:
+            if not isinstance(exc, ToolError):
+                log.exception("the hidden start failed")
+            self.failure = exc
+            game.reason = game.reason or str(exc)
+            game._end()
+        finally:
+            self.done.set()
+
+    def _report(self, text):
+        self.text = text
+
+    def seconds(self):
+        return int(time.monotonic() - self.began)
+
+    def state(self):
+        return {"starting": True, "progress": self.text, "seconds": self.seconds(),
+                "next": "The start goes on. Call hoi4_launch again with the same arguments to wait for it, or "
+                        "hoi4_status to ask how far it is. hoi4_shutdown with force=true ends it."}
+
+
+def check_open(session, name):
+    """While a hidden game starts, only the tools that ask for it or end it work."""
+    game = of(session)
+    opening = game.opening if game else None
+    if opening and not opening.done.is_set() and name not in ("hoi4_launch", "hoi4_status", "hoi4_shutdown",
+                                                              "hoi4_logs", "hoi4_prepare"):
+        raise ToolError(f"The hidden game is still starting, {opening.seconds()} seconds so far: {opening.text}.",
+                        dict(opening.state(), error="still_starting"))
+
+
+def _failed(exc):
+    """The error of a start that did not work: why, that nothing visible was started, and to ask the person."""
+    if not isinstance(exc, ToolError):
+        return exc
+    details = dict(exc.details or {}, hidden=True, nothing_visible_was_started=True)
+    return ToolError(str(exc) if "visible=true" in str(exc) else f"{exc} {VISIBLE_HINT}", details)
+
+
+def _await(session, game):
+    """Wait for the start as long as a client surely listens. Returns (summary, data)."""
+    opening = game.opening
+    end = time.monotonic() + float(settings(session.cfg)["answer_seconds"])
+    while not opening.done.wait(0.5) and time.monotonic() < end:
+        session.check_cancel()
+        session.report(f"{opening.text} ({opening.seconds()} s)")
+    if not opening.done.is_set():
+        return (f"The hidden game is still starting, {opening.seconds()} seconds so far: {opening.text}. Call "
+                "hoi4_launch again to go on waiting.",
+                dict(opening.state(), hidden=True, pid=game.identity.pid, screen="starting"))
+    opening.told = True
+    if opening.failure:
+        settle(session)
+        raise _failed(opening.failure) from opening.failure
+    return _opened(session, game)
+
+
 def open_game(session, args):
     """hoi4_launch without visible=true. Returns (summary, data). Never ends in a visible game."""
     from ..game import gamemode, process
@@ -353,10 +435,15 @@ def open_game(session, args):
         if why and args.get(name):
             raise ToolError(f"{why} {VISIBLE_HINT}", {"error": "needs_visible_game", "field": name,
                                                       "ask_person_first": True})
+    failed, session.hidden_failed = getattr(session, "hidden_failed", None), None
+    if failed:
+        raise _failed(failed) from failed
     game = of(session)
     closed = None
     if game:
         if not args["restart"]:
+            if game.opening and not game.opening.told:
+                return _await(session, game)
             return "A hidden game of this server is already running. Nothing was launched.", {
                 "already_running": True, "hidden": True, "pids": [game.identity.pid]}
         closed = close(session)
@@ -375,43 +462,36 @@ def open_game(session, args):
              if not str(a).lower().startswith(("-windowed", "-width", "-height", "-userdir"))]
     if session.mode == "campaign":
         session.play_policy.validate_launch_arguments(extra)
-    began = time.monotonic()
     game = HiddenGame(session.cfg, session.mode == "test")
-    game.busy = lambda: (getattr(session, "calls_running", 0) > 0
+    game.busy = lambda: (getattr(session, "calls_running", 0) > 0 or not game.opening or not game.opening.done.is_set()
                          or (session.clock is not None and not session.clock.done.is_set()))
-    country = args.get("country")
-
-    def report(text):
-        session.check_cancel()
-        session.report(f"{text} ({int(time.monotonic() - began)} s)")
-
     try:
-        cleaned = game.start(extra, mods, country)
+        game.cleaned, game.closed_before = game.start(extra, mods, args.get("country")), closed
         _enter(session, game)
         gamemode.begin_run(session)
         session.logs.mark("launch", ("error", "game", "system", "setup"))
         from ..perception import uiprofile
-        profile = uiprofile.ensure(session)
-        if args["wait_menu"] or country:
-            screen = game.wait_start(args["timeout_s"], country, report)
-        else:
-            game.ready(args["timeout_s"], report)
-            screen = "loading"
+        uiprofile.ensure(session)
+        session.started_as = args.get("country") or getattr(session, "started_as", None)
+        game.opening = Opening(game, args)
     except BaseException as exc:
         if of(session):
             close(session, force=True)
         else:
             game._end()
-        if isinstance(exc, ToolError):
-            details = dict(exc.details or {}, hidden=True, nothing_visible_was_started=True)
-            raise ToolError(str(exc) if "visible=true" in str(exc) else f"{exc} {VISIBLE_HINT}", details) from exc
-        raise
-    if country:
-        session.started_as = country
-    minutes = settings(session.cfg)["idle_minutes"]
-    data = {"hidden": True, "pid": game.identity.pid, "screen": screen, "debug": args["debug"],
+        raise _failed(exc) from exc
+    return _await(session, game)
+
+
+def _opened(session, game):
+    """What hoi4_launch says once the game stands in its menu or in the campaign."""
+    from ..game import process
+    from ..perception import uiprofile
+    opening, profile = game.opening, uiprofile.ensure(session)
+    minutes, country = settings(session.cfg)["idle_minutes"], opening.args.get("country")
+    data = {"hidden": True, "pid": game.identity.pid, "screen": opening.screen, "debug": opening.args["debug"],
             "test_mode": game.test, "mods": game.folder.record.get("mods"),
-            "game_version": game.layout.game_version, "seconds": round(time.monotonic() - began, 1),
+            "game_version": game.layout.game_version, "seconds": opening.seconds(),
             "ui_profile": "vanilla" if profile.is_vanilla else profile.summary(), "notes": game.notes,
             "tell_the_person": "A hidden game now runs on this computer. It uses memory and processor time, shows no "
                                "window and makes no sound. It ends with hoi4_shutdown, with this server"
@@ -420,13 +500,13 @@ def open_game(session, args):
     other = [p for p in process.running_pids(session.cfg["window"]["process_name"]) if p != game.identity.pid]
     if other:
         data["other_games"] = {"pids": other, "note": "left alone. All tools work on the hidden game."}
-    if closed:
-        data["closed_before"] = closed
-    if cleaned:
-        data["leftovers_removed"] = cleaned
+    if game.closed_before:
+        data["closed_before"] = game.closed_before
+    if game.cleaned:
+        data["leftovers_removed"] = game.cleaned
     if country:
         data.update(date=game.clock()["hoi4"], player=country)
-    return f"HOI4 runs hidden (pid {game.identity.pid}), {screen} after {data['seconds']:.0f} s", data
+    return f"HOI4 runs hidden (pid {game.identity.pid}), {opening.screen} after {data['seconds']} s", data
 
 
 def shut_down(session, args):
@@ -437,6 +517,7 @@ def shut_down(session, args):
 def describe(game):
     return {"pid": game.identity.pid, "folder": str(game.folder.path), "test_mode": game.test,
             "mods": game.folder.record.get("mods"), "idle_minutes": game.settings["idle_minutes"],
+            **(game.opening.state() if game.opening and not game.opening.done.is_set() else {}),
             "stop": "hoi4_shutdown, or hoi4-live stop"}
 
 

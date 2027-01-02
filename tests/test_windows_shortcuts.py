@@ -84,7 +84,7 @@ class WindowsShortcutTests(unittest.TestCase):
                 from hoi4_live.tools import session_tools
                 with patch.object(session_tools, "_launch") as launch:
                     with self.assertRaisesRegex(ToolError, "still using"):
-                        session_tools.hoi4_launch(self.s, {})
+                        session_tools.hoi4_launch(self.s, {"visible": True, "attach": False})
                     launch.assert_not_called()
             finally:
                 child.terminate()

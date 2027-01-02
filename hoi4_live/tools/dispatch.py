@@ -117,6 +117,7 @@ def _call(session, name, arguments, progress, cancel):
         args = validate(t.schema, arguments if arguments is not None else {}, "arguments")
         if hasattr(session, "authorize_tool"):
             session.authorize_tool(name, args, t.test_only)
+        hidden_backend.check_open(session, name)
         _campaign_visibility(session, name, args)
         if (getattr(session, "owned_process_only", False) and t.lock != "none"
                 and name not in ("hoi4_launch", "hoi4_telemetry")):

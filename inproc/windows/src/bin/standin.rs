@@ -445,7 +445,7 @@ unsafe extern "system" fn messages(window: HWND, message: u32, w: WPARAM, l: LPA
     match message {
         WM_MOUSEMOVE => world.moved(x, y),
         WM_LBUTTONUP => world.clicked(x, y),
-        WM_CHAR => world.typed.extend(char::from_u32(w as u32)),
+        WM_CHAR if w >= 32 => world.typed.extend(char::from_u32(w as u32)),
         WM_KEYDOWN if w == 8 => {
             world.typed.pop();
         }
@@ -563,7 +563,6 @@ unsafe fn run() {
         buffer(chain, 0, TEXTURE.as_ptr(), &mut back);
         let target: unsafe extern "system" fn(Object, Object, Object, *mut Object) -> i32 = std::mem::transmute(entry(device, 9));
         target(device, back, none, &mut view);
-        let mut round = 0u32;
         loop {
             let mut message: MSG = std::mem::zeroed();
             while PeekMessageW(&mut message, std::ptr::null_mut(), 0, 0, PM_REMOVE) != 0 {
@@ -571,13 +570,10 @@ unsafe fn run() {
                 DispatchMessageW(&message);
             }
             WORLD.as_mut().unwrap().round();
-            round += 1;
-            if round.is_multiple_of(4) {
-                let clear: unsafe extern "system" fn(Object, Object, *const f32) = std::mem::transmute(entry(context, 50));
-                clear(context, view, [192.0 / 255.0, 128.0 / 255.0, 64.0 / 255.0, 1.0f32].as_ptr());
-                let present: unsafe extern "system" fn(Object, u32, u32) -> i32 = std::mem::transmute(entry(chain, 8));
-                present(chain, 0, 0);
-            }
+            let clear: unsafe extern "system" fn(Object, Object, *const f32) = std::mem::transmute(entry(context, 50));
+            clear(context, view, [192.0 / 255.0, 128.0 / 255.0, 64.0 / 255.0, 1.0f32].as_ptr());
+            let present: unsafe extern "system" fn(Object, u32, u32) -> i32 = std::mem::transmute(entry(chain, 8));
+            present(chain, 0, 0);
             std::thread::sleep(Duration::from_millis(2));
         }
     }

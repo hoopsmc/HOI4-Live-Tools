@@ -95,7 +95,7 @@ class DesktopKeyTests(unittest.TestCase):
         s._test_hotkeys.catalogue["fingerprint"] = "run"
         with patch.object(mapview, "_find_open", return_value=(False, None)), \
                 patch.object(mapview, "_press_find", return_value=(True, None)) as find, \
-                patch.object(mapview.clipboard, "Preserved"), patch.object(mapview.clipboard, "set_text") as paste, \
+                patch.object(mapview.ui.clipboard, "Preserved"), patch.object(mapview.ui.clipboard, "set_text") as paste, \
                 patch.object(mapview.time, "sleep"), patch.object(mapview, "camera_on_minimap") as marker:
             for sid in (55, 64, 55):
                 result = mapview.go_to_id(s, sid)

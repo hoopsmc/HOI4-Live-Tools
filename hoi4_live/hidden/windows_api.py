@@ -42,6 +42,11 @@ class EXTENDED_LIMITS(C.Structure):
                 ("peak_process", SIZE), ("peak_job", SIZE)]
 
 
+class PROCESSMEMORY(C.Structure):
+    _fields_ = [("length", W.DWORD), ("faults", W.DWORD), ("peak", SIZE), ("working", SIZE), ("pools", SIZE * 4),
+                ("committed", SIZE), ("peak_committed", SIZE)]
+
+
 class MEMORYSTATUS(C.Structure):
     _fields_ = [("length", W.DWORD), ("load", W.DWORD)] + [
         (name, C.c_ulonglong) for name in ("total", "free", "total_page", "free_page", "total_virtual", "free_virtual",
@@ -72,6 +77,7 @@ AssignProcessToJobObject = _function(kernel32, "AssignProcessToJobObject", W.BOO
 TerminateJobObject = _function(kernel32, "TerminateJobObject", W.BOOL, P, W.UINT)
 ReadProcessMemory = _function(kernel32, "ReadProcessMemory", W.BOOL, P, P, P, SIZE, C.POINTER(SIZE))
 GlobalMemoryStatusEx = _function(kernel32, "GlobalMemoryStatusEx", W.BOOL, C.POINTER(MEMORYSTATUS))
+GetProcessMemoryInfo = _function(kernel32, "K32GetProcessMemoryInfo", W.BOOL, P, C.POINTER(PROCESSMEMORY), W.DWORD)
 GetVolumePathName = _function(kernel32, "GetVolumePathNameW", W.BOOL, W.LPCWSTR, W.LPWSTR, W.DWORD)
 GetVolumeInformation = _function(kernel32, "GetVolumeInformationW", W.BOOL, W.LPCWSTR, P, W.DWORD, P, P, P,
                                  W.LPWSTR, W.DWORD)

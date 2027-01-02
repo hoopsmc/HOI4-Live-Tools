@@ -14,6 +14,7 @@ mod pipe;
 mod setup;
 
 use std::ffi::c_void;
+use windows_sys::Win32::System::Diagnostics::Debug::{SEM_FAILCRITICALERRORS, SEM_NOGPFAULTERRORBOX, SetErrorMode};
 
 const NOT_CONNECTED: u32 = 1167;
 
@@ -38,6 +39,8 @@ unsafe extern "system" fn DllMain(_: *mut c_void, reason: u32, _: *mut c_void) -
     if reason == 1
         && let Some(setup) = setup::take()
     {
+        // A crash ends the game at once. Nobody would see the window in which Windows reports it.
+        unsafe { SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX) };
         input::attach(game::base());
         pipe::start(setup);
     }

@@ -159,6 +159,9 @@ def _live_clock(img):
 def read_date(img, ocr, scale=1.0):
     """OCR the date widget: several preprocessing variants on the exact date box, then a wider box. A reading
     with a valid hour wins; otherwise the date with hour_uncertain is returned; otherwise an error dict."""
+    live = _live_clock(img)
+    if live is not None:
+        return live
     h, w = img.shape[:2]
     attempts = []
     fallback = None

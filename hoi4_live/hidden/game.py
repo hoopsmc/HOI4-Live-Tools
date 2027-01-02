@@ -21,7 +21,9 @@ from .host import ENDED, HiddenError, Pipe, Process, module_path
 log = logging.getLogger("hoi4_live.hidden")
 
 SETTINGS = {"folder": "auto", "size": [1920, 1080], "cores": "auto", "memory_to_start_gb": "auto", "memory_floor_gb": 2,
-            "idle_minutes": 60}
+            "idle_minutes": 60, "answer_seconds": 50}
+# A start or a load is given up after its time only when the game has not moved for this long.
+STILL_SECONDS = 180
 # What the game counts from: this many hours before the first hour of year 0.
 CALENDAR_START = 43_800_000
 MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
@@ -84,6 +86,33 @@ def clean_up(cfg, keep_logs_in=None):
     return removed
 
 
+class Patience:
+    """How long to wait for a start or a load. On a busy computer both can take many times as long as usual, so the
+    time alone ends nothing: as long as the game writes its logs or its memory changes, the wait goes on. An ended
+    game is noticed by `HiddenGame.need`, not here."""
+
+    def __init__(self, game, seconds):
+        self.game, self.end = game, time.monotonic() + seconds
+        self.moved, self.seen = time.monotonic(), None
+
+    def _signs(self):
+        size = 0
+        for path in (self.game.folder.profile / "logs").glob("*.log"):
+            with contextlib.suppress(OSError):
+                size += path.stat().st_size
+        return size, self.game.process.memory()
+
+    def over(self):
+        now, signs = time.monotonic(), self._signs()
+        if self.seen is None or signs[0] != self.seen[0] or abs(signs[1] - self.seen[1]) >= 2:
+            self.seen, self.moved = signs, now
+        return now > self.end and now - self.moved > STILL_SECONDS
+
+    def progress(self):
+        size, memory = self.seen or self._signs()
+        return f"{memory / 1024:.1f} GB of memory, {size // 1024} KB of logs"
+
+
 class HiddenGame(Hidden):
     def __init__(self, cfg, test, module=None, layout=None, program="hoi4.exe"):
         self.cfg, self.test = cfg, bool(test)
@@ -96,6 +125,7 @@ class HiddenGame(Hidden):
         self._steps = threading.RLock()
         self._holds = 0
         self.last_used = time.monotonic()
+        self.opening = self.cleaned = self.closed_before = None
         self.busy = lambda: False
 
     # ------------------------------------------------------------------ start
@@ -155,23 +185,23 @@ class HiddenGame(Hidden):
         self.process = Process(self.folder.game / self._program, line, env, self.folder.game, cores)
         self.identity = identity_of(self.process.pid)
         self.folder.note(game={"pid": self.identity.pid, "created": self.identity.creation_time})
-        self.pipe = Pipe(name, token, self.process)
+        self.pipe = Pipe(name, token, self.process, self.folder.game / "xinput1_3.dll")
         threading.Thread(target=self._watch, daemon=True, name="hidden game watch").start()
 
     def ready(self, seconds, report=lambda text: None):
         """Until the module answers and the game draws."""
-        end = time.monotonic() + seconds
-        greeting = self.pipe.connect(min(seconds, 180))
+        patience = Patience(self, seconds)
+        greeting = self.pipe.connect(max(seconds, 600))
         self.base = int(greeting["base"], 16)
         self.controls = Controls(self)
 
         def until(what, done):
-            while not done():
+            while not self._answers(done):
                 self.need()
-                if time.monotonic() > end:
+                if patience.over():
                     raise HiddenError(f"The hidden game had no {what} within {seconds} seconds." + self._heard(),
                                       "start_timeout")
-                report(f"waiting for the {what} of the hidden game")
+                report(f"waiting for the {what} of the hidden game, {patience.progress()}")
                 time.sleep(0.5)
         until("window", lambda: self.info()["window"] == "1")
         self.ask("ready")
@@ -179,19 +209,28 @@ class HiddenGame(Hidden):
         info = self.info()
         self.size = int(info["width"]), int(info["height"])
 
+    def _answers(self, question):
+        """A yes or no while the game may be too busy to answer."""
+        try:
+            return question()
+        except HiddenError as exc:
+            if exc.code == "no_answer":
+                return False
+            raise
+
     def wait_start(self, seconds, country, report=lambda text: None):
         """Until the main menu, or the campaign when the start names a country."""
-        end = time.monotonic() + seconds
+        patience = Patience(self, seconds)
         self.ready(seconds, report)
         if country:
-            self.wait_loaded(max(30, end - time.monotonic()), report)
+            self.wait_loaded(seconds, report)
             self.pause(True)
             return "map"
         quiet = 0
-        while time.monotonic() < end:
+        while not patience.over():
             self.need()
-            report("the hidden game is loading")
-            if self.info()["state"] == "menu":
+            report(f"the hidden game is loading, {patience.progress()}")
+            if self._answers(lambda: self.info()["state"] == "menu"):
                 with contextlib.suppress(HiddenError):
                     names = self.controls.names()
                     if not names & LOADING:
@@ -509,10 +548,10 @@ class HiddenGame(Hidden):
         """Until a campaign stands on the screen: single player, no loading screen, the top bar there, pictures
         coming. `before`: the marks of the old session, which must have changed or given way to a loading screen.
         `want`: (date, country) of the save. Returns what was seen."""
-        end, began, blocked = time.monotonic() + seconds, before is None, "it has not begun"
-        while time.monotonic() < end:
+        patience, began, blocked = Patience(self, seconds), before is None, "it has not begun"
+        while not patience.over():
             self.need()
-            report("the hidden game is loading" if began else "waiting for the load to begin")
+            report(f"the hidden game is loading, {patience.progress()}" if began else "waiting for the load to begin")
             try:
                 state, names = self.info()["state"], self.controls.names()
                 loading = bool(names & LOADING) or "Loading savegame" in names
@@ -535,7 +574,7 @@ class HiddenGame(Hidden):
         raise HiddenError(f"The campaign did not finish loading within {int(seconds)} seconds: {blocked}.",
                           "load_timeout", waiting_for=blocked)
 
-    def new_game(self, country=None, bookmark=None, start=True, seconds=600, report=lambda text: None):
+    def new_game(self, country=None, bookmark=None, start=True, seconds=900, report=lambda text: None):
         """From the main menu into a campaign, with the game's own buttons."""
         controls, steps = self.controls, []
 
@@ -638,7 +677,7 @@ class HiddenGame(Hidden):
         self.controls.press("save", "ingamemenu_save")
         self._accept(3)
 
-    def load(self, name, seconds=420, report=lambda text: None):
+    def load(self, name, seconds=900, report=lambda text: None):
         """Load a save with the game's own window and prove it: a new session, the save's date and country."""
         from ..state.savefile import SaveFile
         path = self.folder.saves / (name + ".hoi4")

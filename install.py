@@ -1406,7 +1406,7 @@ def hidden_games(prefix, action):
         done = subprocess.run([sys.executable, "-m", "hoi4_live.hidden.command", action], env=env, cwd=app, timeout=120,
                               stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
         return json.loads(done.stdout.decode("utf-8"))["games"]
-    except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired):
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.TimeoutExpired):
         return None
 
 
@@ -1415,8 +1415,8 @@ def cmd_stop(args, out):
     Windows it ends the hidden games of this user."""
     prefix = os.path.abspath(args.prefix or default_prefix())
     stopped = hidden_games(prefix, "stop")
-    if stopped is not None:
-        out.info(f"ended {len(stopped)} hidden game(s)" if stopped else "no hidden game is running")
+    if stopped:
+        out.info(f"ended {len(stopped)} hidden game(s)")
         return EXIT_OK
     if not os.path.isfile(os.path.join(prefix, "app", "hoi4_live", "play", "start.py")):
         raise InstallError(f"no install with the play command at {prefix}; run: {COMMAND} update", EXIT_USAGE)
