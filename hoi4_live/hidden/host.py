@@ -25,12 +25,6 @@ class HiddenError(ToolError):
         super().__init__(message, dict(details, error=code))
 
     @property
-    def memory(self):
-        """Memory the game has asked for, in megabytes."""
-        found = win.PROCESSMEMORY(length=C.sizeof(win.PROCESSMEMORY))
-        win.GetProcessMemoryInfo(self.handle, C.byref(found), found.length)
-        return found.committed >> 20
-
     def code(self):
         return self.details["error"]
 
@@ -83,6 +77,12 @@ class Process:
 
     def wait(self, seconds):
         return not self.handle or win.WaitForSingleObject(self.handle, int(seconds * 1000)) != win.STILL_RUNNING
+
+    def memory(self):
+        """Memory the game has asked for, in megabytes."""
+        found = win.PROCESSMEMORY(length=C.sizeof(win.PROCESSMEMORY))
+        win.GetProcessMemoryInfo(self.handle, C.byref(found), found.length)
+        return found.committed >> 20
 
     def code(self):
         code = win.W.DWORD()

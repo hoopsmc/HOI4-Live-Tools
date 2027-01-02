@@ -198,11 +198,21 @@ def play(run, args, mode):
 
     def start():
         extra = {"mods": [args.mod]} if mode == "test" and args.mod else {"mods": []}
-        said = run.call("hoi4_launch", mode=mode, **extra)
-        want(said.get("hidden") is True, "the game did not start hidden")
-        found["pid"] = said["pid"]
-        found["folder"] = run.call("hoi4_status")["hidden"]["folder"]
-        return {k: said.get(k) for k in ("pid", "screen", "seconds", "game_version", "mods", "notes", "other_games")}
+        answers, longest = 0, 0
+        while True:
+            # A start can take many minutes. Each answer comes within a minute and says how far it is.
+            asked = time.monotonic()
+            said = run.call("hoi4_launch", **extra)
+            longest, answers = max(longest, time.monotonic() - asked), answers + 1
+            want(said.get("hidden") is True, "the game did not start hidden")
+            found["pid"] = said["pid"]
+            if not found.get("folder"):
+                found["folder"] = run.call("hoi4_status", look=False)["hidden_game"]["folder"]
+            if not said.get("starting"):
+                break
+            print(f"  {said['seconds']} s: {said['progress']}", file=sys.stderr, flush=True)
+        want(longest < 58, f"one answer took {longest:.0f} seconds, longer than some clients wait")
+        return {"answers": answers, "longest_answer": round(longest, 1)} | {k: said.get(k) for k in ("pid", "screen", "seconds", "game_version", "mods", "notes", "other_games")}
 
     def sound():
         text = settings_of(found["folder"])
@@ -214,7 +224,7 @@ def play(run, args, mode):
     def new_game():
         said = run.call("hoi4_new_game", country=args.country, bookmark=args.bookmark)
         want(said.get("date"), "no date after the start of the campaign")
-        found["tag"] = run.call("hoi4_status").get("hidden", {}).get("player")
+        found["tag"] = run.call("hoi4_status")["hidden_game"].get("player")
         return {"date": said["date"], "player": found["tag"]}
 
     def controls():
@@ -266,7 +276,8 @@ def play(run, args, mode):
 
     def log():
         said = run.call("hoi4_logs", tail=20)
-        return {"lines": said.get("total", said.get("lines")), "first": said["_text"][:200]}
+        want(isinstance(said.get("lines"), list), "no lines of the error log came")
+        return {"lines": len(said["lines"]), "last": said["lines"][-3:]}
 
     def picture():
         said = run.call("hoi4_screenshot")
@@ -310,11 +321,10 @@ def alive(pid):
 
 
 def server_command(prefix):
-    """The command an agent uses for this installation."""
-    for name in ("hoi4-live.cmd", "hoi4-live"):
-        path = os.path.join(prefix, name)
-        if os.path.isfile(path):
-            return [path, "mcp"]
+    """The server of this installation, as the installer registers it with an agent."""
+    path = os.path.join(prefix, "app", "launch.cmd")
+    if os.path.isfile(path):
+        return [path]
     raise SystemExit(f"{prefix} is no installation of Live Tools. Install first: python install.py --prefix {prefix}")
 
 
@@ -332,24 +342,28 @@ def main():
     if sys.platform != "win32":
         raise SystemExit("Hidden play needs Windows.")
     args.mod = os.path.abspath(args.mod) if args.mod else None
-    steps, began = [], time.time()
-    for name, mode in (("campaign", "play"), ("test", "test")):
-        if args.only and args.only != name:
-            continue
-        with McpClient(server_command(args.prefix), image_dir=tempfile.gettempdir()) as client:
-            desktop = Desktop(client.proc.pid)
-            try:
-                client.initialize()
-                play(Run(name, client, desktop, steps), args, mode)
-            except Failed:
-                pass
-            finally:
-                desktop.close()
-    left = subprocess.run([server_command(args.prefix)[0], "status"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                          creationflags=0x08000000).stdout.decode("utf-8", "replace")
-    hidden = [line.strip() for line in left.splitlines() if "hidden" in line.lower()]
-    steps.append({"run": "after", "step": "nothing left behind", "passed": not any("pid" in line for line in hidden),
-                  "result": hidden})
+    command, steps, began = server_command(args.prefix), [], time.time()
+    with tempfile.TemporaryDirectory(prefix="hidden check ") as pictures:
+        for name, mode in (("campaign", "play"), ("test", "test")):
+            if args.only and args.only != name:
+                continue
+            os.environ["HOI4_LIVE_MODE"] = mode
+            with McpClient(command, image_dir=pictures) as client:
+                desktop = Desktop(client.proc.pid)
+                try:
+                    client.initialize()
+                    play(Run(name, client, desktop, steps), args, mode)
+                except Failed:
+                    pass
+                finally:
+                    desktop.close()
+    status = subprocess.run([os.path.join(args.prefix, "hoi4-live.cmd"), "status"], stdout=subprocess.PIPE,
+                            stdin=subprocess.DEVNULL, creationflags=0x08000000).stdout.decode("utf-8", "replace")
+    try:
+        left = json.loads(status)["hidden_games"]
+    except (ValueError, KeyError):
+        left = status
+    steps.append({"run": "after", "step": "hoi4-live status shows no hidden game", "passed": left == [], "result": left})
     report = {"passed": all(s["passed"] for s in steps), "failed": [f"{s['run']}: {s['step']}" for s in steps
                                                                     if not s["passed"]],
               "started": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(began)),

@@ -4,6 +4,7 @@
 mouse, the keyboard and the windows of this computer cannot be reached through the platform layer at all.
 """
 
+import contextlib
 import copy
 import logging
 import os
@@ -515,7 +516,12 @@ def shut_down(session, args):
 
 
 def describe(game):
-    return {"pid": game.identity.pid, "folder": str(game.folder.path), "test_mode": game.test,
+    clock = {}
+    with contextlib.suppress(ToolError):
+        if not game.opening or game.opening.done.is_set():
+            now = game.clock()
+            clock = {"date": now["hoi4"], "player": now["player"], "paused": now["paused"]}
+    return {**clock, "pid": game.identity.pid, "folder": str(game.folder.path), "test_mode": game.test,
             "mods": game.folder.record.get("mods"), "idle_minutes": game.settings["idle_minutes"],
             **(game.opening.state() if game.opening and not game.opening.done.is_set() else {}),
             "stop": "hoi4_shutdown, or hoi4-live stop"}
