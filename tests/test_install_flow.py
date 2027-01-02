@@ -50,6 +50,8 @@ def native_archive(version, target, files=None, extra=None):
     stub = version if binary.endswith(".exe") else script
     files = files if files is not None else {binary: stub.encode(),
                                              "debugger.entitlements": b"<plist/>", "LICENSE": b"licence"}
+    if binary.endswith(".exe"):
+        files.setdefault(install.HIDDEN_MODULE, b"module")  # every Windows archive since 1.8.0 has it
     raw = io.BytesIO()
     with tarfile.open(fileobj=raw, mode="w:gz") as tar:
         for name, data in files.items():

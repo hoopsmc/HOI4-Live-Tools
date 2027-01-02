@@ -9,7 +9,7 @@ plays and tests in a game you do not see, while you go on using your computer.
 ### Changed: on Windows the game starts hidden
 
 - `hoi4_launch` now starts a game you do not see on Windows. It has no window and no sound and leaves your mouse,
-  keyboard, clipboard and the program you work in alone. Every Windows tool is used the same way as before. For a game
+  keyboard, clipboard and the program you work in alone. Your agent uses the same tools as before. For a game
   you can watch, pass `visible=true`. Agents are told to ask you first, because that game takes your screen, mouse and
   keyboard. macOS and Linux start as before. The guide is [Hidden play on Windows](https://github.com/hoopsmc/HOI4-Live-Tools/blob/master/docs/HIDDEN_PLAY.md).
 - A game you started yourself is left alone on Windows. An agent works in it only when you ask for that. It then calls
