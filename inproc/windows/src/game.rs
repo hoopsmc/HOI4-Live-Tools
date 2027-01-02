@@ -139,7 +139,7 @@ impl Game {
             return Err("no_window the list of controls cannot be read".into());
         }
         let list = bytes(data, count * 8).ok_or("no_window the list of controls cannot be read")?;
-        let alive: HashSet<usize> = list.chunks_exact(8).map(|c| usize::from_le_bytes(c.try_into().unwrap())).collect();
+        let alive: HashSet<usize> = list.as_chunks().0.iter().map(|c| usize::from_le_bytes(*c)).collect();
         let inside = |a: usize| (self.base..self.end).contains(&a);
         let one = |control: &usize| -> Option<String> {
             let table = pointer(*control).filter(|t| alive.contains(control) && inside(*t))?;

@@ -8,6 +8,7 @@ include!(concat!(env!("OUT_DIR"), "/layouts.rs"));
 
 use std::ffi::c_void;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
 use std::time::{Duration, Instant};
 use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows_sys::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress, LoadLibraryA};
@@ -43,6 +44,7 @@ static mut IDLER: usize = 0;
 static mut STATE: usize = 0;
 static mut TAGS: usize = 0;
 
+static READY: AtomicBool = AtomicBool::new(false);
 static mut LAYOUT: Layout = TABLES[0].2;
 static mut WORLD: Option<World> = None;
 
@@ -115,8 +117,12 @@ extern "system" fn execute(_: usize, result: *mut u64, words: usize) -> usize {
     result as usize
 }
 
+/// The module asks as soon as it is loaded, which is before `main` has filled the table.
 #[unsafe(no_mangle)]
 extern "C" fn standin_table() -> *const Layout {
+    while !READY.load(SeqCst) {
+        std::thread::sleep(Duration::from_millis(1));
+    }
     &raw const LAYOUT
 }
 
@@ -484,6 +490,7 @@ fn main() {
     (l.application_type, l.session_type, l.single_server_type) = (kind(7), kind(8), kind(9));
     (l.network_server_type, l.dedicated_server_type, l.proxy_server_type) = (kind(10), kind(11), kind(12));
     unsafe { LAYOUT = l };
+    READY.store(true, SeqCst);
     let arguments: Vec<String> = std::env::args().collect();
     if arguments.iter().any(|a| a == "--layout") {
         for (name, value) in l.listed() {
