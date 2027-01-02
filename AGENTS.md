@@ -8,6 +8,9 @@ state command, merge and test queues): `CLAUDE.local.md` when present; it is not
 - The agent wins campaigns the way a skilled human player does: overwhelming, on time, every domain managed
   (land, air, navy, economy, research, diplomacy, espionage), for any country and with mods. The benchmark is
   skilled human play and our best runs, never the game AI. The goal past any plan is world conquest.
+- When a campaign stalls, question the approach before tuning numbers: should the plan be doing this at all, and what would
+  a very good player do that no plan key expresses? A screen, order or fact the tools cannot reach yet is unproven, not
+  out of reach: look for another way in through memory, the in-game module or the game's files.
 - Done means: a mechanism in the runtime, wired to its caller, a regression test, the gate, and a game record that
   shows the effect plus its knowledge row (the five steps: the `land-a-fix` skill; invoke it before answering "is it
   done?"). Passing tests alone is not done. A capability nobody calls is not a capability.
