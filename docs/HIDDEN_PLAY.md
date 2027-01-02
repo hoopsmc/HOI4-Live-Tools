@@ -30,8 +30,7 @@ Your agent then works like this:
 
 | The agent calls | What happens |
 |---|---|
-| `hoi4_launch {"mods": ["D:/mods/my_mod"]}` | The game starts hidden with this one mod. |
-| `hoi4_new_game {"country": "Sweden", "bookmark": "1936"}` | The game's own buttons: scenario, country, start. |
+| `hoi4_launch {"mods": ["D:/mods/my_mod"], "country": "SWE"}` | The game starts hidden with this one mod and goes straight into a new game as Sweden. |
 | `hoi4_fire_event {"event": "my_mod.1"}` | The event opens. The answer has its title, text and options. |
 | `hoi4_popups {"action": "answer", "option": 1}` | The second option is pressed. |
 | `hoi4_time {"action": "step", "days": 10}` | The clock runs for ten days and stops at the hour. |
@@ -58,7 +57,8 @@ as long as the game moves. If the game ends, the next answer says why.
 
 ## What your agent can do
 
-- **Start and end:** choose the mods, the scenario and the country, save, load, go back to the main menu, close.
+- **Start and end:** choose the mods and the country, or the scenario and a major country on the game's start screen
+  (`hoi4_new_game`), save, load, go back to the main menu, close.
 - **Read:** date, speed, pause, your country, open events with their text and options, and the values the
   [native reader](STATUS.md#platforms) knows. These come from the game's memory and need no picture.
 - **Press:** every button and entry of the game's own windows, by the name it has in the interface files or by its

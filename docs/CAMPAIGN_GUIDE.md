@@ -156,7 +156,7 @@ It prints, and keeps in the run folder as `audit.txt`:
   Answer it yourself; nothing in the program touches it. The agent is told at once; after 5 minutes the run ends.
 - **Your model's usage limit is reached.** The agent stops calling. After 15 minutes the game is paused; after 45 the
   run ends with the game saved. When the limit resets, load the save and run `hoi4-live play --continue`.
-- **The game is not in front.** The program brings it to the front before it acts; if another window takes the
+- **The game is not in front.** This concerns a game you see. The program brings it to the front before it acts; if another window takes the
   front again, orders are refused until the game is in front. Click the game window, and keep other windows from
   opening on top of it.
 - **The game closes or freezes.** The run ends by itself. Start the game, load its newest save (the game autosaves

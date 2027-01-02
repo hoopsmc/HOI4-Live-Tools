@@ -402,6 +402,8 @@ summary every week as `HOI4LIVE` lines in `game.log`, which the server reads inc
 
 ## Safety
 
+- **Hidden game.** Input goes only into the game itself. Your mouse, keyboard, clipboard and windows are left alone, and
+  the desktop lock stays free. The next points on the lock, the window and the clipboard concern a visible game.
 - **Desktop lock.** Every acting tool holds `%TEMP%\hoi4_live_desktop.lock` (`{pid, purpose, time}`) only while it
   acts; a holder that died or has not refreshed it for 10 minutes is stale. Hold it across a multi-step run with
   `hoi4_lock action=acquire` and always release it. Other agents on the same desktop take turns through it.
@@ -417,7 +419,7 @@ summary every week as `HOI4LIVE` lines in `game.log`, which the server reads inc
 - **Shared machine.** The server starts nothing heavy until used: the OCR host (one PowerShell process) stops
   after 10 idle minutes, ffmpeg runs only for a fallback capture. The game is never quit or relaunched unless a
   tool is asked to; leave it paused on the map when you finish.
-- Clipboard: console commands are pasted and the previous clipboard text is restored.
+- **Clipboard of a visible game.** Console commands are pasted and the previous clipboard text is restored.
 
 ## Configuration
 
