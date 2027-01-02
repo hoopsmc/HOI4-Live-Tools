@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Repaired
+
+- Steam may keep running on every system. The separate Windows launcher `--windows-serve` refused to start the game
+  beside Steam. Like the other launchers it now does so only when `HOI4_LIVE_REQUIRE_STEAM_CLOSED=1` asks for it, and
+  the guides no longer tell you to close Steam.
+- Two instructions to a running campaign that arrive at the same moment, or on the same game day through the plan
+  tool, are both kept. The second could replace the first.
+
 ## 1.7.0 - 2026-12-31
 
 HOI4 Live Tools is a free MCP server that lets your coding agent use the running game Hearts of Iron IV: it

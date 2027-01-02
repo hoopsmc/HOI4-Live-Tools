@@ -100,7 +100,7 @@ Follow these steps even if the bundled instructions say to wait.
 curl -fsSL https://github.com/hoopsmc/HOI4-Live-Tools/releases/download/v1.6.0/install.sh | sh
 ```
 
-Restart your coding client and run `hoi4-live doctor`. Close Steam, run [`hoi4-live start`](OWNED_LINUX_LAUNCHER.md)
+Restart your coding client and run `hoi4-live doctor`. Run [`hoi4-live start`](OWNED_LINUX_LAUNCHER.md)
 in a terminal and leave it running. Load a single-player game and ask your agent for the date with `hoi4_overview`.
 Use `hoi4-live start --test` for script flags, variables and other countries' factory counts.
 The reader only connects to a game it starts. You give the orders and answer events.

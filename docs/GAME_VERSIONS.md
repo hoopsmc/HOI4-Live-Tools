@@ -307,8 +307,8 @@ through the same per-build tables as the tool modules first.
 
 The installed Python server starts `hoi4-live-native --windows-read PID CREATION_FILETIME EXE_PATH` for
 the game window it found. The observer does not edit launcher settings, start or close the game, send input
-or require Steam to exit. The separate developer launcher `--windows-serve` owns its game and still requires
-Steam to be closed.
+or require Steam to exit. The separate developer launcher `--windows-serve` starts a game of its own, also while
+Steam runs. It refuses only when a game already runs. Up to 1.7.0 it also refuses while Steam runs.
 
 The game can stay in the background for reads. If you run the observer directly, start it after the
 single-player campaign loads. If the initial session check fails, the same observer keeps returning

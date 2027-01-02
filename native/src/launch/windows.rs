@@ -194,10 +194,13 @@ pub fn serve(config_path: &Path) -> Result<()> {
             "A hoi4.exe already runs; never take it over",
         ));
     }
-    if !processes_named(&["steam.exe", "steamwebhelper.exe"])?.is_empty() {
+    let steam_check = std::env::var(super::REQUIRE_CLOSED_ENV).ok();
+    if super::steam_check_required(steam_check.as_deref())
+        && !processes_named(&["steam.exe", "steamwebhelper.exe", "steamcmd.exe"])?.is_empty()
+    {
         return Err(Error::new(
             "steam_running",
-            "Close Steam before an owned launch",
+            "HOI4_LIVE_REQUIRE_STEAM_CLOSED is set; close Steam, or unset it, before launching",
         ));
     }
     let original = std::fs::read_to_string(&settings)?;

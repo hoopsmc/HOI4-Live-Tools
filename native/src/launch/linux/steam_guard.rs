@@ -16,18 +16,7 @@ const BLOCKING: &[&str] = &[
     "steamcmd.sh",
 ];
 
-/// Opt-in switch: when set to a true value, a launch is refused while Steam runs.
-pub(super) const REQUIRE_CLOSED_ENV: &str = "HOI4_LIVE_REQUIRE_STEAM_CLOSED";
-
-/// Whether a value of `REQUIRE_CLOSED_ENV` asks for the check (off when unset or empty).
-pub(super) fn required_by(value: Option<&str>) -> bool {
-    value.is_some_and(|v| {
-        matches!(
-            v.trim().to_ascii_lowercase().as_str(),
-            "1" | "true" | "yes" | "on"
-        )
-    })
-}
+pub(super) use crate::launch::{steam_check_required as required_by, REQUIRE_CLOSED_ENV};
 
 /// Opt-out for WSL hosts whose Windows interop is disabled by design and whose
 /// harness checks the Windows side itself. Read from the server environment.

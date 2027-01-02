@@ -43,7 +43,7 @@ See [Game versions](GAME_VERSIONS.md) for how to check your build.
 
 **`no_session`** can appear before a single-player game has loaded. Once you reach the map,
 repeat the read. On Windows, run one game and the client under the same ordinary account. On
-Linux, close Steam and use [`hoi4-live start`](OWNED_LINUX_LAUNCHER.md) on the local X display.
+Linux, use [`hoi4-live start`](OWNED_LINUX_LAUNCHER.md) on the local X display.
 The Linux reader connects only to the game started by that supervisor.
 
 **`single_player_required`** means the Windows reader could not confirm single player.
