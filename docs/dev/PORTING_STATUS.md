@@ -173,7 +173,7 @@ Commander reads failed on both dates and remain unavailable. This check used a d
   after each read. Closing the reader leaves the game running.
 - The separate native launcher for a game it starts itself checks the parent as well. This launcher
   (`hoi4-live-native --windows-serve CONFIG`) that starts `hoi4.exe` without Steam variables in a
-  private user folder, refuses while a game or the Steam client runs, and restores the launcher
+  private user folder, refuses while a game runs, and restores the launcher
   settings it redirected when the game exits (`--windows-restore RUN` repairs an interrupted run).
   Windows strings are MSVC `std::string`/`std::wstring`; `object_type` reads the MSVC complete
   object locator. The core game and army layouts for Windows 1.20.0.0 were read live from an owned

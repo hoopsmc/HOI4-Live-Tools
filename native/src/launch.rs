@@ -11,6 +11,21 @@ pub mod macos;
 pub mod windows;
 #[cfg(all(target_os = "windows", feature = "dev-table"))]
 mod windows_probe;
+/// Opt-in switch: when set to a true value, a launch is refused while Steam runs.
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+pub(crate) const REQUIRE_CLOSED_ENV: &str = "HOI4_LIVE_REQUIRE_STEAM_CLOSED";
+
+/// Whether a value of `REQUIRE_CLOSED_ENV` asks for the check (off when unset or empty).
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+pub(crate) fn steam_check_required(value: Option<&str>) -> bool {
+    value.is_some_and(|v| {
+        matches!(
+            v.trim().to_ascii_lowercase().as_str(),
+            "1" | "true" | "yes" | "on"
+        )
+    })
+}
+
 /// Attach to a game the user started: verify the process and write `session.json` (private, owner
 /// only) into the run directory. Returns the session as JSON for the caller to show.
 pub fn attach(pid: i32, directory: &Path) -> Result<String> {

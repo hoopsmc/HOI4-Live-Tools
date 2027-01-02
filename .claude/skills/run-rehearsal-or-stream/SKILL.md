@@ -14,7 +14,7 @@ Preconditions (report each with its record; failures first):
    recording, analytics, learning; expected usage; what needs him). Usage after the Sat 10:00 reset.
 3. Test loop stopped for the whole run: `touch <work>/c10/loop/STOP` (loop daemon), `MERGE-STOP` (merge daemon),
    `STOP-KEEPER` (lock keeper); check they exited (logs); delete the three files afterwards to resume.
-4. One game instance (`pgrep -x hoi4`, creation time and executable); Steam closed; game launched from its binary,
+4. One game instance (`pgrep -x hoi4`, creation time and executable); Steam may run; game launched from its binary,
    10 DLCs, 1920x1080 settings, app-only display switch; task-port right valid (loop writes NEEDS-RIGHT if missing).
 5. Disk: the recording needs its size free (13 Dec offline rehearsal refused at 0 GB: about 1.9 GB/h low profile,
    29 GB for 12 h at 4000k). Start-order dry run read-back: `<work>/c10/rehearsal/<id>/CHECKLIST.md` (10 steps).

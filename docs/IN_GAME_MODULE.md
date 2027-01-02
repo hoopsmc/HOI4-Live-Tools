@@ -38,7 +38,7 @@ needs and stays off; the tools then use the mouse.
 The module is loaded when the game starts, so the game must be started from a terminal instead of from Steam. These
 steps are experimental: please report what happens.
 
-1. Quit Steam and the game.
+1. Quit the game. Steam may keep running.
 2. Start the game with the module. This uses the default install and Steam folders; change the paths if yours differ:
 
    ```sh
