@@ -49,9 +49,20 @@ def submit(run_dir, text, by="person"):
     """Write a directive to the run's inbox (the entry every tool and script uses)."""
     d = os.path.join(run_dir, "planner", "directives", "inbox")
     os.makedirs(d, exist_ok=True)
-    did = "d%d" % int(time.time() * 1000)
-    path = os.path.join(d, did + ".json")
-    with open(path + ".tmp", "w", encoding="utf-8") as f:
+    n = int(time.time() * 1000)
+    while True:   # two instructions of one millisecond get two ids, or the second would replace the first
+        did = "d%d" % n
+        path = os.path.join(d, did + ".json")
+        n += 1
+        try:
+            f = open(path + ".tmp", "x", encoding="utf-8")
+        except FileExistsError:
+            continue
+        if not os.path.exists(path) and not os.path.exists(os.path.join(os.path.dirname(d), "taken-%s.json" % did)):
+            break
+        f.close()
+        os.remove(path + ".tmp")
+    with f:
         json.dump({"id": did, "text": str(text)[:600], "by": by, "at": _now()}, f)
     os.replace(path + ".tmp", path)
     return did
@@ -321,7 +332,11 @@ class Directives:
             if ev.get("kind") == "revision_requested":
                 reason = str((ev.get("detail") or {}).get("reason") or "")
                 if reason.lower().startswith("direct:"):
-                    new.append({"id": "f%d_%d" % (snap.get("day") or 0, len(new)), "text": reason[7:].strip(),
+                    used = set(self.state) | {d.get("id") for d in new}
+                    i = 0
+                    while "f%d_%d" % (snap.get("day") or 0, i) in used:
+                        i += 1
+                    new.append({"id": "f%d_%d" % (snap.get("day") or 0, i), "text": reason[7:].strip(),
                                 "by": "runtime tool"})
         return new
 
