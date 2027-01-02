@@ -6,6 +6,7 @@ import json
 import os
 import tempfile
 import unittest
+from unittest import mock
 
 from hoi4_live.planner import budget, directives as dv, ledger, store, update
 from hoi4_live.planner import horizon as hz
@@ -110,6 +111,17 @@ class Desk(unittest.TestCase):
         dv.submit(self.run, "keep the north, please")
         self.step(snap("1939.10.2"))
         self.assertEqual(sorted(r["status"] for r in self.desk.state.values()), ["applied", "refused"])
+
+    def test_instructions_of_the_same_moment_are_all_kept(self):
+        with mock.patch.object(dv.time, "time", return_value=1000.0):
+            first = dv.submit(self.run, "be clever")
+            self.step(snap("1939.10.2"))
+            second, third = dv.submit(self.run, "be bold"), dv.submit(self.run, "be quick")
+        self.assertEqual(len({first, second, third}), 3)
+        for text in ("direct: be calm", "direct: be kind"):   # two steps on the same game day
+            self.step(snap("1939.10.2"), [{"kind": "revision_requested", "detail": {"reason": text}}])
+        self.assertEqual(sorted(r["text"] for r in self.desk.state.values()),
+                         ["be bold", "be calm", "be clever", "be kind", "be quick"])
 
     def test_no_model_and_no_form_is_told_not_guessed(self):
         dv.submit(self.run, "be clever")
