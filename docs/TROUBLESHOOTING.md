@@ -37,8 +37,8 @@ installer writes it): a wait for a game date can take minutes.
 ## Native reads
 
 **`unsupported_build`** means the reader could not match the game to a supported executable.
-On Windows, macOS and Linux x86_64, 1.6.0 reads HOI4 1.20.3.0.bb4c (9926), the current open beta.
-On Linux, [install the 1.6.0 reader](INSTALL.md#linux) and use the native Linux executable with glibc 2.35 or newer.
+On Windows, macOS and Linux x86_64, 1.7.0 reads HOI4 1.20.3.0.bb4c (9926), the current open beta.
+On Linux, [install the 1.7.0 reader](INSTALL.md#linux) and use the native Linux executable with glibc 2.35 or newer.
 See [Game versions](GAME_VERSIONS.md) for how to check your build.
 
 **`no_session`** can appear before a single-player game has loaded. Once you reach the map,
