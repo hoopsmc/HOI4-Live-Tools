@@ -124,7 +124,7 @@ The native runtime's tools by family; every tool, with its arguments, is in the 
 
 ### From the command line
 
-You need Python 3.9 or newer and an MCP client. 1.6.0 for Windows, macOS and Linux x86_64 reads the current open beta **1.20.3.0.bb4c (9926)**.
+You need Python 3.9 or newer and an MCP client. 1.7.0 for Windows, macOS and Linux x86_64 reads the current open beta **1.20.3.0.bb4c (9926)**.
 The native reader refuses every other build with a message. On Windows, the clock and state tools then use their other sources.
 On Linux, [start the game with Live Tools](docs/OWNED_LINUX_LAUNCHER.md). Your agent can read the game while you play.
 Use `hoi4-live start --test` to check script flags, variables and factory counts across countries.
@@ -132,13 +132,13 @@ Use `hoi4-live start --test` to check script flags, variables and factory counts
 macOS and [Linux x86_64](docs/INSTALL.md#linux) (Linux requires glibc 2.35 or newer):
 
 ```sh
-curl -fsSL https://github.com/hoopsmc/HOI4-Live-Tools/releases/download/v1.6.0/install.sh | sh
+curl -fsSL https://github.com/hoopsmc/HOI4-Live-Tools/releases/download/v1.7.0/install.sh | sh
 ```
 
 Windows (PowerShell):
 
 ```powershell
-irm https://github.com/hoopsmc/HOI4-Live-Tools/releases/download/v1.6.0/install.ps1 | iex
+irm https://github.com/hoopsmc/HOI4-Live-Tools/releases/download/v1.7.0/install.ps1 | iex
 ```
 
 The installer checks every file against the release checksums, installs for your user and registers the servers
@@ -161,7 +161,7 @@ changes a system setting.
 
 <br>
 
-Download [hoi4-live-tools-1.6.0.zip](https://github.com/hoopsmc/HOI4-Live-Tools/releases/download/v1.6.0/hoi4-live-tools-1.6.0.zip),
+Download [hoi4-live-tools-1.7.0.zip](https://github.com/hoopsmc/HOI4-Live-Tools/releases/download/v1.7.0/hoi4-live-tools-1.7.0.zip),
 unpack it and run `python3 install.py`
 (Windows: `python install.py`) in that folder. The installer downloads the matching native runtime on supported systems.
 
@@ -192,7 +192,7 @@ Every system and client, step by step: [Install](docs/INSTALL.md). Windows usage
 | Mod testing | yes | yes, including your launcher playset | flags, variables and factory counts with `hoi4-live start --test` |
 | Campaigns (`hoi4-live play`) | yes | through the Python server | no |
 | Game version | 1.20.3.0.bb4c (9926) | 1.20.3.0.bb4c (9926) | 1.20.3.0.bb4c (9926) |
-| New in 1.6.0 | the current open beta | native reader, hotkeys for built-in controls | eight game reads checked in a running game |
+| New in 1.7.0 | clock without the telemetry mod, smaller replies, reports from your mod's log | the same, and a campaign starts reliably from the lobby | no new reads |
 
 On **Windows**, the server reads the date and factory counts directly from a running single-player game.
 It checks which keys work for built-in controls with the active playset and keyboard profile.
