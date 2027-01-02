@@ -7,7 +7,7 @@ import time
 
 import numpy as np
 
-from .. import hotkeys
+from .. import hidden, hotkeys
 from ..errors import ToolError
 from ..perception import screen as screen_mod
 from ..perception import uiprofile
@@ -23,6 +23,9 @@ def _rx(section, name, vanilla, anchored=False):
 
 
 def esc_menu_open(session, img=None):
+    game = hidden.of(session)
+    if game:
+        return game.screen() == "esc_menu", []
     img, res = ui.ocr_screen(session, img, region=_center(session, img), scale=1.5)
     rx = uiprofile.active().section_rx(ESC_RX, "pause_menu")
     hits = [l.text for l in res.lines if rx.search(l.text)]
@@ -649,6 +652,11 @@ def quit_to_main_menu(session, timeout=240):
     """Pause menu -> Exit to Menu -> OK (Resign Game) -> the end screen (the statistics screen's Quit, or on 1.19.4.2
     the Playthrough Overview window's Exit to Menu) -> main menu. Never touches the pause menu's Wiki button (it
     opens a browser)."""
+    game = hidden.of(session)
+    if game:
+        began = time.time()
+        game.resign(timeout, session.report)
+        return {"confirmed": True, "seconds": round(time.time() - began)}
     hits = open_esc_menu(session)
     ui.click_text(session, _rx("pause_menu", "exit_to_menu", r"exit\s*to\s*menu"))
     confirmed = _confirm_if_asked(session, hits)
@@ -710,6 +718,9 @@ def quit_to_desktop(session):
 
 
 def main_menu_visible(session, img=None):
+    game = hidden.of(session)
+    if game:
+        return game.screen() == "main_menu", []
     img, res = ui.ocr_screen(session, img, scale=1.0)
     if not res.lines:
         _, res = ui.ocr_screen(session, img, scale=1.5)
@@ -812,6 +823,15 @@ def new_game(session, country=None, bookmark=None, timeout=600, start=True):
     text, and a later call continues from the ready screen once the country is chosen by hand.
     START is pressed once it is lit, and again while the lobby stays up, START_PRESSES times in all."""
     from ..perception import topbar
+    game = hidden.of(session)
+    if game:
+        from . import gamemode
+        gamemode.begin_run(session)
+        rep = game.new_game(country, bookmark, start, timeout, session.report)
+        if start:
+            session.started_country = country
+            rep["date"] = rep["map"]["hoi4"]
+        return rep
     steps = []
 
     def stage():

@@ -45,9 +45,14 @@ def link(path, target):
     _winapi.CreateJunction(str(target), str(path))
 
 
+def write(path, text):
+    """UTF-8 with the line ends of the game's own files."""
+    path.write_bytes(text.encode("utf-8"))
+
+
 def write_json(path, data):
     fresh = path.with_suffix(".new")
-    fresh.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    write(fresh, json.dumps(data, indent=1, ensure_ascii=False) + "\n")
     os.replace(fresh, path)
 
 
@@ -78,7 +83,8 @@ class RunFolder:
         write_json(self.path / RECORD, dict(self.record, **values))
 
     # ------------------------------------------------------------------ build
-    def build(self, game_dir, user_dir, module, mods=None, size=(1920, 1080), server=None):
+    def build(self, game_dir, user_dir, module, mods=None, size=(1920, 1080), server=None,
+              program="hoi4.exe"):
         """Lay out the folder. `mods`: a list of mod folders, or None for the playset of the person."""
         from . import windows_api
         self.path.mkdir(parents=True)
@@ -90,7 +96,7 @@ class RunFolder:
         self.note(server=server, started=time.time(), game=None)
         for folder in (self.game, self.profile / "mod", self.saves, self.local):
             folder.mkdir(parents=True)
-        self._copy_installation(Path(game_dir), Path(module))
+        self._copy_installation(Path(game_dir), Path(module), program)
         enabled = self._playset(Path(user_dir)) if mods is None else [self._mod(Path(mod)) for mod in mods]
         chosen = read_json(Path(user_dir) / "dlc_load.json") or {}
         write_json(self.profile / "dlc_load.json",
@@ -102,7 +108,7 @@ class RunFolder:
         self.note(mods=[self._mod_name(entry) for entry in enabled])
         return enabled
 
-    def _copy_installation(self, source, module):
+    def _copy_installation(self, source, module, program):
         settings = read_json(source / _SETTINGS)
         if not isinstance(settings, dict) or not isinstance(settings.get("gameDataPath"), str):
             raise ToolError(f"{source / _SETTINGS} cannot be read. Let Steam verify the game files.",
@@ -112,9 +118,9 @@ class RunFolder:
             name = path.name.casefold()
             if name in _DATA and path.is_dir():
                 link(self.game / path.name, path.resolve())
-            elif (name in _FILES or name in SHADERS or name == EXTENDER) and path.is_file():
+            elif (name in _FILES or name in SHADERS or name in (EXTENDER, program)) and path.is_file():
                 shutil.copyfile(path, self.game / path.name)
-        (self.game / _SETTINGS).write_text(json.dumps(settings, indent=1, ensure_ascii=False), encoding="utf-8")
+        write(self.game / _SETTINGS, json.dumps(settings, indent=1, ensure_ascii=False))
         shutil.copyfile(module, self.game / MODULE)
 
     def _add(self, name, text, target):
@@ -123,7 +129,7 @@ class RunFolder:
         where = target.as_posix().replace('"', "")
         entry = "mod/" + name + ".mod"
         key = "archive" if target.is_file() else "path"
-        (self.profile / entry).write_text(f'{text}\n{key}="{where}"\n', encoding="utf-8", newline="\n")
+        write(self.profile / entry, f'{text}\n{key}="{where}"\n')
         if target.is_dir() and not (self.profile / "mod" / name).exists():
             link(self.profile / "mod" / name, target.resolve())
         return entry
@@ -167,12 +173,13 @@ class RunFolder:
             language = None
         if not re.fullmatch(r"l_[a-z_]+", language or ""):
             language = "l_english"
-        (self.profile / "settings.txt").write_text(
+        write(
+            self.profile / "settings.txt",
             f'language="{language}"\n'
             f"graphics={{\n gui_scale=1.000000\n size={{ x={size[0]} y={size[1]} }}\n fullScreen=no\n borderless=no\n"
             " refreshRate=60\n}\n"
             "music_volume=0.000000\nmaster_volume=0.000000\n"
-            'autosave="NEVER"\nsave_as_binary=no\nawards_message_seen=yes\n', encoding="utf-8", newline="\n")
+            'autosave="NEVER"\nsave_as_binary=no\nawards_message_seen=yes\n')
 
     # ------------------------------------------------------------------ remove
     def keep_saves(self):

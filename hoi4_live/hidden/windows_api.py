@@ -1,4 +1,4 @@
-"""The Windows functions of hidden play, with their exact types. Import it only on Windows."""
+"""The Windows functions of hidden play, with their exact types."""
 
 import ctypes as C
 from ctypes import wintypes as W
@@ -6,12 +6,15 @@ from ctypes import wintypes as W
 P = C.c_void_p
 SIZE = C.c_size_t
 
-kernel32 = C.WinDLL("kernel32", use_last_error=True)
-user32 = C.WinDLL("user32", use_last_error=True)
-psapi = C.WinDLL("psapi", use_last_error=True)
+# On another system the module still loads, so that the rest of the package can be tested there.
+HERE = hasattr(C, "WinDLL")
+kernel32 = C.WinDLL("kernel32", use_last_error=True) if HERE else None
+user32 = C.WinDLL("user32", use_last_error=True) if HERE else None
 
 
 def _function(library, name, result, *arguments):
+    if library is None:
+        return None
     function = getattr(library, name)
     function.restype, function.argtypes = result, arguments
     return function

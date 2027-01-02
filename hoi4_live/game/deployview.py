@@ -22,10 +22,9 @@ The grid is located from the "Divisional Composition" label, the buttons from th
 import re
 import time
 
-from ..desktop import clipboard
 from ..errors import ToolError
 from ..perception import tooltip
-from . import panels
+from . import panels, ui
 
 # offsets from the top-left of the OCR box of "Divisional Composition" (vanilla, gui_scale 1)
 GRID_COLS = [25, 127, 229, 331, 433]
@@ -210,12 +209,7 @@ def set_designer_name(session, comp, name):
     x, y = designer_point(comp, *NAME_FIELD)
     session.input.click(x, y)
     time.sleep(0.4)
-    with clipboard.Preserved():
-        session.input.key("end")
-        session.input.key("backspace", times=50, delay=0.01)
-        clipboard.set_text(name)
-        time.sleep(0.05)
-        session.input.key("ctrl+v")
+    ui.enter_text(session, name)
     time.sleep(0.3)
     session.input.key("enter")
     time.sleep(0.5)

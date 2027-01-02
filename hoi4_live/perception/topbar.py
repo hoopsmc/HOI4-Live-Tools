@@ -144,6 +144,18 @@ def _preps(crop):
     yield _whiteness(crop, low=140, gain=3.0), 4
 
 
+def _live_clock(img):
+    """The clock from memory, when the frame belongs to a hidden game. None for an ordinary picture."""
+    game = getattr(img, "game", None)
+    if game is None:
+        return None
+    from ..errors import ToolError
+    try:
+        return game.clock()
+    except ToolError as exc:
+        return {"error": str(exc)}
+
+
 def read_date(img, ocr, scale=1.0):
     """OCR the date widget: several preprocessing variants on the exact date box, then a wider box. A reading
     with a valid hour wins; otherwise the date with hour_uncertain is returned; otherwise an error dict."""
@@ -244,6 +256,12 @@ def speed_icon(img, scale=1.0):
 def pause_state(img, scale=1.0):
     """'paused' | 'running' | 'unknown' from the speed icon (orange pause sign vs green play arrow), with the
     hazard stripes of the paused date box as a tie-breaker. No OCR needed."""
+    live = _live_clock(img)
+    if live is not None:
+        if "error" in live:
+            return "unknown", {"icon": "unknown", "source": "memory"}
+        return ("paused", {"icon": "pause", "source": "memory"}) if live["paused"] else (
+            "running", {"icon": "play", "source": "memory"})
     icon, stats = speed_icon(img, scale)
     stripes = stripe_score(img, scale)
     if icon == "pause":
@@ -272,6 +290,9 @@ def settled_pause(session, img=None, tries=4, wait=0.3):
 def speed_level(img, scale=1.0):
     """Lit segments of the five-step speed bar under the date (1-5), or None. Segments light green; the fifth
     lights red at maximum speed; unlit segments are grey."""
+    live = _live_clock(img)
+    if live is not None:
+        return live.get("speed")
     h, w = img.shape[:2]
     y0, y1 = int(35 * scale), int(40 * scale)
     x0, x1 = int(w - 282 * scale), int(w - 157 * scale)

@@ -17,7 +17,9 @@ pub static FRAMES: AtomicUsize = AtomicUsize::new(0);
 /// The shortest time between two pictures in milliseconds.
 pub static PACE: AtomicUsize = AtomicUsize::new(33);
 static ATTACHED: AtomicBool = AtomicBool::new(false);
-static WANTED: Mutex<Option<(PathBuf, Sender<Result<String, String>>)>> = Mutex::new(None);
+/// Where the wanted picture goes, and who waits for it.
+type Wanted = (PathBuf, Sender<Result<String, String>>);
+static WANTED: Mutex<Option<Wanted>> = Mutex::new(None);
 static LAST: Mutex<Option<Instant>> = Mutex::new(None);
 
 type Object = *mut c_void;

@@ -11,7 +11,7 @@ use crate::{input, layout, picture};
 use std::fs::File;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::os::windows::io::FromRawHandle;
-use std::path::PathBuf;
+use std::path::Path;
 use std::sync::atomic::{AtomicU8, AtomicU64, Ordering::SeqCst};
 use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Condvar, Mutex, OnceLock};
@@ -69,6 +69,9 @@ fn one_line(text: &str) -> String {
 /// Called by the game's main thread each time it looks for messages.
 pub fn work() {
     ROUNDS.fetch_add(1, SeqCst);
+    if let Ok(game) = game() {
+        game.stop_on_time();
+    }
     loop {
         let jobs = JOBS.lock().map(|mut j| std::mem::take(&mut *j)).unwrap_or_default();
         for job in jobs {
@@ -143,12 +146,16 @@ fn on_main_thread(line: &str) -> Result<String, String> {
             count(1)?;
             done(game.pause(switch(0, "on", "off")?))
         }
+        "run" => {
+            count(1)?;
+            done(game.run(number(0)?))
+        }
         "console" => game.console(rest),
         _ => Err("unknown_command this command does not exist".into()),
     }
 }
 
-fn answer(line: &str, picture: &PathBuf) -> String {
+fn answer(line: &str, picture: &Path) -> String {
     let (command, rest) = line.split_once(' ').unwrap_or((line, ""));
     match command {
         "info" => {

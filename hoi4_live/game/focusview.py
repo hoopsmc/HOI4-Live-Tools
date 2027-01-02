@@ -14,9 +14,9 @@ import re
 import time
 
 from .. import hotkeys
-from ..desktop import clipboard, images
+from ..desktop import images
 from ..errors import ToolError
-from . import panels
+from . import panels, ui
 
 NO_FOCUS_RX = re.compile(r"[\W_]*select[\W_]*a[\W_]*national[\W_]*focus[\W_]*", re.I)   # OCR adds dots and colons
 
@@ -96,12 +96,7 @@ def search(session, text):
         x, y = w - 240, 107                      # vanilla: the field sits left of the zoom buttons
     session.input.click(x, y)
     time.sleep(0.3)
-    session.input.key("end")
-    session.input.key("backspace", times=50, delay=0.01)
-    with clipboard.Preserved():
-        clipboard.set_text(text)
-        time.sleep(0.05)
-        session.input.key("ctrl+v")
+    ui.enter_text(session, text)
     time.sleep(1.3)
     found = None
     for _ in range(14):                  # the match count appears late while the machine is busy

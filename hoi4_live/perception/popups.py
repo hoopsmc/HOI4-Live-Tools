@@ -258,7 +258,11 @@ def _inside(box, pt, mx=0, my=0):
 
 def detect(img, min_area_frac=0.012, style=None):
     """Popups visible in an RGB client image (numpy HxWx3). Topmost-guess first. style: a popup_style.Style, by
-    default the active interface profile's (the vanilla look when no enabled mod changes the event window)."""
+    default the active interface profile's (the vanilla look when no enabled mod changes the event window). The
+    event windows of a hidden game are read from its controls."""
+    if getattr(img, "game", None) is not None:
+        from ..hidden import popups
+        return popups.events(img.game)
     style = _style(style)
     H, W = img.shape[:2]
     unit = H                                   # UI sizes scale with the client height at gui_scale 1
@@ -337,6 +341,8 @@ _QUOTE = re.compile(r"quote\s+of\s+the\s+day", re.I)
 
 def read_popup(img, popup, ocr):
     """Fill popup.title, popup.text and each button's text with OCR. Returns the popup."""
+    if getattr(popup, "window", None):
+        return popup                           # read from the controls of a hidden game already
     x, y, w, h = popup.box
     res = ocr.recognize(img, region=[x, y, w, h])
     body = []

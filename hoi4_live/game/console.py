@@ -8,7 +8,7 @@ ignored, so every toggle waits out the animation and the state is verified from 
 import re
 import time
 
-from .. import hotkeys
+from .. import hidden, hotkeys
 from ..desktop import clipboard
 from ..errors import ToolError
 from ..perception import screen as screen_mod
@@ -18,6 +18,8 @@ SAFE_COMMANDS = re.compile(r"^\s*(save|savegame|time|help|helphelp|version|fps)\
 
 
 def is_open(session, img=None):
+    if hidden.of(session):
+        return False                    # a hidden game runs commands without its console window
     img = session.grab() if img is None else img
     return screen_mod.console_open(img)
 
@@ -47,6 +49,9 @@ def open_console(session):
     only visibly changed the console area. A dark panel behind the console (an open sea-region panel) or a total
     conversion's own interface hides the frame; the screen change then has to do. Nothing is remembered between
     calls: run() closes the console in the same call, the way it was opened."""
+    if hidden.of(session):
+        raise ToolError("A hidden game needs no console window. Use hoi4_console with the command.",
+                        {"error": "hidden_no_console_window"})
     img = session.grab()
     if screen_mod.console_open(img):
         return "frame"
@@ -85,6 +90,8 @@ def open_console(session):
 
 def close_console(session, blind=False):
     """Close the console. blind=True confirms the close by the screen change, because the frame is not seen."""
+    if hidden.of(session):
+        return True
     before = session.grab()
     if not blind and not screen_mod.console_open(before):
         return True
@@ -146,6 +153,15 @@ def run(session, commands, keep_open=False, read=True):
     """Run console commands in order. Returns [{"command", "response": [new console lines]}]."""
     if isinstance(commands, str):
         commands = [commands]
+    game = hidden.of(session)
+    if game:
+        out = []
+        for cmd in commands:
+            session.check_cancel()
+            said = game.console(cmd)
+            session.sleep(0.2)
+            out.append({"command": cmd, "response": [line for line in said.split("\n") if line][-12:]})
+        return out
     results = []
     session.park_cursor()            # a tooltip left open by a hover covers the console frame
     time.sleep(0.3)

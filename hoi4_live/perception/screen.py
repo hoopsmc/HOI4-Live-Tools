@@ -205,6 +205,13 @@ def classify(img, ocr, game_log_idle=None):
 
     Screens: map, esc_menu, load_screen (save list + Load button, before or in game), main_menu,
     single_player_menu (Continue / New Game / Load / Tutorial), loading, unknown."""
+    game = getattr(img, "game", None)
+    if game is not None:
+        out = {"console_open": False, "screen": game.screen(), "evidence": ["controls"]}
+        date = topbar.read_date(img, ocr)
+        if "error" not in date:
+            out["date"] = date
+        return out
     out = {"console_open": console_open(img)}
     d = topbar.read_date(img, ocr)
     if "error" not in d:

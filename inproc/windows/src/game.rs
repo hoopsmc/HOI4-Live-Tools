@@ -4,9 +4,13 @@ use crate::input;
 use crate::layout::Layout;
 use std::collections::HashSet;
 use std::ffi::c_void;
+use std::sync::atomic::{AtomicI32, Ordering::SeqCst};
 use windows_sys::Win32::System::Diagnostics::Debug::ReadProcessMemory;
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::System::Threading::GetCurrentProcess;
+
+/// The game hour at which the clock stops, zero for none.
+static STOP_AT: AtomicI32 = AtomicI32::new(0);
 
 pub fn base() -> usize {
     unsafe { GetModuleHandleW(std::ptr::null()) as usize }
@@ -172,8 +176,35 @@ impl Game {
         read::<1>(idler + self.layout.idler_paused).map(|b| b[0] != 0)
     }
 
+    fn date(&self) -> Option<i32> {
+        let state = pointer(self.base + self.layout.game_state)?;
+        read(state + self.layout.state_date).map(i32::from_le_bytes)
+    }
+
+    /// Runs the clock for this many game hours. The module stops it itself, so that no day is played too much.
+    pub fn run(&self, hours: i32) -> Result<(), String> {
+        if !(1..=24 * 366 * 10).contains(&hours) {
+            return Err("bad_argument 1 hour to 10 years".into());
+        }
+        self.campaign()?;
+        let now = self.date().filter(|d| *d > 0).ok_or("no_campaign the date cannot be read")?;
+        self.pause(false)?;
+        STOP_AT.store(now + hours, SeqCst);
+        Ok(())
+    }
+
+    /// In every round of the main thread: has the wanted hour come?
+    pub fn stop_on_time(&self) {
+        let until = STOP_AT.load(SeqCst);
+        // A loaded save or the main menu in between ends the run without a word.
+        if until != 0 && self.date().is_none_or(|d| d >= until || until - d > 24 * 366 * 10) {
+            let _ = self.pause(true);
+        }
+    }
+
     /// The game's own switch of the clock.
     pub fn pause(&self, on: bool) -> Result<(), String> {
+        STOP_AT.store(0, SeqCst);
         let idler = self.campaign()?;
         if self.paused(idler) != Some(on) {
             let toggle: unsafe extern "system" fn(usize, usize) -> usize =

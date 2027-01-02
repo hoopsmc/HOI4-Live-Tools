@@ -100,6 +100,7 @@ SERVER_PLATFORMS = ("win32", "darwin")
 REPO = "hoopsmc/HOI4-Live-Tools"
 SUMS_NAME = "SHA256SUMS.txt"
 NATIVE_BINARY = "hoi4-live-native"
+HIDDEN_MODULE = "hoi4-live-hidden.dll"
 COMMAND = "hoi4-live"
 ENTITLEMENT = "com.apple.security.cs.debugger"
 LINK_MARK = "rem hoi4-live-tools command link"
@@ -116,9 +117,10 @@ PAYLOAD_DIRS = ("hoi4_live", "skills", "scripts/hoi4facts")
 PAYLOAD_DOCS = ("docs/README.md", "docs/INSTALL.md", "docs/STATUS.md", "docs/CAMPAIGN_GUIDE.md", "docs/PLAYING.md",
                 "docs/MOD_TESTING.md", "docs/LEARNING.md", "docs/IN_GAME_MODULE.md", "docs/TOOL_REFERENCE.md",
                 "docs/tools.md", "docs/GAME_VERSIONS.md", "docs/TROUBLESHOOTING.md", "docs/integration.md",
-                "docs/OWNED_LINUX_LAUNCHER.md", "docs/PLAY_FLOW.md", "docs/LEGACY_WINDOWS_USAGE.md")
+                "docs/OWNED_LINUX_LAUNCHER.md", "docs/PLAY_FLOW.md", "docs/LEGACY_WINDOWS_USAGE.md", "docs/HIDDEN_PLAY.md")
 PAYLOAD_FILES = ("README.md", "CHANGELOG.md", "LICENSE", "NOTICE", "config.json", "requirements.txt",
-                 "pyproject.toml", "hoi4-live-tools.cmd", "hoi4-live-tools", "install.py", "scripts/validate_plan.py")
+                 "pyproject.toml", "hoi4-live-tools.cmd", "hoi4-live-tools", "install.py", "scripts/validate_plan.py",
+                 "scripts/hidden_check.py")
 SKIP_NAMES = {"__pycache__", ".pytest_cache"}
 SKIP_SUFFIXES = (".pyc", ".pyo")
 
@@ -579,6 +581,22 @@ def run_tool(args, timeout=120):
     return result.returncode, result.stdout.decode("utf-8", errors="replace")
 
 
+def check_hidden_module(folder, version, out):
+    """Windows: the module of hidden play came with the checked archive. Its checksum is kept, so that the server can
+    tell a file that was removed or changed later."""
+    path = os.path.join(folder, HIDDEN_MODULE)
+    try:
+        with open(path, "rb") as f:
+            digest = hashlib.sha256(f.read()).hexdigest()
+    except OSError:
+        if version_key(version) >= version_key("1.8.0"):
+            raise InstallError(f"{HIDDEN_MODULE} could not be read after unpacking. An antivirus program may have "
+                               "removed it. docs/HIDDEN_PLAY.md says what this file is", EXIT_NATIVE)
+        return None
+    out.info("module of hidden play: installed")
+    return {"file": HIDDEN_MODULE, "sha256": digest}
+
+
 def unpack_native(data, folder, executable=NATIVE_BINARY):
     """Unpack the files of a native release archive (one top folder, plain files only) into `folder`."""
     names = []
@@ -668,6 +686,10 @@ def stage_native(stage, version, sums, out, archive=None):
     binary = native_binary(stage)
     unpack_native(data, folder, os.path.basename(binary))
     record = verify_native(binary, target, version, out)
+    if system() == "win32":
+        module = check_hidden_module(folder, version, out)
+        if module:
+            record["hidden_module"] = module
     out.info(f"native runtime {version} ({target}): {record['tools']} tools"
              + (f", signature {record['signature']}" if "signature" in record else ""))
     return record
@@ -1371,9 +1393,31 @@ def run_app_module(prefix, argv, what, stdin=subprocess.DEVNULL):
         raise InstallError(f"the {what} command could not run: {exc}")
 
 
+def hidden_games(prefix, action):
+    """Windows: ask the installed program about hidden games (list, stop or purge). None when it cannot tell."""
+    app = os.path.join(prefix, "app")
+    if system() != "win32" or not os.path.isfile(os.path.join(app, "hoi4_live", "hidden", "command.py")):
+        return None
+    env = dict(os.environ, PYTHONPATH=app, PYTHONIOENCODING="utf-8")
+    config = os.path.join(prefix, "config.json")
+    if os.path.isfile(config):
+        env.setdefault("HOI4_LIVE_CONFIG", config)
+    try:
+        done = subprocess.run([sys.executable, "-m", "hoi4_live.hidden.command", action], env=env, cwd=app, timeout=120,
+                              stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        return json.loads(done.stdout.decode("utf-8"))["games"]
+    except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired):
+        return None
+
+
 def cmd_stop(args, out):
-    """End the running campaign: the supervisor writes the report and releases the game (which keeps running)."""
+    """End the running campaign: the supervisor writes the report and releases the game (which keeps running). On
+    Windows it ends the hidden games of this user."""
     prefix = os.path.abspath(args.prefix or default_prefix())
+    stopped = hidden_games(prefix, "stop")
+    if stopped is not None:
+        out.info(f"ended {len(stopped)} hidden game(s)" if stopped else "no hidden game is running")
+        return EXIT_OK
     if not os.path.isfile(os.path.join(prefix, "app", "hoi4_live", "play", "start.py")):
         raise InstallError(f"no install with the play command at {prefix}; run: {COMMAND} update", EXIT_USAGE)
     code = ("import sys; from hoi4_live.play import start; "
@@ -1524,6 +1568,8 @@ def cmd_uninstall(args, out):
     link = unlink_command(read_record(prefix), prefix, args.home)
     if link:
         out.info(f"removed {link}")
+    if hidden_games(prefix, "purge" if args.purge else "stop"):
+        out.info("ended the hidden game")
     for name in ("app", "app.new", "app.old", "venv", "native", "native.new", "native.old"):
         shutil.rmtree(os.path.join(prefix, name), ignore_errors=True)
     # On Windows the command file that started this uninstall is still being read by the command prompt.
@@ -1587,6 +1633,8 @@ def cmd_status(args, out):
     status = {"installed": installed, "prefix": prefix, "version": (record or {}).get("version"),
               "launcher": launcher_path(prefix) if server else None, "registered": registered,
               "native": (record or {}).get("native"), "command": (record or {}).get("command")}
+    if system() == "win32":
+        status["hidden_games"] = hidden_games(prefix, "list")
     print(json.dumps(status, indent=2))
     return EXIT_OK if installed else EXIT_FAILED
 

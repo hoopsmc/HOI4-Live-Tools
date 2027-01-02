@@ -6,7 +6,7 @@ size). Every acting tool re-reads the screen afterwards and reports how much of 
 
 import time
 
-from .. import hotkeys
+from .. import hidden, hotkeys
 from ..desktop import clipboard, images
 from ..errors import ToolError
 from ..game import ui
@@ -19,6 +19,9 @@ VERIFY = {"type": "boolean", "default": True, "description": "re-read the screen
 
 def _after(session, res, before, name, region=None, verify=True, wait=0.5):
     if not verify:
+        return res
+    if hidden.of(session):
+        res.data["under_pointer"] = hidden.of(session).controls.under_pointer()
         return res
     time.sleep(wait)
     after = session.grab()
@@ -117,7 +120,7 @@ def hoi4_click(session, args):
         hit = ui.click_text(session, args["text"])
         x, y = hit["box"][0] + hit["box"][2] // 2, hit["box"][1] + hit["box"][3] // 2
         res = ToolResult(f"clicked '{hit['text']}' at ({x}, {y})", {"clicked": hit})
-        if args["verify"]:
+        if args["verify"] and not hit.get("control"):
             # a busy game (just started or loading) can drop a click: retry a label click once if nothing moved
             time.sleep(0.6)
             mid = session.grab()
@@ -177,6 +180,9 @@ def hoi4_key(session, args):
           "region": REGION}},
       family="lowlevel", destructive=True, lock="acting", test_only=True)
 def hoi4_shortcuts(session, args):
+    if hidden.of(session):
+        raise ToolError("Shortcuts are for a visible game. In a hidden game list the buttons with hoi4_ui_inspect and "
+                        "press one with hoi4_click and text.", {"error": "needs_visible_game"})
     screen, action = args.get("screen"), args.get("action")
     if action and not screen:
         raise ToolError("Supply the GUI screen together with the action.")
@@ -237,7 +243,7 @@ def hoi4_shortcuts(session, args):
       examples=[{"args": {"text": "hoi4live_campaign_1", "enter": True}}])
 def hoi4_type(session, args):
     before = session.grab() if args["verify"] else None
-    if args["paste"]:
+    if args["paste"] and not hidden.of(session):
         with clipboard.Preserved():
             clipboard.set_text(args["text"])
             session.input.key("ctrl+v")

@@ -1,6 +1,8 @@
 """The hidden desktop, the game's process, the pipe to the module inside it, and reading its memory."""
 
 import ctypes as C
+import hashlib
+import json
 import os
 import secrets
 import struct
@@ -12,6 +14,7 @@ from pathlib import Path
 from ..errors import ToolError
 from . import windows_api as win
 
+MODULE_FILE = "hoi4-live-hidden.dll"
 ENDED = "the hidden game has ended"
 
 
@@ -225,13 +228,22 @@ class Pipe:
         self._drop()
 
 
-def module_path():
-    """The module the installer put beside the native reader, or why it is not there."""
-    prefix = Path(__file__).resolve().parents[3]
-    path = prefix / "native" / "hoi4-live-hidden.dll"
-    if path.is_file():
-        return path
-    raise HiddenError(
-        "The module of hidden play (native\\hoi4-live-hidden.dll in the install folder) is missing. Run hoi4-live "
-        "update. If it is missing again, an antivirus program removed it: docs/HIDDEN_PLAY.md says what the file is.",
-        "module_missing")
+def module_path(prefix=None):
+    """The module the installer put beside the native reader, unchanged since then, or why it cannot be used."""
+    prefix = Path(prefix or Path(__file__).resolve().parents[3])
+    path = prefix / "native" / MODULE_FILE
+    why = (" An antivirus program may have removed or changed it. docs/HIDDEN_PLAY.md says what this file is and how to "
+           "check it.")
+    try:
+        wanted = json.loads((prefix / "install.json").read_text(encoding="utf-8"))["native"]["hidden_module"]["sha256"]
+    except (OSError, KeyError, TypeError, ValueError):
+        raise HiddenError("The module of hidden play is not installed. Run hoi4-live update.", "module_missing")
+    try:
+        found = hashlib.sha256(path.read_bytes()).hexdigest()
+    except OSError:
+        raise HiddenError(f"The module of hidden play is missing ({path}).{why} hoi4-live update puts it back.",
+                          "module_missing")
+    if found != wanted:
+        raise HiddenError(f"The module of hidden play was changed after the installation ({path}).{why}",
+                          "module_changed")
+    return path

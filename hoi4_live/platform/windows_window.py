@@ -16,6 +16,9 @@ from . import win32
 
 
 class GameWindow:
+    claimed = True      # False: a running game belongs to the person, nobody may use it
+    one_game = False    # True: the claim ends with the game it was made for
+
     def __init__(self, process_name="hoi4.exe", title_prefix="Hearts of Iron IV", pin=True,
                  process_backend=None, expected_identity=None, window_id=None):
         from . import current
@@ -38,6 +41,8 @@ class GameWindow:
     # ------------------------------------------------------------------ discovery
     def find(self):
         """Locate the top-level visible window owned by hoi4.exe. Returns hwnd or None."""
+        if not self.claimed:
+            return None
         win32.set_dpi_awareness()
         if self._identity is not None:
             try:
@@ -51,6 +56,9 @@ class GameWindow:
                 # (bind_identity refuses a second identity while one is held).
                 self._identity = None
                 self.hwnd = self.pid = None
+                if self.one_game:
+                    self.claimed = False
+                    return None
             elif current != self._identity:
                 raise ToolError("game process identity changed; refusing to reuse its window",
                                 {"error": "process_identity_changed", "pid": self._identity.pid})
@@ -90,6 +98,11 @@ class GameWindow:
         return self._identity
 
     def require(self):
+        if not self.claimed:
+            raise GameNotRunning(
+                "This server has no game yet. hoi4_launch starts a hidden one. A game that is already open on this "
+                "computer is left alone unless the person wants you to work in it: hoi4_launch with attach=true.",
+                {"error": "no_game"})
         if not self.find():
             raise GameNotRunning("Hearts of Iron IV is not running (no hoi4.exe window). Use hoi4_launch first.")
         return self.hwnd

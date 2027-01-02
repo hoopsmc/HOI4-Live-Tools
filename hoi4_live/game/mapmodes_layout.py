@@ -125,7 +125,10 @@ def _button_positions(text, root, w, h):
 
 def click_button(session, file, root, action, inset=(12, 12)):
     """Use only the active GUI file and a unique, on-screen button. The caller verifies the result."""
-    from .. import hotkeys
+    from .. import hidden, hotkeys
+    game = hidden.of(session)
+    if game and game.controls.try_press(action, root):
+        return True
     text = hotkeys.gui_text(session, "interface/" + file + ".gui")
     if not text:
         return False

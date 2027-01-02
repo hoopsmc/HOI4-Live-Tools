@@ -14,8 +14,16 @@ The person at the computer keeps mouse, keyboard, focus and clipboard. Nothing h
 """
 
 
+class Hidden:
+    """What marks a hidden game. Its real class is game.HiddenGame."""
+
+
 def of(session):
     """The hidden game this session plays, or None."""
-    from .game import HiddenGame
     game = getattr(session, "hidden", None)
-    return game if isinstance(game, HiddenGame) else None
+    return game if isinstance(game, Hidden) else None
+
+
+def own_cfg(session):
+    """The settings with the person's own game folder, also while a hidden game with a private folder runs."""
+    return session._before_hidden["cfg"] if of(session) else session.cfg

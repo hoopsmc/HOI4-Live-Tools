@@ -7,6 +7,8 @@ nothing here uses fixed pixel positions.
 import re
 import time
 
+from .. import hidden
+from ..desktop import clipboard
 from ..errors import ToolError
 from ..perception import screen as screen_mod
 
@@ -30,6 +32,12 @@ def click_text(session, pattern, region=None, exact=False, index=0, settle=0.6, 
                prefer="top", park=True):
     """Click the centre of the OCR line matching pattern. Returns the clicked line's text and box. The cursor
     is parked afterwards so its tooltip does not cover the next screen."""
+    game = hidden.of(session)
+    if game:
+        hit = _press_label(game, pattern, region, exact, index, prefer)
+        if hit:
+            time.sleep(settle)
+            return hit
     session.park_cursor()
     last = None
     for attempt in range(retries + 1):
@@ -49,6 +57,42 @@ def click_text(session, pattern, region=None, exact=False, index=0, settle=0.6, 
         last = [l.text for l in res.lines][:25]
         time.sleep(0.8)
     raise ToolError(f"text matching '{pattern}' not found on screen", {"seen": last})
+
+
+def _press_label(game, pattern, region, exact, index, prefer):
+    """A control of a hidden game by its text, or by its name. None when nothing fits, then the picture decides."""
+    nodes = game.controls.find(r"^\W*(?:" + pattern + r")\W*$" if exact else pattern, pattern=True)
+    if not nodes and re.fullmatch(r"\w+", pattern):
+        nodes = game.controls.find(pattern)
+    where = game.controls.places(nodes[:200]) if nodes else {}
+    width, height = game.size
+    x0, y0, w, h = region or (0, 0, width, height)
+    rows = sorted((where[n.address][1], where[n.address][0], i, n) for i, n in enumerate(nodes[:200])
+                  if n.address in where and x0 <= where[n.address][0] < x0 + w and y0 <= where[n.address][1] < y0 + h)
+    if prefer == "bottom":
+        rows.reverse()
+    for row in rows[min(index, len(rows) - 1):] if rows else []:
+        try:
+            done = game.controls.press_node(row[3])
+        except ToolError as exc:
+            if exc.details.get("error") not in ("control_covered", "control_gone"):
+                raise
+            continue
+        return {"text": done["text"] or done["name"], "box": [done["x"], done["y"], 1, 1], "control": done["path"]}
+    return None
+
+
+def enter_text(session, text, clear=50):
+    """Replace the text of the focused field. The real desktop pastes, a hidden game types."""
+    session.input.key("end")
+    session.input.key("backspace", times=clear, delay=0.01)
+    if hidden.of(session):
+        session.input.type_text(text)
+        return
+    with clipboard.Preserved():
+        clipboard.set_text(text)
+        time.sleep(0.05)
+        session.input.key("ctrl+v")
 
 
 def wait_for(session, predicate, timeout=30.0, interval=0.8, what="condition"):

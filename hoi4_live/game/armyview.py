@@ -30,10 +30,9 @@ import time
 import cv2
 import numpy as np
 
-from ..desktop import clipboard
 from ..errors import ToolError
 from ..perception import tooltip
-from . import panels
+from . import panels, ui
 
 COUNT_RX = re.compile(r"^\W*(\d{1,3})\s*[/|Il1\s]\s*(\d{1,3})\W*$")
 SEL_RX = re.compile(r"(\d+)\s*(divisions?|selected)", re.I)
@@ -364,12 +363,7 @@ def rename_army(session, new_name):
     """Click the army name in its panel, replace the text, Enter."""
     session.input.click(110, 100)
     time.sleep(0.4)
-    with clipboard.Preserved():
-        session.input.key("end")
-        session.input.key("backspace", times=40, delay=0.01)
-        clipboard.set_text(new_name)
-        time.sleep(0.05)
-        session.input.key("ctrl+v")
+    ui.enter_text(session, new_name, 40)
     time.sleep(0.3)
     session.input.key("enter")
     time.sleep(0.6)
@@ -410,12 +404,7 @@ def assign_commander(session, name=None):
     if name and search:
         session.input.click(*search.center)
         time.sleep(0.3)
-        with clipboard.Preserved():
-            session.input.key("end")
-            session.input.key("backspace", times=30, delay=0.01)
-            clipboard.set_text(name.split()[-1])          # the surname filters the list reliably
-            time.sleep(0.05)
-            session.input.key("ctrl+v")
+        ui.enter_text(session, name.split()[-1], 30)      # the surname filters the list reliably
         time.sleep(1.0)
     rows, _ = commander_rows(session)
     if not rows:

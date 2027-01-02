@@ -15,7 +15,6 @@ import re
 import time
 
 from .. import hotkeys
-from ..desktop import clipboard
 from ..errors import ToolError
 from ..perception import mapmodes, tooltip
 from . import mapmodes_layout, ui
@@ -303,12 +302,7 @@ def _find_hits(session, name):
         opened, res = _press_find(session)
     if not opened:
         return None, res
-    with clipboard.Preserved():
-        session.input.key("end")
-        session.input.key("backspace", times=40, delay=0.01)
-        clipboard.set_text(name)
-        time.sleep(0.05)
-        session.input.key("ctrl+v")
+    ui.enter_text(session, name, 40)
     time.sleep(1.2)
     res = _ocr_find(session)
     # the top line is the search field itself; results are listed below it
@@ -393,12 +387,7 @@ def go_to_id(session, sid, expect=None):
         if not opened:
             last = {"seen": [l.text for l in res.lines][:20], "note": "the Find view did not open"}
             break
-        with clipboard.Preserved():
-            session.input.key("end")
-            session.input.key("backspace", times=40, delay=0.01)
-            clipboard.set_text(str(sid))
-            time.sleep(0.05)
-            session.input.key("ctrl+v")
+        ui.enter_text(session, str(sid), 40)
         time.sleep(1.0)
         # the first result row sits at a fixed place below the search field (OCR of that row is unreliable: the
         # field's own text and the row merge); it is the state with exactly this id (the list is ordered by id)
