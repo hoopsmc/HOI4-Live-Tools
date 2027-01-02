@@ -3,10 +3,14 @@
 
     python scripts/hidden_check.py --prefix <installed folder> [--mod <mod folder>] [--event <event id>]
 
-It talks to the installed server over MCP, as an agent does, and starts the game without any option. Two runs:
+It talks to the installed server over MCP, as an agent does, and never asks for a visible game. The runs:
 
 1. the base game, without test mode: start, new game, controls, ten days, save, load, ten days, close
-2. test mode, with the mod when one is given: the same, with an event from the console
+2. test mode, with the mod when one is given: the same, with an event from the console. With --tag it goes straight into
+   a new game as that country
+3. only with --own: a start without a single argument, which takes the playset of the launcher
+
+--panels also reads a menu and the research panel from the picture of the game.
 
 After every step it compares the desktop of the person with its state before: the foreground window, the pointer, the
 windows that are visible, and the number Windows counts up with every change of the clipboard. A change counts as a
@@ -20,6 +24,7 @@ import argparse
 import ctypes
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -170,7 +175,7 @@ class Run:
         text = answer["content"][0]["text"] if answer.get("content") else ""
         if answer.get("isError"):
             raise Failed(f"{tool}: {text}")
-        return dict(answer.get("structuredContent") or {}, _text=text)
+        return dict(answer.get("structuredContent") or {}, _text=text, _content=answer.get("content") or [])
 
     def step(self, name, work, needed=True):
         """One step. It passes when the work does and the desktop of the person was left alone. After a step that
@@ -235,7 +240,9 @@ def play(run, args, mode):
     found = {}
 
     def start():
-        extra = {"mods": [args.mod]} if mode == "test" and args.mod else {"mods": []}
+        extra = {} if run.name == "own" else {"mods": [args.mod] if mode == "test" and args.mod else []}
+        if run.name == "test" and args.tag:
+            extra["country"] = args.tag
         answers, longest = 0, 0
         while True:
             # A start can take many minutes. Each answer comes within a minute and says how far it is.
@@ -249,6 +256,7 @@ def play(run, args, mode):
             if not said.get("starting"):
                 break
             print(f"  {said['seconds']} s: {said['progress']}", file=sys.stderr, flush=True)
+        found["start"] = said
         want(longest < 58, f"one answer took {longest:.0f} seconds, longer than some clients wait")
         return {"answers": answers, "longest_answer": round(longest, 1)} | {k: said.get(k) for k in ("pid", "screen", "seconds", "game_version", "mods", "notes", "other_games")}
 
@@ -258,6 +266,37 @@ def play(run, args, mode):
         want(lines and all(float(line.split("=")[-1]) == 0 for line in lines),
              f"a volume is not zero: {lines}")
         return lines
+
+    def own_playset():
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
+                            r"Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders") as key:
+            documents = os.path.expandvars(winreg.QueryValueEx(key, "Personal")[0])
+        path = os.path.join(documents, "Paradox Interactive", "Hearts of Iron IV", "dlc_load.json")
+        with open(path, encoding="utf-8-sig") as stream:
+            chosen = json.load(stream).get("enabled_mods") or []
+        mods = found["start"].get("mods") or []
+        want(len(mods) == len(chosen), f"the playset has {len(chosen)} mods, the game loaded {mods}")
+        return {"mods": mods}
+
+    def direct_country():
+        said = found["start"]
+        want(said.get("player") == args.tag, f"asked for {args.tag}, the game plays {said.get('player')}")
+        want(said.get("date"), "no date after the start of the campaign")
+        return {"date": said["date"], "player": said["player"]}
+
+    def panels():
+        run.call("hoi4_click", text="menu_button")
+        time.sleep(3)
+        listed = [c["text"] for c in run.call("hoi4_ui_inspect", window="ingamemenu")["controls"] if c.get("text")]
+        seen = run.call("hoi4_ocr")["_text"].casefold()
+        run.call("hoi4_click", text="menu_close_button")
+        time.sleep(3)
+        both = [text for text in listed if len(text) > 4 and text.casefold() in seen]
+        want(len(both) > 1, f"the picture shows none of {listed}")
+        research = run.call("hoi4_research", action="slots")
+        want(research.get("slots"), "no research slot was read from the picture")
+        return {"menu": both, "research": [{k: s.get(k) for k in ("index", "state", "name")} for s in research["slots"]]}
 
     def new_game():
         chosen = {"country": args.country, "bookmark": args.bookmark}
@@ -319,6 +358,10 @@ def play(run, args, mode):
     def picture():
         said = run.call("hoi4_screenshot")
         want(said.get("client_size"), "no picture came")
+        if args.result:
+            path = os.path.splitext(args.result)[0] + f"-{run.name}"
+            for number, item in enumerate(c for c in said["_content"] if c.get("file")):
+                shutil.copyfile(item["file"], f"{path}-{number}" + os.path.splitext(item["file"])[1])
         return {"size": said["client_size"]}
 
     def close():
@@ -331,9 +374,15 @@ def play(run, args, mode):
         return {"by": said.get("by"), "seconds": said.get("seconds")}
 
     try:
-        run.step("start hidden, without any option", start)
+        run.step("start hidden", start)
         run.step("no sound", sound, needed=False)
-        run.step("new game", new_game)
+        if run.name == "own":
+            run.step("the playset of the launcher", own_playset)
+            return
+        if run.name == "test" and args.tag:
+            run.step("new game as the country of the start", direct_country)
+        else:
+            run.step("new game", new_game)
         run.step("read and press controls", controls, needed=False)
         if mode == "test":
             run.step("event from the console", event, needed=False)
@@ -341,6 +390,8 @@ def play(run, args, mode):
         run.step("save", save)
         run.step("load, proven by date and country", load)
         run.step("ten days after the load", ten_days)
+        if args.panels:
+            run.step("read a menu and the research panel from the picture", panels, needed=False)
         run.step("error log", log, needed=False)
         run.step("picture", picture, needed=False)
     finally:
@@ -373,7 +424,10 @@ def main():
     parser.add_argument("--event", default="news.1", help="the event for the run in test mode")
     parser.add_argument("--country", help="a country of the start screen, by its name there")
     parser.add_argument("--bookmark", help="a start date of the start screen, by its text there")
-    parser.add_argument("--only", choices=("campaign", "test"), help="one of the two runs")
+    parser.add_argument("--tag", help="the run in test mode starts straight as this country, for example SWE")
+    parser.add_argument("--own", action="store_true", help="a third run: a start without any argument")
+    parser.add_argument("--panels", action="store_true", help="also read a menu and the research panel from the picture")
+    parser.add_argument("--only", choices=("campaign", "test", "own"), help="one of the runs")
     parser.add_argument("--result", help="write the JSON here too")
     args = parser.parse_args()
     if sys.platform != "win32":
@@ -381,8 +435,8 @@ def main():
     args.mod = os.path.abspath(args.mod) if args.mod else None
     command, steps, began = server_command(args.prefix), [], time.time()
     with tempfile.TemporaryDirectory(prefix="hidden check ") as pictures:
-        for name, mode in (("campaign", "play"), ("test", "test")):
-            if args.only and args.only != name:
+        for name, mode in (("campaign", "play"), ("test", "test"), ("own", "test")):
+            if name != args.only and (args.only or name == "own" and not args.own):
                 continue
             os.environ["HOI4_LIVE_MODE"] = mode
             with McpClient(command, image_dir=pictures) as client:

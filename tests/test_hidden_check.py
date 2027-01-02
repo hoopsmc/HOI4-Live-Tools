@@ -58,7 +58,8 @@ class HiddenCheck(unittest.TestCase):
             (where / "hoi4-live.cmd").write_text('@echo {"hidden_games": []}\n', encoding="utf-8")
             env = dict(os.environ, HOI4_LIVE_CONFIG=str(where / "config.json"), PYTHONPATH=helpers.ROOT)
             done = subprocess.run([sys.executable, str(Path(helpers.ROOT) / "scripts" / "hidden_check.py"), "--prefix",
-                                   str(where), "--event", "test.1"], env=env, stdin=subprocess.DEVNULL,
+                                   str(where), "--event", "test.1", "--tag", "RED",
+                                   "--result", str(where / "check.json")], env=env, stdin=subprocess.DEVNULL,
                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=900, creationflags=0x08000000)
             said = done.stderr.decode("utf-8", "replace")[-3000:]
             report = json.loads(done.stdout.decode("utf-8", "replace") or "{}")

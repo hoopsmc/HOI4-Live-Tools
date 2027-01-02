@@ -67,8 +67,9 @@ as long as the game moves. If the game ends, the next answer says why.
 - **Test:** console commands, effects, events, trigger checks and the error log, in test mode.
 - **Look:** `hoi4_screenshot` takes a picture of the game when a picture is what you want.
 
-All [Windows tools](tools.md) are used the same way for a hidden and a visible game. A tool that needs a visible game
-says so in its answer.
+The [Windows tools](tools.md) are called the same way for a hidden and a visible game. Panels such as production, research
+and the army are read from the picture of the game, which takes longer than a press by name. A tool that needs a
+visible game says so in its answer.
 
 ## Your own game stays yours
 

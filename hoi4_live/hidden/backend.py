@@ -506,7 +506,11 @@ def _opened(session, game):
     if game.cleaned:
         data["leftovers_removed"] = game.cleaned
     if country:
-        data.update(date=game.clock()["hoi4"], player=country)
+        clock = game.clock()
+        data.update(date=clock["hoi4"], player=clock["player"])
+        if clock["player"] != country:
+            data["player_differs"] = (f"You asked for {country}. The game plays {clock['player']}: {country} is no country "
+                                      "of this start, or the mod changes the country at the beginning.")
     return f"HOI4 runs hidden (pid {game.identity.pid}), {opening.screen} after {data['seconds']} s", data
 
 
