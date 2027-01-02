@@ -1,0 +1,32 @@
+name: Hidden play on Windows
+on:
+  push:
+    branches: [master]
+    paths: ['inproc/windows/**', 'hoi4_live/hidden/**', 'tests/test_hidden*.py', '.github/workflows/hidden.yml']
+  pull_request:
+    paths: ['inproc/windows/**', 'hoi4_live/hidden/**', 'tests/test_hidden*.py', '.github/workflows/hidden.yml']
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+permissions:
+  contents: read
+jobs:
+  module:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - run: cargo clippy --manifest-path inproc/windows/Cargo.toml --locked -- -D warnings
+      - run: cargo build --manifest-path inproc/windows/Cargo.toml --release --locked
+      # The package a person would install, for a try before the release: the reader with the module beside it.
+      - run: cargo build --manifest-path native/Cargo.toml --release --locked
+      - run: >
+          python scripts/package_native.py --binary native/target/release/hoi4-live-native.exe --platform windows-x86_64
+          --out dist --add hoi4-live-hidden.dll=inproc/windows/target/release/xinput1_3.dll
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-package
+          path: dist/*
