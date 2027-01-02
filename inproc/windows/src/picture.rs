@@ -224,8 +224,8 @@ pub unsafe fn attach() -> Result<(), String> {
             return Err("no_picture no Direct3D 11 device for the first look".into());
         };
         let table = *(chain.0 as *const usize);
-        let set = patch::set(table + CHAIN_PRESENT1 * 8, present1 as usize) != 0
-            && patch::set(table + CHAIN_PRESENT * 8, present as usize) != 0;
+        let set = patch::set(table + CHAIN_PRESENT1 * 8, present1 as *const () as usize) != 0
+            && patch::set(table + CHAIN_PRESENT * 8, present as *const () as usize) != 0;
         drop(chain);
         DestroyWindow(window);
         if !set {

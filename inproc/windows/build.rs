@@ -44,7 +44,7 @@ fn main() {
     let listed: String = names.iter().map(|n| format!("(\"{n}\", self.{n}), ")).collect();
     let code = format!(
         "#[repr(C)]\n#[derive(Clone, Copy)]\npub struct Layout {{\n{fields}}}\n\
-         impl Layout {{\n    pub fn listed(&self) -> Vec<(&'static str, usize)> {{\n        vec![{listed}]\n    }}\n}}\n\
+         impl Layout {{\n    /// For the stand-in of the tests, which prints its own table.\n    #[allow(dead_code)]\n    pub fn listed(&self) -> Vec<(&'static str, usize)> {{\n        vec![{listed}]\n    }}\n}}\n\
          pub const TABLES: &[(&str, &str, Layout)] = &[\n{tables}];\n"
     );
     std::fs::write(Path::new(&std::env::var("OUT_DIR").unwrap()).join("layouts.rs"), code).unwrap();

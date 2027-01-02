@@ -256,33 +256,33 @@ unsafe extern "system" fn open_w(_: HWND, _: *const u16, what: *const u16, _: *c
 fn replace(module: usize) {
     let put = |library: &str, name: &str, to: usize| unsafe { patch::import(module, library, name, to) };
     for (name, to) in [
-        ("GetCursorPos", cursor as usize),
-        ("SetCursorPos", move_cursor as usize),
-        ("ClipCursor", yes as usize),
-        ("GetForegroundWindow", focus as usize),
-        ("GetActiveWindow", focus as usize),
-        ("GetFocus", focus as usize),
-        ("SetForegroundWindow", yes as usize),
-        ("GetAsyncKeyState", key_now as usize),
-        ("GetKeyState", key_now as usize),
-        ("GetKeyboardState", all_keys as usize),
-        ("GetLastInputInfo", last_input as usize),
+        ("GetCursorPos", cursor as *const () as usize),
+        ("SetCursorPos", move_cursor as *const () as usize),
+        ("ClipCursor", yes as *const () as usize),
+        ("GetForegroundWindow", focus as *const () as usize),
+        ("GetActiveWindow", focus as *const () as usize),
+        ("GetFocus", focus as *const () as usize),
+        ("SetForegroundWindow", yes as *const () as usize),
+        ("GetAsyncKeyState", key_now as *const () as usize),
+        ("GetKeyState", key_now as *const () as usize),
+        ("GetKeyboardState", all_keys as *const () as usize),
+        ("GetLastInputInfo", last_input as *const () as usize),
         // Windows would answer at once that the real pointer left the window.
-        ("TrackMouseEvent", yes as usize),
-        ("MessageBoxA", message_a as usize),
-        ("MessageBoxW", message_w as usize),
+        ("TrackMouseEvent", yes as *const () as usize),
+        ("MessageBoxA", message_a as *const () as usize),
+        ("MessageBoxW", message_w as *const () as usize),
         // The clipboard belongs to the person. Every desktop of the computer shares it.
-        ("OpenClipboard", no as usize),
+        ("OpenClipboard", no as *const () as usize),
     ] {
         put("user32.dll", name, to);
     }
-    put("shell32.dll", "ShellExecuteA", open_a as usize);
-    put("shell32.dll", "ShellExecuteW", open_w as usize);
+    put("shell32.dll", "ShellExecuteA", open_a as *const () as usize);
+    put("shell32.dll", "ShellExecuteW", open_w as *const () as usize);
 }
 
 pub fn attach(game: usize) {
     replace(game);
-    if let Some(old) = unsafe { patch::import(game, "user32.dll", "PeekMessageW", peek as usize) } {
+    if let Some(old) = unsafe { patch::import(game, "user32.dll", "PeekMessageW", peek as *const () as usize) } {
         PEEK.store(old, SeqCst);
     }
 }
