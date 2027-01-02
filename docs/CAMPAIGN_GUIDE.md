@@ -15,7 +15,7 @@ something stops. Everything here is what the `hoi4-live` command does today.
 
 ## 1. Install and check
 
-This guide is for 1.7.0:
+This guide is for 1.8.0:
 
 ```sh
 curl -fsSL https://github.com/hoopsmc/HOI4-Live-Tools/releases/latest/download/install.sh | sh

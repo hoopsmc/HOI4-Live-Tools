@@ -1,17 +1,17 @@
 # Install
 
-## What changes in 1.7.0
+## What changes in 1.8.0
 
-On Windows, macOS and Linux x86_64, 1.7.0 reads the current open beta **1.20.3.0.bb4c (9926)**.
-Pausing and resuming work without the telemetry mod, START in the lobby is pressed again when ignored, tool replies are
-smaller, and `hoi4-live modlog` turns the lines your mod writes into series and a report.
+On Windows, macOS and Linux x86_64, 1.8.0 reads the current open beta **1.20.3.0.bb4c (9926)**.
+On Windows your agent starts the game hidden and plays or tests while you go on using your computer, see
+[Hidden play on Windows](HIDDEN_PLAY.md). Steam may keep running on every system when the game starts.
 If the Windows reader refuses a different build, the clock and state tools use their other sources.
 See the [changelog](../CHANGELOG.md) and [Game versions](GAME_VERSIONS.md).
 
 The installer downloads both packages, checks their contents and starts the reader before replacing either
 package. If a download is missing or damaged, your existing installation stays in place.
 
-## Install 1.7.0
+## Install 1.8.0
 
 HOI4 Live Tools installs per user, without administrator rights, into one folder. The same installer runs on every
 system; what it installs depends on the system (see [Status](STATUS.md)).
@@ -39,7 +39,7 @@ show a 1920x1080 window (an external monitor, or a "More Space" display setting 
 **Install:**
 
 ```sh
-curl -fsSL https://github.com/hoopsmc/HOI4-Live-Tools/releases/download/v1.7.0/install.sh | sh
+curl -fsSL https://github.com/hoopsmc/HOI4-Live-Tools/releases/download/v1.8.0/install.sh | sh
 ```
 
 Then, once:
@@ -74,7 +74,7 @@ UI scale 1.
 **Install** (PowerShell):
 
 ```powershell
-irm https://github.com/hoopsmc/HOI4-Live-Tools/releases/download/v1.7.0/install.ps1 | iex
+irm https://github.com/hoopsmc/HOI4-Live-Tools/releases/download/v1.8.0/install.ps1 | iex
 ```
 
 The Python server starts in play mode. For mod testing, the main use on Windows, write this into
@@ -100,7 +100,7 @@ Use the native Linux x86_64 game from Steam, build **1.20.3.0.bb4c (9926)**. The
 or newer and a local X11 or Xwayland desktop with a private Xauthority file.
 
 ```sh
-curl -fsSL https://github.com/hoopsmc/HOI4-Live-Tools/releases/download/v1.7.0/install.sh | sh
+curl -fsSL https://github.com/hoopsmc/HOI4-Live-Tools/releases/download/v1.8.0/install.sh | sh
 ```
 
 Restart your coding client and run `hoi4-live doctor`. Run [`hoi4-live start`](OWNED_LINUX_LAUNCHER.md)
@@ -112,7 +112,7 @@ See [what the Linux reader returned in a running game](dev/PORTING_STATUS.md#lin
 
 ### Manual install from the release files
 
-Open [release 1.7.0](https://github.com/hoopsmc/HOI4-Live-Tools/releases/tag/v1.7.0) and use `1.7.0` for `<version>`.
+Open [release 1.8.0](https://github.com/hoopsmc/HOI4-Live-Tools/releases/tag/v1.8.0) and use `1.8.0` for `<version>`.
 
 - `hoi4-live-tools-<version>.zip` (all three systems), unpack it and run `python3 install.py` (Windows: `python
   install.py`) in that folder. It also downloads the native archive for your system.

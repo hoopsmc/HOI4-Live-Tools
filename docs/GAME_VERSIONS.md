@@ -6,7 +6,7 @@ reading the game compare.
 
 ## Supported builds
 
-**1.7.0 supports one build of the game on Windows, macOS and Linux x86_64, the current open beta 1.20.3.0.bb4c (9926).**
+**1.8.0 supports one build of the game on Windows, macOS and Linux x86_64, the current open beta 1.20.3.0.bb4c (9926).**
 The native reader refuses every other build with a message: it answers `unsupported_build`
 before it attaches. On Windows, the clock and state tools then use their other sources.
 [Hidden play on Windows](HIDDEN_PLAY.md) refuses to start another build. Its addresses are in
