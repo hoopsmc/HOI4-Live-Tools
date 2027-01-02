@@ -45,15 +45,26 @@ class Desktop:
         self.each = ctypes.WINFUNCTYPE(W.BOOL, W.HWND, W.LPARAM)
         self.user.EnumWindows.argtypes = [self.each, W.LPARAM]
         self.kernel.CreateToolhelp32Snapshot.restype = W.HANDLE
-        self.ours, self.faults, self.seen = {root_pid}, [], []
+        self.kernel.OpenProcess.restype = W.HANDLE
+        self.ours, self.faults, self.seen = {root_pid: self._born(root_pid)}, [], []
         self.last = self.state()
         self._end = threading.Event()
         self._lock = threading.Lock()
         self._thread = threading.Thread(target=self._watch, daemon=True)
         self._thread.start()
 
-    def _family(self):
-        """The processes of this check: the server and everything below it. A process stays in once it was seen."""
+    def _born(self, pid):
+        """When the process with this number started, or None when there is none."""
+        W = self.W
+        handle = self.kernel.OpenProcess(0x1000, False, pid)
+        if not handle:
+            return None
+        times = [W.FILETIME() for _ in range(4)]
+        known = self.kernel.GetProcessTimes(W.HANDLE(handle), *(ctypes.byref(t) for t in times))
+        self.kernel.CloseHandle(W.HANDLE(handle))
+        return (times[0].dwHighDateTime << 32 | times[0].dwLowDateTime) if known else None
+
+    def _parents(self):
         W = self.W
 
         class Entry(ctypes.Structure):
@@ -67,11 +78,26 @@ class Desktop:
             parents[entry.pid] = entry.parent
             more = self.kernel.Process32NextW(W.HANDLE(snapshot), ctypes.byref(entry))
         self.kernel.CloseHandle(W.HANDLE(snapshot))
-        grown = True
+        return parents
+
+    def _family(self):
+        """The processes of this check: the server and everything below it, each with its start. Windows gives the
+        number of an ended process to the next one, so a number alone would count programs of the person as ours."""
+        parents, grown = self._parents(), True
         while grown:
-            new = {pid for pid, parent in parents.items() if parent in self.ours} - self.ours
-            grown = bool(new)
-            self.ours |= new
+            grown = False
+            for pid, parent in parents.items():
+                if parent not in self.ours or pid == parent:
+                    continue
+                born, now = self._born(pid), self._born(parent)
+                if born is None or self.ours.get(pid) == born or born < (self.ours[parent] or 0):
+                    continue
+                if now not in (None, self.ours[parent]) and born >= now:
+                    continue                        # a child of the program that has the number today
+                self.ours[pid], grown = born, True
+
+    def _is_ours(self, pid):
+        return pid in self.ours and self._born(pid) in (None, self.ours[pid])
 
     def _owner(self, window):
         pid = self.W.DWORD()
@@ -99,16 +125,16 @@ class Desktop:
         self.last = now
         when = time.strftime("%H:%M:%S")
         for window, pid in now["windows"].items():
-            if window not in before["windows"] and pid in self.ours:
+            if window not in before["windows"] and self._is_ours(pid):
                 self.faults.append(f"{when} a window of process {pid} became visible")
         if now["foreground"] != before["foreground"]:
-            if now["foreground_pid"] in self.ours:
+            if self._is_ours(now["foreground_pid"]):
                 self.faults.append(f"{when} a window of process {now['foreground_pid']} came to the front")
             else:
                 self.seen.append(f"{when} the person changed the foreground window")
         if now["clipboard"] != before["clipboard"]:
             owner = self._owner(self.user.GetClipboardOwner() or 0)
-            (self.faults if owner in self.ours else self.seen).append(f"{when} the clipboard changed, by process {owner}")
+            (self.faults if self._is_ours(owner) else self.seen).append(f"{when} the clipboard changed, by process {owner}")
         if now["pointer"] != before["pointer"] and (not self.seen or "pointer" not in self.seen[-1]):
             self.seen.append(f"{when} the pointer moved")
 
@@ -175,6 +201,17 @@ def want(condition, text):
         raise Failed(text)
 
 
+def until(look, good, text, seconds=20):
+    """Look again until it is good. A busy game needs more than a moment to draw."""
+    end = time.monotonic() + seconds
+    while True:
+        found = look()
+        if good(found):
+            return found
+        want(time.monotonic() < end, text)
+        time.sleep(0.5)
+
+
 def days_between(first, last):
     """Game days between two dates as the game writes them. Its years have 365 days."""
     def number(text):
@@ -234,12 +271,10 @@ def play(run, args, mode):
         names = [c["name"] for c in said["controls"]]
         want("menu_button" in names, f"the top bar shows {names[:20]}")
         run.call("hoi4_click", text="menu_button")
-        time.sleep(1)
-        opened = run.call("hoi4_ui_inspect", window="ingamemenu")["controls"]
-        want(any(c["name"] == "menu_save_button" for c in opened), "the pause menu did not open")
+        opened = until(lambda: run.call("hoi4_ui_inspect", window="ingamemenu")["controls"],
+                       lambda found: any(c["name"] == "menu_save_button" for c in found), "the pause menu did not open")
         run.call("hoi4_click", text="menu_close_button")
-        time.sleep(1)
-        want(run.call("hoi4_status")["screen"] == "map", "the pause menu did not close")
+        until(lambda: run.call("hoi4_status")["screen"], lambda screen: screen == "map", "the pause menu did not close")
         return {"top_bar": len(names), "pause_menu": [c["name"] for c in opened][:12]}
 
     def event():

@@ -9,7 +9,33 @@ import unittest
 from pathlib import Path
 
 import helpers
+
+sys.path.insert(0, str(Path(helpers.ROOT) / "scripts"))
 from test_hidden_play import BUILD, MODULE, PROGRAM, listing, made_up_game
+
+
+@unittest.skipUnless(sys.platform == "win32", "Windows only")
+class WhoseWindow(unittest.TestCase):
+    def test_a_reused_process_number_does_not_make_a_program_ours(self):
+        """Process numbers are used again: an older program, or the next owner of a number, is not of this check."""
+        import hidden_check
+
+        class Made(hidden_check.Desktop):
+            def __init__(self):
+                self.born, self.tree, self.ours = {50: 1000, 60: 900, 51: 1100, 52: 1200}, {60: 50, 51: 50, 52: 51}, {50: 1000}
+
+            def _born(self, pid):
+                return self.born.get(pid)
+
+            def _parents(self):
+                return self.tree
+        desktop = Made()
+        desktop._family()
+        self.assertEqual(sorted(desktop.ours), [50, 51, 52])        # 60 is older than the server
+        desktop.born.update({51: 1500, 70: 1600})                   # 51 ended, and another program has its number
+        desktop.tree.update({51: 4, 70: 51})
+        desktop._family()
+        self.assertEqual([pid for pid in (50, 51, 52, 60, 70) if desktop._is_ours(pid)], [50, 52])
 
 
 @unittest.skipUnless(sys.platform == "win32" and (BUILD / PROGRAM).is_file() and MODULE.is_file(), "no stand-in built")
