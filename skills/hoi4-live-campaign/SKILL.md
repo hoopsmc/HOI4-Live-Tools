@@ -12,10 +12,10 @@ test-mode setup, two-day pause chunks and skipped-failure queues.
 Play and test the live game only through HOI4 Live Tools' own tools; no other
 live-testing server is used alongside it.
 
-On Windows `hoi4_launch` starts the game hidden and the person keeps the computer. Tell them that it runs and close it
-with `hoi4_shutdown` when the work is done. A visible game takes their screen, mouse and keyboard: ask them first, also
-when a hidden start failed, and only then pass `visible=true`. Never work in a game they have open unless they ask for
-it. That is `attach=true`.
+On Windows the launch tool starts the game hidden and the person keeps the computer
+([guide](../../docs/HIDDEN_PLAY.md)). Tell them that it runs and close the game when the work is done. A visible game
+takes their screen, mouse and keyboard: ask them first, also when a hidden start failed, and only then pass
+`visible=true`. Never work in a game they have open (`attach=true`) unless they ask for it.
 
 Campaigns start in FAIR mode by default. Test mode is a separate QA session and
 must never prepare or rescue a showcase. Germany and Nationalist China use FAIR;
